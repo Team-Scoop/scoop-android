@@ -1,0 +1,48 @@
+plugins {
+    id("scoop.android.application")
+    id("scoop.android.compose")
+    id("scoop.android.hilt")
+    id("scoop.android.coroutines")
+    alias(libs.plugins.baseline.profile)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "com.hachiware.scoop"
+
+    defaultConfig {
+        applicationId = "com.hachiware.scoop"
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+
+dependencies {
+    implementation(project(":domain:sample"))
+    implementation(project(":data:sample"))
+
+    // Baseline Profile
+    baselineProfile(project(":baselineprofile"))
+    implementation(libs.profileinstaller)
+
+    // Core modules
+    implementation(project(":core:datastore"))
+    implementation(project(":core:network"))
+    implementation(project(":core:resource"))
+
+    // Feature navigation
+    implementation(project(":feature:sample:api"))
+    implementation(project(":feature:sample:impl"))
+
+    // Single Activity
+    implementation(libs.activity.compose)
+
+    // Navigation 3
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.lifecycle.navigation3)
+
+    // Image loading
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+}
