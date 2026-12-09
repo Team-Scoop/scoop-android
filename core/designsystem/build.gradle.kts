@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hachiware.scoop.feature.designsystem"
+    namespace = "com.hachiware.scoop.core.designsystem"
 }
 
 dependencies {

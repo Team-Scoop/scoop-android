@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.designsystem.typography
+package com.hachiware.scoop.core.designsystem.typography
 
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily

@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.designsystem.shape
+package com.hachiware.scoop.core.designsystem.shape
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp

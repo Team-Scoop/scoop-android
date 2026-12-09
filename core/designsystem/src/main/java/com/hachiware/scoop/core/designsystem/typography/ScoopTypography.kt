@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.designsystem.typography
+package com.hachiware.scoop.core.designsystem.typography
 
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight

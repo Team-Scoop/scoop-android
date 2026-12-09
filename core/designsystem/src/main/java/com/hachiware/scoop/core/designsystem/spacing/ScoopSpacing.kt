@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.designsystem.spacing
+package com.hachiware.scoop.core.designsystem.spacing
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp

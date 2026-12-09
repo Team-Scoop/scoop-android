@@ -11,8 +11,8 @@
 | `:core:ui` | 피처 ViewModel에서 사용하는 MVI `BaseViewModel`을 제공한다. |
 | `:core:network` | 공용 OkHttp 클라이언트와 Retrofit 설정을 Hilt로 제공한다. |
 | `:core:datastore` | 앱에서 공유하는 Preferences DataStore를 제공한다. |
+| `:core:designsystem` | 디자인 시스템(컬러, 타이포그래피, 간격, 모양, 아이콘 토큰)을 제공한다. |
 | `:core:resource` | 앱에 번들하는 아이콘, PNG, 스플래시 이미지를 관리한다. |
-| `:feature:designsystem` | 디자인 시스템(테마와 공용 컴포저블)을 제공한다. |
 | `:feature:xxx:api` | 화면 진입에 필요한 목적지 키와 인자를 공개한다. |
 | `:feature:xxx:impl` | 화면을 구현하고 앱 호스트가 호출할 화면 등록 함수를 제공한다. |
 | `:feature:xxx:demo` | 피처 단독 실행이 필요할 때 추가하는 앱 모듈이다. 자체 런처와 앱 ID를 사용한다. |

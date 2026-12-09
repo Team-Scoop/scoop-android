@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.designsystem.color
+package com.hachiware.scoop.core.designsystem.color
 
 import androidx.compose.ui.graphics.Color
 
