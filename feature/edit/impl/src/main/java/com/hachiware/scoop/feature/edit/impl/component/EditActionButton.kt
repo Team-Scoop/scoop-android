@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
@@ -32,17 +33,28 @@ import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
 // TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
+/** 액션 버튼의 크기이다. 값은 최소 높이이다. */
+internal enum class EditActionButtonSize(val minHeight: Dp) {
+    /** 56dp */
+    Large(minHeight = 56.dp),
+
+    /** 48dp */
+    Medium(minHeight = 48.dp),
+}
+
 /** 저장 화면의 주요 버튼이다. 노란 배경이며 누르는 동안 배경색이 바뀐다. */
 @Composable
 internal fun PrimaryActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    size: EditActionButtonSize = EditActionButtonSize.Medium,
 ) {
     EditActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
+        size = size,
         containerColor = ScoopColors.brandDefault,
         contentColor = ScoopColors.textOnBrand,
         pressedContainerColor = ScoopColors.brandPressed,
@@ -66,7 +78,7 @@ internal fun SecondaryActionButton(
     )
 }
 
-/** 너비를 채우는 알약형 텍스트 버튼이다. 높이는 최소 48dp이며 글자가 길어지면 늘어난다. */
+/** 너비를 채우는 알약형 텍스트 버튼이다. 높이는 [size]의 최소 높이이며 글자가 길어지면 늘어난다. */
 @Composable
 internal fun EditActionButton(
     text: String,
@@ -74,6 +86,7 @@ internal fun EditActionButton(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    size: EditActionButtonSize = EditActionButtonSize.Medium,
     pressedContainerColor: Color = containerColor,
     borderColor: Color? = null,
 ) {
@@ -88,7 +101,7 @@ internal fun EditActionButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = size.minHeight)
             .clip(shape = ScoopShapes.full)
             .background(color = if (isPressed) pressedContainerColor else containerColor)
             .then(other = borderModifier)
@@ -117,7 +130,8 @@ private fun EditActionButtonPreview() {
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing12),
     ) {
-        PrimaryActionButton(text = "사진 저장", onClick = {})
+        PrimaryActionButton(text = "사진 저장", onClick = {}, size = EditActionButtonSize.Large)
+        PrimaryActionButton(text = "사진 저장", onClick = {}, size = EditActionButtonSize.Medium)
         SecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = {})
     }
 }
