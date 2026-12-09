@@ -1,7 +1,9 @@
 package com.hachiware.scoop.feature.edit.demo
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -24,7 +26,17 @@ import dagger.hilt.android.AndroidEntryPoint
 class EditDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState = savedInstanceState)
-        enableEdgeToEdge()
+        // 다크 모드는 아직 지원하지 않으므로 시스템 설정과 무관하게 라이트 시스템 바로 고정한다.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                scrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+        )
         setContent {
             val backStack = rememberNavBackStack(elements = arrayOf(PhotoPickKey))
             NavDisplay(
