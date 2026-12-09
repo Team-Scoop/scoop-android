@@ -23,3 +23,5 @@ include(":core:common", ":core:datastore", ":core:network", ":core:resource", ":
 
 include(":feature:sample:api", ":feature:sample:impl", ":feature:sample:demo")
 include(":data:sample", ":domain:sample")
+
+include(":feature:designsystem")
