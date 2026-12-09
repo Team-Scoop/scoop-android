@@ -10,6 +10,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:resource"))
     implementation(project(":core:ui"))
     implementation(project(":domain:edit"))
     implementation(libs.hilt.viewmodel.compose)
