@@ -19,7 +19,8 @@ dependencyResolutionManagement {
 rootProject.name = "Depromeet"
 include(":app", ":baselineprofile")
 
-include(":core:common", ":core:datastore", ":core:network", ":core:resource", ":core:ui")
+include(":core:common", ":core:datastore", ":core:designsystem", ":core:network", ":core:resource", ":core:ui")
 
 include(":feature:sample:api", ":feature:sample:impl", ":feature:sample:demo")
 include(":data:sample", ":domain:sample")
+
