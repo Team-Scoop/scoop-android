@@ -3,22 +3,31 @@ package com.hachiware.scoop.feature.edit.impl
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
+import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-/** 처음 한 번 조회를 요청하고 결과를 이벤트로 되돌려 보낸다. */
-@HiltViewModel
-internal class EditViewModel @Inject constructor(
+/** 진입 키의 사진으로 시작해 처음 한 번 조회를 요청하고, 결과를 이벤트로 되돌려 보낸다. */
+@HiltViewModel(assistedFactory = EditViewModel.Factory::class)
+internal class EditViewModel @AssistedInject constructor(
+    @Assisted key: EditKey,
     private val getEditUseCase: GetEditUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
-    initialState = EditUiState(),
+    initialState = EditUiState(imageUri = key.imageUri),
     reducer = EditReducer(),
 ) {
+    @AssistedFactory
+    interface Factory {
+        fun create(key: EditKey): EditViewModel
+    }
+
     init {
         sendEvent(event = EditEvent.RequestEdit)
     }

@@ -13,8 +13,11 @@ import kotlinx.coroutines.flow.Flow
 
 /** 본 앱과 데모 앱이 같은 목적지와 Route를 등록한다. */
 fun EntryProviderScope<NavKey>.registerEditScreen() {
-    entry<EditKey> {
-        EditRoute(viewModel = hiltViewModel<EditViewModel>())
+    entry<EditKey> { key ->
+        val viewModel = hiltViewModel<EditViewModel, EditViewModel.Factory> { factory ->
+            factory.create(key = key)
+        }
+        EditRoute(viewModel = viewModel)
     }
 }
 

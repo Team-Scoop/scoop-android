@@ -3,6 +3,7 @@ plugins {
     id("scoop.android.application")
     id("scoop.android.hilt")
     id("scoop.android.compose")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
