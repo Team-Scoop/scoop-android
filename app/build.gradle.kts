@@ -47,6 +47,5 @@ dependencies {
     implementation(libs.lifecycle.navigation3)
 
     // Image loading
-    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 }

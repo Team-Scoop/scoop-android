@@ -88,7 +88,7 @@ androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "andro
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileInstaller" }
 
 [bundles]
-compose = ["compose-ui", "compose-ui-tooling-preview", "compose-material3"]
+compose = ["compose-ui", "compose-ui-tooling-preview", "compose-material3", "coil-compose"]
 coroutines-android = ["kotlinx-coroutines-core", "kotlinx-coroutines-android"]
 
 [plugins]
