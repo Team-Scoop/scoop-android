@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
@@ -17,18 +15,15 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
-import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
+import com.hachiware.scoop.feature.splash.api.SplashKey
+import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
-// 각 피처 모듈(:feature:splash:api, :feature:home:api 등)이 추가되면 해당 모듈의 NavKey로 교체한다.
-@Serializable
-internal data object SplashDestination : NavKey
-
+// 홈·보관함 피처 모듈이 추가되면 해당 모듈의 NavKey로 교체한다.
 @Serializable
 internal data object HomeDestination : NavKey
 
@@ -80,19 +75,15 @@ private val topLevelDestinations: Set<NavKey> = bottomBarItems.map { item -> ite
 @Composable
 internal fun ScoopNavHost() {
     val navigationState = rememberScoopNavigationState(
-        startRoute = SplashDestination,
+        startRoute = SplashKey,
         homeRoute = HomeDestination,
         topLevelRoutes = topLevelDestinations,
     )
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
-        entry<SplashDestination> {
-            TemporarySplashScreen(
-                onFinished = {
-                    navigationState.navigateClearingStart(route = HomeDestination)
-                },
-            )
-        }
+        registerSplashScreen(
+            onFinished = { navigationState.navigateClearingStart(route = HomeDestination) },
+        )
         entry<HomeDestination> {}
         registerStickerScreen()
         entry<ArchiveDestination> {}
@@ -122,29 +113,5 @@ internal fun ScoopNavHost() {
                     .padding(bottom = ScoopBottomBarDefaults.BottomMargin),
             )
         }
-    }
-}
-
-// TODO: 정식 스플래시 피처(:feature:splash:impl) 구현 시 registerSplashScreen()으로 교체한다.
-@Composable
-private fun TemporarySplashScreen(
-    onFinished: () -> Unit,
-) {
-    LaunchedEffect(key1 = Unit) {
-        delay(timeMillis = 3_000L)
-        onFinished()
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = ScoopColors.bgBase),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "Scoop",
-            color = ScoopColors.brandDefault,
-            style = ScoopTypography.title1,
-        )
     }
 }
