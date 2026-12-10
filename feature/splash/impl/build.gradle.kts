@@ -1,6 +1,5 @@
 plugins {
-    id("scoop.android.library")
-    id("scoop.android.compose")
+    id("scoop.android.feature")
 }
 
 android {
@@ -12,10 +11,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:designsystem"))
-    implementation(project(":core:resource"))
     implementation(project(":feature:splash:api"))
 
     implementation(libs.lottie.compose)
-    api(libs.navigation3.runtime)
 }
