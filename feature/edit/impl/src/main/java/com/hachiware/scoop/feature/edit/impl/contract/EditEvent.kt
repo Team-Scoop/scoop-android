@@ -17,6 +17,7 @@ internal sealed interface EditEvent {
     /** 제스처 하나가 끝난 뒤의 최종 위치·크기·회전이다. 제스처 도중의 변화는 화면이 직접 그린다. */
     data class StickerTransformCommitted(val id: Long, val transform: StickerTransform) : EditEvent
     data class StickerDuplicateClicked(val id: Long) : EditEvent
+    data class StickerDeleted(val id: Long) : EditEvent
     data object CanvasTapped : EditEvent
     data object UndoClicked : EditEvent
     data object RedoClicked : EditEvent

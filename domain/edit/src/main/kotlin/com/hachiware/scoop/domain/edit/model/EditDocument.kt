@@ -5,8 +5,8 @@ import kotlin.math.abs
 /**
  * 캔버스에 놓인 스티커의 위치·크기·회전이다. 캔버스 크기가 바뀌어도 같은 자리에 보이도록 비율로 표현한다.
  *
- * @property centerX 캔버스 너비 대비 스티커 중심의 가로 위치(0..1).
- * @property centerY 캔버스 높이 대비 스티커 중심의 세로 위치(0..1).
+ * @property centerX 캔버스 너비 대비 스티커 중심의 가로 위치. 0..1이 캔버스 안이고 벗어나면 캔버스 밖이다.
+ * @property centerY 캔버스 높이 대비 스티커 중심의 세로 위치. 범위의 뜻은 [centerX]와 같다.
  * @property scale 캔버스 너비 대비 스티커 한 변의 길이.
  * @property rotationDegrees 시계 방향 회전 각도.
  */
@@ -17,7 +17,7 @@ data class StickerTransform(
     val rotationDegrees: Float,
 ) {
     /**
-     * 이동·확대·회전한 결과를 반환한다. 중심은 캔버스 안, 크기는 허용 범위 안으로 맞춘다.
+     * 이동·확대·회전한 결과를 반환한다. 크기는 허용 범위 안으로 맞추고, 중심은 캔버스 밖으로도 옮길 수 있다.
      * [panX]·[panY]는 캔버스 너비·높이 대비 이동량, [zoom]은 배율, [rotationDelta]는 더할 각도다.
      */
     fun transformed(
@@ -26,8 +26,8 @@ data class StickerTransform(
         zoom: Float,
         rotationDelta: Float,
     ): StickerTransform = StickerTransform(
-        centerX = (centerX + panX).coerceIn(range = 0f..1f),
-        centerY = (centerY + panY).coerceIn(range = 0f..1f),
+        centerX = centerX + panX,
+        centerY = centerY + panY,
         scale = (scale * zoom).coerceIn(range = MinStickerScale..MaxStickerScale),
         rotationDegrees = (rotationDegrees + rotationDelta) % FullRotation,
     )
@@ -80,8 +80,8 @@ data class EditDocument(
         return append(
             stickerKey = source.stickerKey,
             transform = source.transform.copy(
-                centerX = (source.transform.centerX + CascadeOffset).coerceIn(range = 0f..1f),
-                centerY = (source.transform.centerY + CascadeOffset).coerceIn(range = 0f..1f),
+                centerX = source.transform.centerX + CascadeOffset,
+                centerY = source.transform.centerY + CascadeOffset,
             ),
         )
     }
@@ -92,6 +92,9 @@ data class EditDocument(
             if (sticker.id == id) sticker.copy(transform = transform) else sticker
         },
     )
+
+    /** [id] 스티커를 제거한다. */
+    fun removeSticker(id: Long): EditDocument = copy(stickers = stickers.filterNot { sticker -> sticker.id == id })
 
     fun contains(id: Long): Boolean = stickers.any { sticker -> sticker.id == id }
 

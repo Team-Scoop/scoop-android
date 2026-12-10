@@ -58,6 +58,7 @@ internal fun EditRoute(
             onGestureStart = viewModel::onStickerGestureStart,
             onTransformCommit = viewModel::onStickerTransformCommit,
             onDuplicateClick = viewModel::onStickerDuplicateClick,
+            onDelete = viewModel::onStickerDelete,
             onCanvasTap = viewModel::onCanvasTap,
         ),
     )

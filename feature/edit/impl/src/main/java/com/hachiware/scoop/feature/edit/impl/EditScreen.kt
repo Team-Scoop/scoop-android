@@ -41,7 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
@@ -57,15 +59,19 @@ import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
+import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
 import com.hachiware.scoop.feature.edit.impl.component.NextButton
 import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.RedoButton
 import com.hachiware.scoop.feature.edit.impl.component.SecondaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
+import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteArea
+import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
 import com.hachiware.scoop.feature.edit.impl.component.UndoButton
+import com.hachiware.scoop.feature.edit.impl.component.rememberStickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
@@ -97,7 +103,8 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
  * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
  * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
- * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커를 길게 누르면 [StickerDeleteArea]가
+ * 화면 아래쪽에 삭제 영역을 겹친다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
  * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다.
  */
 @Composable
@@ -125,73 +132,86 @@ internal fun EditScreen(
         label = "CanvasHorizontalPadding",
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = ScoopColors.bgBase),
+    val deleteState = rememberStickerDeleteState()
+    val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
+
+    StickerDeleteArea(
+        state = deleteState,
+        modifier = Modifier.fillMaxSize(),
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .weight(weight = 1f)
-                .fillMaxWidth()
-                .clip(shape = CanvasContainerShape),
+                .fillMaxSize()
+                .background(color = ScoopColors.bgBase),
         ) {
-            EditBackground(
-                imageUri = uiState.imageUri,
-                modifier = Modifier.matchParentSize(),
-            )
-            EditCanvas(
-                imageUri = uiState.imageUri,
-                stickers = uiState.stickers,
-                selectedStickerId = uiState.selectedStickerId,
-                stickerInteractive = uiState.mode != EditMode.Sharing,
-                stickerCallbacks = stickerCallbacks,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .horizontalPadding { canvasHorizontalPadding.value },
-            )
-            EditBackButton(
-                onClick = onBackClick,
-                modifier = Modifier
-                    .align(alignment = Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
-            )
-            EditHistoryButtons(
-                visible = uiState.mode != EditMode.Sharing,
-                onUndoClick = onUndoClick,
-                onRedoClick = onRedoClick,
-                modifier = Modifier.align(alignment = Alignment.BottomStart),
-            )
-        }
-        AnimatedContent(
-            targetState = uiState.mode,
-            modifier = Modifier.fillMaxWidth(),
-            transitionSpec = {
-                slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
-                    .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
-                    .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
-            },
-            label = "EditBottomArea",
-        ) { mode ->
-            when (mode) {
-                EditMode.Editing -> EditBottomBar(
-                    onTemplateClick = onTemplateClick,
-                    onStickerClick = onStickerClick,
-                    onNextClick = onNextClick,
+                    .weight(weight = 1f)
+                    .fillMaxWidth()
+                    .clip(shape = CanvasContainerShape)
+                    .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates },
+            ) {
+                EditBackground(
+                    imageUri = uiState.imageUri,
+                    modifier = Modifier.matchParentSize(),
                 )
+                EditCanvas(
+                    imageUri = uiState.imageUri,
+                    stickers = uiState.stickers,
+                    selectedStickerId = uiState.selectedStickerId,
+                    stickerInteractive = uiState.mode != EditMode.Sharing,
+                    stickerCallbacks = stickerCallbacks,
+                    deleteState = deleteState,
+                    movableArea = { canvasAreaCoordinates.value },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .horizontalPadding { canvasHorizontalPadding.value },
+                )
+                EditBackButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .align(alignment = Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
+                )
+                EditHistoryButtons(
+                    visible = uiState.mode != EditMode.Sharing,
+                    canUndo = uiState.history.canUndo,
+                    canRedo = uiState.history.canRedo,
+                    onUndoClick = onUndoClick,
+                    onRedoClick = onRedoClick,
+                    modifier = Modifier.align(alignment = Alignment.BottomStart),
+                )
+            }
+            AnimatedContent(
+                targetState = uiState.mode,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = {
+                    slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
+                        .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+                        .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
+                },
+                label = "EditBottomArea",
+            ) { mode ->
+                when (mode) {
+                    EditMode.Editing -> EditBottomBar(
+                        onTemplateClick = onTemplateClick,
+                        onStickerClick = onStickerClick,
+                        onNextClick = onNextClick,
+                    )
 
-                EditMode.Sharing -> EditSharePanel(
-                    onSavePhotoClick = onSavePhotoClick,
-                    onInstagramShareClick = onInstagramShareClick,
-                    onShareClick = onShareClick,
-                )
+                    EditMode.Sharing -> EditSharePanel(
+                        onSavePhotoClick = onSavePhotoClick,
+                        onInstagramShareClick = onInstagramShareClick,
+                        onShareClick = onShareClick,
+                    )
 
-                EditMode.Sticker -> EditStickerPanel(
-                    selectedCategory = uiState.stickerCategory,
-                    onCategoryClick = onStickerCategoryClick,
-                    onStickerClick = onStickerSelect,
-                )
+                    EditMode.Sticker -> EditStickerPanel(
+                        selectedCategory = uiState.stickerCategory,
+                        onCategoryClick = onStickerCategoryClick,
+                        onStickerClick = onStickerSelect,
+                    )
+                }
             }
         }
     }
@@ -212,6 +232,8 @@ private fun Modifier.horizontalPadding(padding: () -> Dp): Modifier =
 @Composable
 private fun EditHistoryButtons(
     visible: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
     onUndoClick: () -> Unit,
     onRedoClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -226,8 +248,8 @@ private fun EditHistoryButtons(
             modifier = Modifier.padding(all = ScoopLayout.screenPadding),
             horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         ) {
-            UndoButton(onClick = onUndoClick)
-            RedoButton(onClick = onRedoClick)
+            UndoButton(onClick = onUndoClick, enabled = canUndo)
+            RedoButton(onClick = onRedoClick, enabled = canRedo)
         }
     }
 }
@@ -271,6 +293,8 @@ private fun EditCanvas(
     selectedStickerId: Long?,
     stickerInteractive: Boolean,
     stickerCallbacks: StickerLayerCallbacks,
+    deleteState: StickerDeleteState,
+    movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -300,6 +324,8 @@ private fun EditCanvas(
                     selectedStickerId = selectedStickerId,
                     interactive = stickerInteractive,
                     callbacks = stickerCallbacks,
+                    deleteState = deleteState,
+                    movableArea = movableArea,
                     modifier = Modifier.matchParentSize(),
                 )
             }

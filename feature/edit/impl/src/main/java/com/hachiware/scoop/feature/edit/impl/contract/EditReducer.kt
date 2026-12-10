@@ -8,7 +8,7 @@ import com.hachiware.scoop.domain.edit.model.EditHistory
  * 조회 요청과 화면 이탈은 효과로 전달하고, 조회 결과와 입력은 화면 상태에 반영한다.
  * 뒤로 가기는 저장·공유와 스티커 단계에서는 편집 단계로 돌아가고, 편집 단계에서는 화면을 벗어난다.
  *
- * 스티커 추가·복제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
+ * 스티커 추가·복제·삭제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
  * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
  */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
@@ -77,6 +77,14 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ),
         )
 
+        is EditEvent.StickerDeleted -> ReducerResult(
+            newState = currentState.withHistory(
+                history = currentState.history.commit(
+                    next = currentState.history.present.removeSticker(id = event.id),
+                ),
+            ),
+        )
+
         is EditEvent.CanvasTapped -> ReducerResult(
             newState = currentState.copy(selectedStickerId = null),
         )
@@ -101,7 +109,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         }
     }
 
-    /** 기록을 옮긴 뒤 사라진 스티커의 선택을 해제한다. */
+    /** 기록이 바뀐 뒤 사라진 스티커의 선택을 해제한다. */
     private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
         history = history,
         selectedStickerId = selectedStickerId?.takeIf { id -> history.present.contains(id = id) },

@@ -38,6 +38,7 @@ internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 /**
  * 스티커를 감싸 선택 테두리와 복제·크기 조절 핸들을 보여준다.
  * 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다.
+ * [handlesVisible]이 false이면 선택 상태라도 테두리만 보여준다.
  */
 @Composable
 internal fun StickerSelectionFrame(
@@ -45,6 +46,7 @@ internal fun StickerSelectionFrame(
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
     resizeHandleModifier: Modifier = Modifier,
+    handlesVisible: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Box(modifier = modifier) {
@@ -63,7 +65,7 @@ internal fun StickerSelectionFrame(
             content()
         }
 
-        if (selected) {
+        if (selected && handlesVisible) {
             StickerHandle(
                 iconRes = R.drawable.ic_copy_fill,
                 contentDescription = "스티커 복제",

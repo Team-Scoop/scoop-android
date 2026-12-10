@@ -37,6 +37,7 @@ import com.hachiware.scoop.core.resource.R
 internal fun UndoButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     EditCircleButton(
         iconRes = R.drawable.ic_flip_backward,
@@ -44,7 +45,8 @@ internal fun UndoButton(
         onClick = onClick,
         modifier = modifier,
         containerColor = ScoopColors.overlayDimLight,
-        contentColor = ScoopColors.textOnPhoto,
+        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabled,
+        enabled = enabled,
         pressedContainerColor = ScoopColors.overlayDim,
     )
 }
@@ -54,6 +56,7 @@ internal fun UndoButton(
 internal fun RedoButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     // TODO(resource-owner): ic_flip_forward(실행 취소 아이콘의 좌우 반전 아이콘)가 없어 ic_flip_backward를 반전해 사용 중이다. 전용 아이콘이 추가되면 교체한다.
     EditCircleButton(
@@ -62,7 +65,8 @@ internal fun RedoButton(
         onClick = onClick,
         modifier = modifier,
         containerColor = ScoopColors.overlayDimLight,
-        contentColor = ScoopColors.textOnPhoto,
+        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabled,
+        enabled = enabled,
         pressedContainerColor = ScoopColors.overlayDim,
         mirrorIcon = true,
     )
@@ -96,6 +100,7 @@ internal fun EditCircleButton(
     modifier: Modifier = Modifier,
     pressedContainerColor: Color = containerColor,
     mirrorIcon: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -108,6 +113,7 @@ internal fun EditCircleButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             ),

@@ -73,6 +73,10 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.StickerDuplicateClicked(id = id))
     }
 
+    fun onStickerDelete(id: Long) {
+        sendEvent(event = EditEvent.StickerDeleted(id = id))
+    }
+
     fun onCanvasTap() {
         sendEvent(event = EditEvent.CanvasTapped)
     }
