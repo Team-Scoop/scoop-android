@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
@@ -57,6 +59,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
+import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
@@ -104,13 +107,15 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
  * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
  * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커를 길게 누르면 [StickerDeleteArea]가
- * 화면 아래쪽에 삭제 영역을 겹친다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
  * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다.
  */
 @Composable
 internal fun EditScreen(
     uiState: EditUiState,
     onBackClick: () -> Unit,
+    onExitPopupDismiss: () -> Unit,
+    onExitConfirm: () -> Unit,
     onUndoClick: () -> Unit,
     onRedoClick: () -> Unit,
     onTemplateClick: () -> Unit,
@@ -213,6 +218,19 @@ internal fun EditScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (uiState.isExitPopupVisible) {
+        Dialog(
+            onDismissRequest = onExitPopupDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            EditExitPopup(
+                onKeepEditingClick = onExitPopupDismiss,
+                onExitClick = onExitConfirm,
+                modifier = Modifier.padding(horizontal = ScoopSpacing.spacing24),
+            )
         }
     }
 }
@@ -399,6 +417,8 @@ private fun EditScreenPreview() {
     EditScreen(
         uiState = EditUiState(),
         onBackClick = {},
+        onExitPopupDismiss = {},
+        onExitConfirm = {},
         onUndoClick = {},
         onRedoClick = {},
         onTemplateClick = {},
@@ -419,6 +439,8 @@ private fun EditScreenSharingPreview() {
     EditScreen(
         uiState = EditUiState(mode = EditMode.Sharing),
         onBackClick = {},
+        onExitPopupDismiss = {},
+        onExitConfirm = {},
         onUndoClick = {},
         onRedoClick = {},
         onTemplateClick = {},
@@ -439,6 +461,8 @@ private fun EditScreenStickerPreview() {
     EditScreen(
         uiState = EditUiState(mode = EditMode.Sticker),
         onBackClick = {},
+        onExitPopupDismiss = {},
+        onExitConfirm = {},
         onUndoClick = {},
         onRedoClick = {},
         onTemplateClick = {},

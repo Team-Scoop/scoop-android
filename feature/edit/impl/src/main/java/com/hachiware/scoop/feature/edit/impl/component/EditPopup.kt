@@ -107,6 +107,22 @@ internal fun EditPopup(
     }
 }
 
+/** 편집 기록이 있는 상태로 화면을 벗어나려 할 때 보여주는 팝업이다. */
+@Composable
+internal fun EditExitPopup(
+    onKeepEditingClick: () -> Unit,
+    onExitClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EditPopup(
+        title = "편집을 중단할까요?",
+        primaryButton = EditPopupButton(text = "계속 편집하기", onClick = onKeepEditingClick),
+        modifier = modifier,
+        description = "페이지를 벗어나면 편집 중인 사진이 지워져요.",
+        secondaryButton = EditPopupButton(text = "나가기", onClick = onExitClick),
+    )
+}
+
 /** 인스타그램이 설치되어 있지 않을 때 보여주는 팝업이다. */
 @Composable
 internal fun InstagramNotInstalledPopup(
@@ -143,6 +159,7 @@ private fun EditPopupPreview() {
             secondaryButton = EditPopupButton(text = "버튼 2", onClick = {}),
             tertiaryButton = EditPopupButton(text = "버튼 3", onClick = {}),
         )
+        EditExitPopup(onKeepEditingClick = {}, onExitClick = {})
         InstagramNotInstalledPopup(onMoveToPlayStoreClick = {}, onExitClick = {})
     }
 }

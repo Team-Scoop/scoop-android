@@ -49,6 +49,14 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.BackClicked)
     }
 
+    fun onExitPopupDismiss() {
+        sendEvent(event = EditEvent.ExitPopupDismissed)
+    }
+
+    fun onExitConfirm() {
+        sendEvent(event = EditEvent.ExitConfirmed)
+    }
+
     fun onStickerToolClick() {
         sendEvent(event = EditEvent.StickerToolClicked)
     }

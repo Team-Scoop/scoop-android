@@ -9,6 +9,12 @@ internal sealed interface EditEvent {
     data class TitleChanged(val title: String) : EditEvent
     data object NextClicked : EditEvent
     data object BackClicked : EditEvent
+
+    /** 편집 중단 팝업에서 계속 편집하기를 눌렀거나 팝업을 닫았다. */
+    data object ExitPopupDismissed : EditEvent
+
+    /** 편집 중단 팝업에서 나가기를 눌렀다. */
+    data object ExitConfirmed : EditEvent
     data object StickerToolClicked : EditEvent
     data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
     data class StickerAdded(val stickerKey: String) : EditEvent

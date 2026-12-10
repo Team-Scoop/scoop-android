@@ -38,12 +38,17 @@ internal fun EditRoute(
         loadEdit = viewModel::loadEdit,
         navigateBack = onBackClick,
     )
-    // 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 그 외 단계에서만 가로챈다.
-    BackHandler(enabled = uiState.mode != EditMode.Editing, onBack = viewModel::onBackClick)
+    // 편집 기록이 없는 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 그 외에는 가로챈다.
+    BackHandler(
+        enabled = uiState.mode != EditMode.Editing || uiState.hasEditHistory,
+        onBack = viewModel::onBackClick,
+    )
     // TODO: 템플릿, 저장·공유 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
         onBackClick = viewModel::onBackClick,
+        onExitPopupDismiss = viewModel::onExitPopupDismiss,
+        onExitConfirm = viewModel::onExitConfirm,
         onUndoClick = viewModel::onUndoClick,
         onRedoClick = viewModel::onRedoClick,
         onTemplateClick = {},

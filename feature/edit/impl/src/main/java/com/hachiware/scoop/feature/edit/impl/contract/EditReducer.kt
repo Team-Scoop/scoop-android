@@ -7,6 +7,7 @@ import com.hachiware.scoop.domain.edit.model.EditHistory
 /**
  * 조회 요청과 화면 이탈은 효과로 전달하고, 조회 결과와 입력은 화면 상태에 반영한다.
  * 뒤로 가기는 저장·공유와 스티커 단계에서는 편집 단계로 돌아가고, 편집 단계에서는 화면을 벗어난다.
+ * 편집 기록이 있으면 바로 벗어나지 않고 편집 중단 팝업으로 확인한다.
  *
  * 스티커 추가·복제·삭제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
  * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
@@ -102,10 +103,28 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                 newState = currentState.copy(mode = EditMode.Editing),
             )
 
-            EditMode.Editing -> ReducerResult(
-                newState = currentState,
+            EditMode.Editing -> if (currentState.hasEditHistory) {
+                ReducerResult(newState = currentState.copy(isExitPopupVisible = true))
+            } else {
+                ReducerResult(
+                    newState = currentState,
+                    sideEffects = listOf(element = EditSideEffect.NavigateBack),
+                )
+            }
+        }
+
+        is EditEvent.ExitPopupDismissed -> ReducerResult(
+            newState = currentState.copy(isExitPopupVisible = false),
+        )
+
+        // 나가기를 연달아 눌러도 화면은 한 번만 벗어난다.
+        is EditEvent.ExitConfirmed -> if (currentState.isExitPopupVisible) {
+            ReducerResult(
+                newState = currentState.copy(isExitPopupVisible = false),
                 sideEffects = listOf(element = EditSideEffect.NavigateBack),
             )
+        } else {
+            ReducerResult(newState = currentState)
         }
     }
 
