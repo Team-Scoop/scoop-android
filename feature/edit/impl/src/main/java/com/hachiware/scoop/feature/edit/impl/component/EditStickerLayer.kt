@@ -1,5 +1,8 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -68,6 +71,8 @@ internal data class StickerLayerCallbacks(
  * 바뀌는 동안에는 리컴포지션 없이 다시 배치하거나 다시 그리기만 한다. 리컴포지션은 스티커 추가·선택·커밋처럼
  * 상태가 바뀔 때만 일어난다.
  *
+ * 레이어가 그려진 뒤에 새로 생긴 스티커는 살짝 넘쳤다가 제 크기로 돌아오며 나타난다.
+ *
  * [interactive]가 false이면 선택 핸들을 숨기고 입력을 받지 않는다.
  * 스티커 본문은 한 손가락으로 이동, 두 손가락으로 이동·크기 조절·회전하고, 우하단 핸들을 끌면 중심을 기준으로
  * 크기와 회전을 함께 바꾼다. 스티커가 없는 곳을 탭하면 선택을 해제한다.
@@ -82,6 +87,8 @@ internal fun EditStickerLayer(
 ) {
     val currentCallbacks by rememberUpdatedState(newValue = callbacks)
     val layerCoordinates = remember { LayoutCoordinatesHolder() }
+    // 레이어가 처음 그려질 때 이미 있던 스티커는 등장 애니메이션 없이 보여준다.
+    val initialStickerIds = remember { stickers.map { sticker -> sticker.id }.toSet() }
 
     Box(
         modifier = modifier
@@ -102,6 +109,7 @@ internal fun EditStickerLayer(
                     sticker = sticker,
                     selected = interactive && sticker.id == selectedStickerId,
                     interactive = interactive,
+                    animateAppearance = sticker.id !in initialStickerIds,
                     layerCoordinates = layerCoordinates,
                     callbacks = callbacks,
                     modifier = Modifier.matchParentSize(),
@@ -125,6 +133,7 @@ private fun PlacedStickerItem(
     sticker: PlacedSticker,
     selected: Boolean,
     interactive: Boolean,
+    animateAppearance: Boolean,
     layerCoordinates: LayoutCoordinatesHolder,
     callbacks: StickerLayerCallbacks,
     modifier: Modifier = Modifier,
@@ -136,7 +145,18 @@ private fun PlacedStickerItem(
     val transform = remember { { liveTransform ?: committedTransform } }
     val handleCoordinates = remember { LayoutCoordinatesHolder() }
 
+    val appearScale = remember { Animatable(initialValue = if (animateAppearance) AppearStartScale else 1f) }
+
     LaunchedEffect(key1 = sticker.transform) { liveTransform = null }
+    LaunchedEffect(key1 = Unit) {
+        appearScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+        )
+    }
 
     fun updateLive(canvasPan: Offset, zoom: Float, rotation: Float) {
         val canvasSize = layerCoordinates.value?.size ?: return
@@ -212,10 +232,18 @@ private fun PlacedStickerItem(
         Image(
             painter = painterResource(id = stickerDrawableRes(stickerKey = sticker.stickerKey)),
             contentDescription = "캔버스 스티커",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = appearScale.value
+                    scaleY = appearScale.value
+                },
         )
     }
 }
+
+/** 등장 애니메이션을 시작하는 크기 비율이다. */
+private const val AppearStartScale = 0.6f
 
 /**
  * 받은 고정 제약을 캔버스 크기로 보고, 스티커 한 변(캔버스 너비 × 배율)에 프레임 여백을 더한 크기로 내용을 측정해

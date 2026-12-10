@@ -1,5 +1,7 @@
 package com.hachiware.scoop.domain.edit.model
 
+import kotlin.math.abs
+
 /**
  * 캔버스에 놓인 스티커의 위치·크기·회전이다. 캔버스 크기가 바뀌어도 같은 자리에 보이도록 비율로 표현한다.
  *
@@ -52,16 +54,25 @@ data class EditDocument(
     val stickers: List<PlacedSticker> = emptyList(),
     val nextStickerId: Long = 0L,
 ) {
-    /** [stickerKey] 스티커를 캔버스 가운데에 기본 크기로 맨 위에 추가한다. */
-    fun addSticker(stickerKey: String): EditDocument = append(
-        stickerKey = stickerKey,
-        transform = StickerTransform(
-            centerX = CanvasCenter,
-            centerY = CanvasCenter,
-            scale = DefaultStickerScale,
-            rotationDegrees = 0f,
-        ),
-    )
+    /**
+     * [stickerKey] 스티커를 기본 크기로 맨 위에 추가한다. 위치는 캔버스 가운데부터 오른쪽 아래로 한 칸씩 가며
+     * 비어 있는 첫 자리다. 가운데에서 [MaxCascadeStep]칸을 지나면 왼쪽 위 [MaxCascadeStep]칸 자리에서 이어 간다.
+     * 모든 자리가 차 있으면 스티커가 가장 적게 놓인 자리를 같은 순서로 고른다.
+     */
+    fun addSticker(stickerKey: String): EditDocument {
+        val center = CascadeSteps
+            .map { step -> CanvasCenter + step * CascadeOffset }
+            .minBy { candidate -> stickers.count { sticker -> sticker.transform.isCenteredAt(position = candidate) } }
+        return append(
+            stickerKey = stickerKey,
+            transform = StickerTransform(
+                centerX = center,
+                centerY = center,
+                scale = DefaultStickerScale,
+                rotationDegrees = 0f,
+            ),
+        )
+    }
 
     /** [id] 스티커를 조금 어긋난 위치에 같은 크기·회전으로 복제해 맨 위에 추가한다. */
     fun duplicateSticker(id: Long): EditDocument {
@@ -69,8 +80,8 @@ data class EditDocument(
         return append(
             stickerKey = source.stickerKey,
             transform = source.transform.copy(
-                centerX = (source.transform.centerX + DuplicateOffset).coerceIn(range = 0f..1f),
-                centerY = (source.transform.centerY + DuplicateOffset).coerceIn(range = 0f..1f),
+                centerX = (source.transform.centerX + CascadeOffset).coerceIn(range = 0f..1f),
+                centerY = (source.transform.centerY + CascadeOffset).coerceIn(range = 0f..1f),
             ),
         )
     }
@@ -84,6 +95,10 @@ data class EditDocument(
 
     fun contains(id: Long): Boolean = stickers.any { sticker -> sticker.id == id }
 
+    /** 중심이 가로·세로 모두 [position]에서 반 칸 안에 있는지 확인한다. */
+    private fun StickerTransform.isCenteredAt(position: Float): Boolean =
+        abs(x = centerX - position) < CascadeOffset / 2 && abs(x = centerY - position) < CascadeOffset / 2
+
     private fun append(stickerKey: String, transform: StickerTransform): EditDocument = copy(
         stickers = stickers + PlacedSticker(id = nextStickerId, stickerKey = stickerKey, transform = transform),
         nextStickerId = nextStickerId + 1,
@@ -92,7 +107,11 @@ data class EditDocument(
     companion object {
         const val DefaultStickerScale = 0.3f
         private const val CanvasCenter = 0.5f
-        private const val DuplicateOffset = 0.04f
+
+        /** 추가·복제할 때 한 칸 어긋나는 거리다. */
+        private const val CascadeOffset = 0.04f
+        private const val MaxCascadeStep = 5
+        private val CascadeSteps = (0..MaxCascadeStep) + (-MaxCascadeStep..-1)
     }
 }
 
