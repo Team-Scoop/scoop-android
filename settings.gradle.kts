@@ -24,6 +24,6 @@ include(":data:sample")
 include(":domain:sample")
 include(
     ":feature:sample:api", ":feature:sample:impl", ":feature:sample:demo",
-    ":feature:splash:api",
+    ":feature:splash:api", ":feature:splash:impl",
     ":feature:sticker:api", ":feature:sticker:impl", ":feature:sticker:demo",
 )
