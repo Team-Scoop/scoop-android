@@ -13,4 +13,8 @@ import javax.inject.Inject
 internal class StickerViewModel @Inject constructor() : BaseViewModel<StickerUiState, StickerEvent, StickerSideEffect>(
     initialState = StickerUiState(),
     reducer = StickerReducer(),
-)
+) {
+    fun onCategoryFocused(index: Int) {
+        sendEvent(event = StickerEvent.CategoryFocused(index = index))
+    }
+}

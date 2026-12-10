@@ -25,7 +25,10 @@ internal fun StickerRoute(viewModel: StickerViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)
-    StickerScreen(uiState = uiState)
+    StickerScreen(
+        uiState = uiState,
+        onCategoryFocused = viewModel::onCategoryFocused,
+    )
 }
 
 @Composable

@@ -15,8 +15,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
+import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
-import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
@@ -119,7 +119,7 @@ internal fun ScoopNavHost() {
                 modifier = Modifier
                     .align(alignment = Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = ScoopSpacing.spacing16),
+                    .padding(bottom = ScoopBottomBarDefaults.BottomMargin),
             )
         }
     }

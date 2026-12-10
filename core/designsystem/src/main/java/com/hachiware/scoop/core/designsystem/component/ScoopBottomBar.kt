@@ -22,12 +22,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+
+/**
+ * 플로팅 [ScoopBottomBar]의 배치 및 여백 계산에 사용하는 기본 치수.
+ */
+object ScoopBottomBarDefaults {
+    /** 시스템 내비게이션 바 위로 띄우는 하단 여백. */
+    val BottomMargin: Dp = ScoopSpacing.spacing16
+
+    /** 기본 폰트 스케일 기준 바 자체의 높이. */
+    val BarHeight: Dp = 69.dp
+
+    /** 플로팅 바텀 바가 차지하는 하단 총 여유 공간(바 높이 + 하단 여백). */
+    val ReservedBottomSpace: Dp = BarHeight + BottomMargin
+}
 
 /**
  * 플로팅 하단 내비게이션 바의 개별 탭 항목 모델.

@@ -8,7 +8,9 @@ internal class StickerReducer : Reducer<StickerUiState, StickerEvent, StickerSid
     override fun reduce(
         currentState: StickerUiState,
         event: StickerEvent,
-    ): ReducerResult<StickerUiState, StickerSideEffect> = ReducerResult(
-        newState = currentState,
-    )
+    ): ReducerResult<StickerUiState, StickerSideEffect> = when (event) {
+        is StickerEvent.CategoryFocused -> ReducerResult(
+            newState = currentState.copy(selectedCategoryIndex = event.index),
+        )
+    }
 }
