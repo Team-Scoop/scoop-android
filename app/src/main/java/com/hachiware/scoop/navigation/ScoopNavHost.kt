@@ -51,7 +51,7 @@ internal fun ScoopNavHost() {
             // 첫 피처 화면이 정해지면 이 임시 목적지를 교체한다.
             entry<StartDestination> {}
             registerSampleScreen()
-            registerEditScreen()
+            registerEditScreen(onBackClick = { backStack.removeLastOrNull() })
         },
     )
 }

@@ -53,7 +53,7 @@ class EditDemoActivity : ComponentActivity() {
                             },
                         )
                     }
-                    registerEditScreen()
+                    registerEditScreen(onBackClick = { backStack.removeLastOrNull() })
                 },
             )
         }

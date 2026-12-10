@@ -1,29 +1,205 @@
 package com.hachiware.scoop.feature.edit.impl
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
+import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
+import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
+import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
+import com.hachiware.scoop.feature.edit.impl.component.NextButton
+import com.hachiware.scoop.feature.edit.impl.component.RedoButton
+import com.hachiware.scoop.feature.edit.impl.component.StickerChip
+import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
+import com.hachiware.scoop.feature.edit.impl.component.UndoButton
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 
-/** 편집 화면의 본문을 표시한다. */
+private const val BackgroundScale = 1.2f
+private const val BackgroundAlpha = 0.7f
+private val BackgroundBlurRadius = 120.dp
+
+/** 하단 바 버튼 아래 끝에서 화면 바닥까지의 최소 거리이다. 내비게이션 바 인셋이 더 크면 인셋을 따른다. */
+private val BottomBarBottomSpacing = 50.dp
+
+/** 캔버스 컨테이너는 아래쪽 모서리만 둥글다. */
+private val CanvasContainerShape = RoundedCornerShape(
+    bottomStart = ScoopRadius.radius24,
+    bottomEnd = ScoopRadius.radius24,
+)
+
+/**
+ * 편집 화면의 본문을 표시한다.
+ *
+ * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
+ * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 바에만 적용한다.
+ */
 @Composable
-internal fun EditScreen(uiState: EditUiState) {
-    Scaffold { innerPadding ->
-        Column(modifier = Modifier.padding(paddingValues = innerPadding)) {
-            Text(text = uiState.title)
-            // TODO: 캔버스와 편집 도구를 배치할 때 이 임시 미리보기를 교체한다.
-            AsyncImage(
-                model = uiState.imageUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
+internal fun EditScreen(
+    uiState: EditUiState,
+    onBackClick: () -> Unit,
+    onUndoClick: () -> Unit,
+    onRedoClick: () -> Unit,
+    onTemplateClick: () -> Unit,
+    onStickerClick: () -> Unit,
+    onNextClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = ScoopColors.bgBase),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(weight = 1f)
+                .fillMaxWidth()
+                .clip(shape = CanvasContainerShape),
+        ) {
+            EditBackground(
+                imageUri = uiState.imageUri,
+                modifier = Modifier.matchParentSize(),
             )
+            EditCanvas(
+                imageUri = uiState.imageUri,
+                modifier = Modifier.fillMaxSize(),
+            )
+            EditBackButton(
+                onClick = onBackClick,
+                modifier = Modifier
+                    .align(alignment = Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
+            )
+            Row(
+                modifier = Modifier
+                    .align(alignment = Alignment.BottomStart)
+                    .padding(all = ScoopLayout.screenPadding),
+                horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+            ) {
+                UndoButton(onClick = onUndoClick)
+                RedoButton(onClick = onRedoClick)
+            }
         }
+        EditBottomBar(
+            onTemplateClick = onTemplateClick,
+            onStickerClick = onStickerClick,
+            onNextClick = onNextClick,
+        )
     }
+}
+
+/**
+ * 원본 사진을 1.2배로 키워 120dp 블러를 걸고 70% 불투명도로 깐 배경이다. 사진 아래에는 흰색을 깐다.
+ * 블러는 Android 12(API 31) 이상에서만 적용되고 그보다 낮은 버전에서는 흐려지지 않는다.
+ */
+@Composable
+private fun EditBackground(
+    imageUri: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.background(color = ScoopColors.bgInverse)) {
+        // 수정자는 바깥에서 안쪽 순서로 적용된다. 확대한 사진을 블러 레이어가 흐리고, 그 결과에 불투명도를 입힌다.
+        AsyncImage(
+            model = imageUri,
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(alpha = BackgroundAlpha)
+                .blur(radius = BackgroundBlurRadius)
+                .scale(scale = BackgroundScale),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/**
+ * 컨테이너(블러 배경 영역) 전체 높이의 가운데에 사진을 놓는다. 사진은 폭에 꽉 채우고 높이는 사진 비율을 따르며,
+ * 컨테이너보다 길면 잘리지 않도록 높이에 맞춰 줄어든다. 사진이 상태 바 뒤로 들어가지 않도록 위아래에 같은 크기의
+ * 상태 바 높이만큼 여백을 두어 가운데 위치는 유지한다.
+ */
+@Composable
+private fun EditCanvas(
+    imageUri: String,
+    modifier: Modifier = Modifier,
+) {
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    Box(
+        modifier = modifier.padding(vertical = statusBarInset),
+        contentAlignment = Alignment.Center,
+    ) {
+        // TODO: 스티커 오버레이와 선택 핸들을 이 사진 위에 올린다.
+        AsyncImage(
+            model = imageUri,
+            contentDescription = "편집 중인 사진",
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
+
+@Composable
+private fun EditBottomBar(
+    onTemplateClick: () -> Unit,
+    onStickerClick: () -> Unit,
+    onNextClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = ScoopLayout.screenPadding,
+                top = ScoopSpacing.spacing20,
+                end = ScoopLayout.screenPadding,
+                bottom = maxOf(navigationBarInset, BottomBarBottomSpacing),
+            ),
+        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TemplateChip(onClick = onTemplateClick)
+        StickerChip(onClick = onStickerClick)
+        Spacer(modifier = Modifier.weight(weight = 1f))
+        NextButton(onClick = onNextClick)
+    }
+}
+
+@Preview(name = "EditScreen", showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun EditScreenPreview() {
+    EditScreen(
+        uiState = EditUiState(),
+        onBackClick = {},
+        onUndoClick = {},
+        onRedoClick = {},
+        onTemplateClick = {},
+        onStickerClick = {},
+        onNextClick = {},
+    )
 }

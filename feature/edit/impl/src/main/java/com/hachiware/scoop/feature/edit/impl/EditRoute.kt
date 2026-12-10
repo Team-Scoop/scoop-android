@@ -12,22 +12,34 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import kotlinx.coroutines.flow.Flow
 
 /** 본 앱과 데모 앱이 같은 목적지와 Route를 등록한다. */
-fun EntryProviderScope<NavKey>.registerEditScreen() {
+fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
     entry<EditKey> { key ->
         val viewModel = hiltViewModel<EditViewModel, EditViewModel.Factory> { factory ->
             factory.create(key = key)
         }
-        EditRoute(viewModel = viewModel)
+        EditRoute(viewModel = viewModel, onBackClick = onBackClick)
     }
 }
 
 /** 목적지의 ViewModel에서 상태를 구독하고 일회성 효과를 처리한다. */
 @Composable
-internal fun EditRoute(viewModel: EditViewModel) {
+internal fun EditRoute(
+    viewModel: EditViewModel,
+    onBackClick: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     TrackSideEffect(sideEffect = viewModel.sideEffect, loadEdit = viewModel::loadEdit)
-    EditScreen(uiState = uiState)
+    // TODO: 뒤로 가기를 제외한 클릭은 이벤트를 정의해 연결한다.
+    EditScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onUndoClick = {},
+        onRedoClick = {},
+        onTemplateClick = {},
+        onStickerClick = {},
+        onNextClick = {},
+    )
 }
 
 @Composable
