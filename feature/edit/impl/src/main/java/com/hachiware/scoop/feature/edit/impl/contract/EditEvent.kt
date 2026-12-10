@@ -7,4 +7,6 @@ internal sealed interface EditEvent {
     data class TitleChanged(val title: String) : EditEvent
     data object NextClicked : EditEvent
     data object BackClicked : EditEvent
+    data object StickerToolClicked : EditEvent
+    data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
 }

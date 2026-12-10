@@ -2,7 +2,6 @@ package com.hachiware.scoop.feature.edit.impl.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -10,7 +9,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,21 +63,21 @@ private fun EditChipTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
+    val containerColor = animateColorAsState(
         targetValue = if (selected) ScoopColors.brandDefault else ScoopColors.bgFill,
         animationSpec = tween(durationMillis = SelectionColorTransitionMillis),
         label = "EditChipTabContainerColor",
     )
-    val contentColor by animateColorAsState(
+    val contentColor = animateColorAsState(
         targetValue = if (selected) ScoopColors.textOnBrand else ScoopColors.textTertiary,
         animationSpec = tween(durationMillis = SelectionColorTransitionMillis),
         label = "EditChipTabContentColor",
     )
 
-    Text(
+    BasicText(
         text = label,
         modifier = modifier
-            .background(color = containerColor, shape = ScoopShapes.full)
+            .drawBackground(shape = ScoopShapes.full) { containerColor.value }
             .selectable(
                 selected = selected,
                 interactionSource = null,
@@ -89,8 +89,8 @@ private fun EditChipTab(
                 horizontal = ScoopSpacing.spacing12,
                 vertical = ScoopSpacing.spacing8,
             ),
-        color = contentColor,
-        style = ScoopTypography.headline2,
+        style = LocalTextStyle.current.merge(other = ScoopTypography.headline2),
+        color = { contentColor.value },
     )
 }
 

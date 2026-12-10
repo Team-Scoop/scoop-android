@@ -37,20 +37,22 @@ internal fun EditRoute(
         loadEdit = viewModel::loadEdit,
         navigateBack = onBackClick,
     )
-    // 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 저장·공유 단계에서만 가로챈다.
-    BackHandler(enabled = uiState.mode == EditMode.Sharing, onBack = viewModel::onBackClick)
-    // TODO: 실행 취소·다시 실행, 편집 도구, 저장·공유 클릭은 이벤트를 정의해 연결한다.
+    // 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 그 외 단계에서만 가로챈다.
+    BackHandler(enabled = uiState.mode != EditMode.Editing, onBack = viewModel::onBackClick)
+    // TODO: 실행 취소·다시 실행, 템플릿, 스티커 선택, 저장·공유 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
         onBackClick = viewModel::onBackClick,
         onUndoClick = {},
         onRedoClick = {},
         onTemplateClick = {},
-        onStickerClick = {},
+        onStickerClick = viewModel::onStickerToolClick,
         onNextClick = viewModel::onNextClick,
         onSavePhotoClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
+        onStickerCategoryClick = viewModel::onStickerCategoryClick,
+        onStickerSelect = {},
     )
 }
 

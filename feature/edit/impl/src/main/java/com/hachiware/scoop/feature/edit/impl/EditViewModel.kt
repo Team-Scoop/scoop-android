@@ -8,6 +8,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
+import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -45,6 +46,14 @@ internal class EditViewModel @AssistedInject constructor(
 
     fun onBackClick() {
         sendEvent(event = EditEvent.BackClicked)
+    }
+
+    fun onStickerToolClick() {
+        sendEvent(event = EditEvent.StickerToolClicked)
+    }
+
+    fun onStickerCategoryClick(category: StickerCategory) {
+        sendEvent(event = EditEvent.StickerCategoryClicked(category = category))
     }
 
     fun onTitleChanged(title: String) {

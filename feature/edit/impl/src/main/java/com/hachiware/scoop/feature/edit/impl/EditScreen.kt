@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,8 +35,12 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
@@ -45,6 +48,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
+import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.NextButton
 import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.RedoButton
@@ -55,19 +59,18 @@ import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
 import com.hachiware.scoop.feature.edit.impl.component.UndoButton
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
+import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 
 private const val BackgroundScale = 1.2f
 private const val BackgroundAlpha = 0.7f
 private val BackgroundBlurRadius = 120.dp
 
-/** 하단 바 버튼 아래 끝에서 화면 바닥까지의 최소 거리이다. 내비게이션 바 인셋이 더 크면 인셋을 따른다. */
 private val BottomBarBottomSpacing = 50.dp
 
-/** 편집 단계와 저장·공유 단계를 오가는 애니메이션 시간이다. */
 private const val ModeTransitionMillis = 300
 
-/** 저장·공유 단계에서 사진을 줄이는 좌우 여백이다. */
-private val SharingCanvasHorizontalPadding = 30.dp
+/** 저장·공유와 스티커 단계에서 사진을 줄이는 좌우 여백이다. */
+private val ShrunkCanvasHorizontalPadding = ScoopSpacing.spacing16
 
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
@@ -83,9 +86,10 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 편집 화면의 본문을 표시한다.
  *
  * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
- * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]에서는 하단 바 대신 저장·공유 영역이
- * 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어들며 실행 취소·다시 실행 버튼은 사라진다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
- * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 바에만 적용한다.
+ * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
+ * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
+ * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다.
  */
 @Composable
 internal fun EditScreen(
@@ -99,11 +103,13 @@ internal fun EditScreen(
     onSavePhotoClick: () -> Unit,
     onInstagramShareClick: () -> Unit,
     onShareClick: () -> Unit,
+    onStickerCategoryClick: (StickerCategory) -> Unit,
+    onStickerSelect: () -> Unit,
 ) {
-    val canvasHorizontalPadding by animateDpAsState(
+    val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
             EditMode.Editing -> 0.dp
-            EditMode.Sharing -> SharingCanvasHorizontalPadding
+            EditMode.Sharing, EditMode.Sticker -> ShrunkCanvasHorizontalPadding
         },
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
@@ -128,7 +134,7 @@ internal fun EditScreen(
                 imageUri = uiState.imageUri,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = canvasHorizontalPadding),
+                    .horizontalPadding { canvasHorizontalPadding.value },
             )
             EditBackButton(
                 onClick = onBackClick,
@@ -138,7 +144,7 @@ internal fun EditScreen(
                     .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
             )
             EditHistoryButtons(
-                visible = uiState.mode == EditMode.Editing,
+                visible = uiState.mode != EditMode.Sharing,
                 onUndoClick = onUndoClick,
                 onRedoClick = onRedoClick,
                 modifier = Modifier.align(alignment = Alignment.BottomStart),
@@ -166,10 +172,28 @@ internal fun EditScreen(
                     onInstagramShareClick = onInstagramShareClick,
                     onShareClick = onShareClick,
                 )
+
+                EditMode.Sticker -> EditStickerPanel(
+                    selectedCategory = uiState.stickerCategory,
+                    onCategoryClick = onStickerCategoryClick,
+                    onStickerClick = onStickerSelect,
+                )
             }
         }
     }
 }
+
+private fun Modifier.horizontalPadding(padding: () -> Dp): Modifier =
+    layout { measurable, constraints ->
+        val paddingPx = padding().roundToPx()
+        val placeable = measurable.measure(constraints = constraints.offset(horizontal = -paddingPx * 2))
+        layout(
+            width = constraints.constrainWidth(width = placeable.width + paddingPx * 2),
+            height = placeable.height,
+        ) {
+            placeable.place(x = paddingPx, y = 0)
+        }
+    }
 
 @Composable
 private fun EditHistoryButtons(
@@ -318,6 +342,8 @@ private fun EditScreenPreview() {
         onSavePhotoClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
+        onStickerCategoryClick = {},
+        onStickerSelect = {},
     )
 }
 
@@ -335,5 +361,26 @@ private fun EditScreenSharingPreview() {
         onSavePhotoClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
+        onStickerCategoryClick = {},
+        onStickerSelect = {},
+    )
+}
+
+@Preview(name = "EditScreen Sticker", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun EditScreenStickerPreview() {
+    EditScreen(
+        uiState = EditUiState(mode = EditMode.Sticker),
+        onBackClick = {},
+        onUndoClick = {},
+        onRedoClick = {},
+        onTemplateClick = {},
+        onStickerClick = {},
+        onNextClick = {},
+        onSavePhotoClick = {},
+        onInstagramShareClick = {},
+        onShareClick = {},
+        onStickerCategoryClick = {},
+        onStickerSelect = {},
     )
 }
