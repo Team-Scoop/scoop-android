@@ -1,22 +1,66 @@
 package com.hachiware.scoop.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
+import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
+import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
+import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
+import com.hachiware.scoop.feature.sticker.api.StickerKey
+import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
+// 각 피처 모듈(:feature:splash:api, :feature:home:api 등)이 추가되면 해당 모듈의 NavKey로 교체한다.
 @Serializable
-internal data object StartDestination : NavKey
+internal data object SplashDestination : NavKey
+
+@Serializable
+internal data object HomeDestination : NavKey
+
+@Serializable
+internal data object ArchiveDestination : NavKey
+
+private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
+    ScoopBottomBarItem(
+        key = HomeDestination,
+        label = "홈",
+        iconRes = ResourceR.drawable.ic_home,
+        selectedIconRes = ResourceR.drawable.ic_home_fill,
+    ),
+    ScoopBottomBarItem(
+        key = StickerKey,
+        label = "스티커",
+        // TODO(resource-owner): 스티커 탭 아이콘(ic_sticker, ic_sticker_fill) 리소스 추가 필요
+        iconRes = ResourceR.drawable.ic_circle,
+        selectedIconRes = ResourceR.drawable.ic_circle_fill,
+    ),
+    ScoopBottomBarItem(
+        key = ArchiveDestination,
+        label = "보관함",
+        iconRes = ResourceR.drawable.ic_folder_star,
+        selectedIconRes = ResourceR.drawable.ic_folder_star_fill,
+    ),
+)
+
+private val topLevelDestinations: Set<NavKey> = bottomBarItems.map { item -> item.key }.toSet()
 
 /**
- * 단일 Activity의 백 스택을 관리하고 각 피처의 화면을 [NavDisplay]에 등록한다.
+ * 단일 Activity의 다중 백 스택을 관리하고 각 피처의 화면을 [NavDisplay]에 등록한다.
  *
  * 피처 화면은 상태 바와 하단 시스템 내비게이션 바 뒤까지 그린다.
  * 인셋이 필요한 요소에만 여백을 적용한다. 예를 들어 상단 버튼에는
@@ -30,26 +74,77 @@ internal data object StartDestination : NavKey
  *
  * ```kotlin
  * // import com.hachiware.scoop.feature.sample.api.SampleKey
- * val onSampleSelected: (String) -> Unit = { id -> backStack.add(element = SampleKey(sampleId = id)) }
+ * val onSampleSelected: (String) -> Unit = { id -> navigationState.navigate(route = SampleKey(sampleId = id)) }
  * ```
  */
 @Composable
 internal fun ScoopNavHost() {
-    val backStack = rememberNavBackStack(
-        elements = listOf(element = StartDestination).toTypedArray(),
+    val navigationState = rememberScoopNavigationState(
+        startRoute = SplashDestination,
+        homeRoute = HomeDestination,
+        topLevelRoutes = topLevelDestinations,
     )
+    val entryProvider = entryProvider<NavKey> {
+        // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
+        entry<SplashDestination> {
+            TemporarySplashScreen(
+                onFinished = {
+                    navigationState.navigateClearingStart(route = HomeDestination)
+                },
+            )
+        }
+        entry<HomeDestination> {}
+        registerStickerScreen()
+        entry<ArchiveDestination> {}
+        registerSampleScreen()
+    }
+    val currentDestination = navigationState.currentDestination
 
-    NavDisplay(
-        backStack = backStack,
-        entryDecorators = buildList {
-            add(element = rememberSaveableStateHolderNavEntryDecorator())
-            add(element = rememberViewModelStoreNavEntryDecorator())
-        },
-        modifier = Modifier.fillMaxSize(),
-        entryProvider = entryProvider {
-            // 첫 피처 화면이 정해지면 이 임시 목적지를 교체한다.
-            entry<StartDestination> {}
-            registerSampleScreen()
-        },
-    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = ScoopColors.bgBase),
+    ) {
+        NavDisplay(
+            entries = navigationState.toEntries(entryProvider = entryProvider),
+            modifier = Modifier.fillMaxSize(),
+            onBack = navigationState::goBack,
+        )
+
+        if (navigationState.shouldShowBottomBar && currentDestination != null) {
+            ScoopBottomBar(
+                items = bottomBarItems,
+                selectedKey = currentDestination,
+                onItemClick = { targetKey -> navigationState.navigate(route = targetKey) },
+                modifier = Modifier
+                    .align(alignment = Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = ScoopSpacing.spacing16),
+            )
+        }
+    }
+}
+
+// TODO: 정식 스플래시 피처(:feature:splash:impl) 구현 시 registerSplashScreen()으로 교체한다.
+@Composable
+private fun TemporarySplashScreen(
+    onFinished: () -> Unit,
+) {
+    LaunchedEffect(key1 = Unit) {
+        delay(timeMillis = 3_000L)
+        onFinished()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = ScoopColors.bgBase),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Scoop",
+            color = ScoopColors.brandDefault,
+            style = ScoopTypography.title1,
+        )
+    }
 }

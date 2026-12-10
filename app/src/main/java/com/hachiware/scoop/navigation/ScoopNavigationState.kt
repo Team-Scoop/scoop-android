@@ -1,0 +1,139 @@
+package com.hachiware.scoop.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.serialization.NavKeySerializer
+import androidx.savedstate.compose.serialization.serializers.MutableStateSerializer
+
+/**
+ * 스플래시 등 초기 진입 경로와 탑레벨 탭별 다중 백 스택을 생성하고 복원한다.
+ *
+ * 각 탑레벨 탭은 독립적인 [NavBackStack]을 가지므로, 다른 탭으로 이동했다가 돌아와도
+ * 이전 탭의 하위 화면 스택과 상태가 유지된다.
+ */
+@Composable
+internal fun rememberScoopNavigationState(
+    startRoute: NavKey,
+    homeRoute: NavKey,
+    topLevelRoutes: Set<NavKey>,
+): ScoopNavigationState {
+    val activeRootRoute = rememberSerializable(
+        startRoute,
+        homeRoute,
+        topLevelRoutes,
+        serializer = MutableStateSerializer(
+            valueSerializer = NavKeySerializer(),
+        ),
+    ) {
+        mutableStateOf(value = startRoute)
+    }
+
+    val allRootRoutes = remember(startRoute, topLevelRoutes) {
+        topLevelRoutes + startRoute
+    }
+
+    val backStacks = allRootRoutes.associateWith { key ->
+        rememberNavBackStack(
+            elements = listOf(element = key).toTypedArray(),
+        )
+    }
+
+    return remember(startRoute, homeRoute, topLevelRoutes) {
+        ScoopNavigationState(
+            startRoute = startRoute,
+            homeRoute = homeRoute,
+            topLevelRoutes = topLevelRoutes,
+            activeRootRoute = activeRootRoute,
+            backStacks = backStacks,
+        )
+    }
+}
+
+internal class ScoopNavigationState(
+    val startRoute: NavKey,
+    val homeRoute: NavKey,
+    val topLevelRoutes: Set<NavKey>,
+    activeRootRoute: MutableState<NavKey>,
+    val backStacks: Map<NavKey, NavBackStack<NavKey>>,
+) {
+    var activeRootRoute: NavKey by activeRootRoute
+        private set
+
+    val currentDestination: NavKey?
+        get() = backStacks[activeRootRoute]?.lastOrNull()
+
+    val shouldShowBottomBar: Boolean
+        get() = currentDestination != null && currentDestination in topLevelRoutes
+
+    private val stacksInUse: List<NavKey>
+        get() = if (activeRootRoute in topLevelRoutes && activeRootRoute != homeRoute) {
+            listOf(homeRoute, activeRootRoute)
+        } else {
+            listOf(element = activeRootRoute)
+        }
+
+    fun navigate(route: NavKey) {
+        if (route in topLevelRoutes) {
+            activeRootRoute = route
+        } else {
+            backStacks[activeRootRoute]?.add(element = route)
+        }
+    }
+
+    /**
+     * 스플래시·인증 등 초기 진입 플로우를 마치고 [route]로 전환한다.
+     * 이전 초기 진입 스택을 비워 뒤로가기로 스플래시에 다시 돌아가지 않도록 한다.
+     */
+    fun navigateClearingStart(route: NavKey) {
+        if (route in topLevelRoutes) {
+            activeRootRoute = route
+        } else {
+            val startStack = backStacks[startRoute] ?: return
+            startStack.clear()
+            startStack.add(element = route)
+            activeRootRoute = startRoute
+        }
+    }
+
+    fun goBack() {
+        val currentStack = backStacks[activeRootRoute] ?: return
+        if (currentStack.size > 1) {
+            currentStack.removeAt(index = currentStack.lastIndex)
+        } else if (activeRootRoute in topLevelRoutes && activeRootRoute != homeRoute) {
+            activeRootRoute = homeRoute
+        }
+    }
+
+    @Composable
+    fun toEntries(
+        entryProvider: (NavKey) -> NavEntry<NavKey>,
+    ): List<NavEntry<NavKey>> {
+        val decoratedEntries = backStacks.mapValues { (_, stack) ->
+            val decorators = buildList {
+                add(element = rememberSaveableStateHolderNavEntryDecorator<NavKey>())
+                add(element = rememberViewModelStoreNavEntryDecorator())
+            }
+            rememberDecoratedNavEntries(
+                backStack = stack,
+                entryDecorators = decorators,
+                entryProvider = entryProvider,
+            )
+        }
+
+        return stacksInUse.flatMap { route ->
+            decoratedEntries[route].orEmpty()
+        }
+    }
+}

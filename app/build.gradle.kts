@@ -27,12 +27,15 @@ dependencies {
 
     // Core modules
     implementation(project(":core:datastore"))
+    implementation(project(":core:designsystem"))
     implementation(project(":core:network"))
     implementation(project(":core:resource"))
 
     // Feature navigation
     implementation(project(":feature:sample:api"))
     implementation(project(":feature:sample:impl"))
+    implementation(project(":feature:sticker:api"))
+    implementation(project(":feature:sticker:impl"))
 
     // Single Activity
     implementation(libs.activity.compose)

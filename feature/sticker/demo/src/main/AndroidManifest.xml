@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:name=".StickerDemoApplication"
+        android:label="Scoop Sticker Demo"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- 데모 앱 아이콘으로 실행하면 스티커 피처 전용 진입점을 연다. -->
+        <activity
+            android:name=".StickerDemoActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
