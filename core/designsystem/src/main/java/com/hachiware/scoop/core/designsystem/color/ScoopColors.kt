@@ -52,6 +52,9 @@ object ScoopColors {
     /** 어두운 화면 위 흰색 버튼 */
     val bgInverse: Color = PrimitiveColor.White
 
+    /** 어두운 화면 위 연회색 보조 버튼 */
+    val bgInverseSecondary: Color = PrimitiveColor.Gray50
+
     // Border
     /** 구분선, 카드 외곽선 */
     val borderDefault: Color = PrimitiveColor.Gray800

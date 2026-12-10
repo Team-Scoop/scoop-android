@@ -39,6 +39,14 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
+    fun onNextClick() {
+        sendEvent(event = EditEvent.NextClicked)
+    }
+
+    fun onBackClick() {
+        sendEvent(event = EditEvent.BackClicked)
+    }
+
     fun onTitleChanged(title: String) {
         sendEvent(event = EditEvent.TitleChanged(title = title))
     }

@@ -1,13 +1,16 @@
 package com.hachiware.scoop.feature.edit.impl
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.feature.edit.api.EditKey
+import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import kotlinx.coroutines.flow.Flow
 
@@ -29,16 +32,25 @@ internal fun EditRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    TrackSideEffect(sideEffect = viewModel.sideEffect, loadEdit = viewModel::loadEdit)
-    // TODO: 뒤로 가기를 제외한 클릭은 이벤트를 정의해 연결한다.
+    TrackSideEffect(
+        sideEffect = viewModel.sideEffect,
+        loadEdit = viewModel::loadEdit,
+        navigateBack = onBackClick,
+    )
+    // 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 저장·공유 단계에서만 가로챈다.
+    BackHandler(enabled = uiState.mode == EditMode.Sharing, onBack = viewModel::onBackClick)
+    // TODO: 실행 취소·다시 실행, 편집 도구, 저장·공유 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
-        onBackClick = onBackClick,
+        onBackClick = viewModel::onBackClick,
         onUndoClick = {},
         onRedoClick = {},
         onTemplateClick = {},
         onStickerClick = {},
-        onNextClick = {},
+        onNextClick = viewModel::onNextClick,
+        onSavePhotoClick = {},
+        onInstagramShareClick = {},
+        onShareClick = {},
     )
 }
 
@@ -46,11 +58,15 @@ internal fun EditRoute(
 private fun TrackSideEffect(
     sideEffect: Flow<EditSideEffect>,
     loadEdit: () -> Unit,
+    navigateBack: () -> Unit,
 ) {
+    val currentNavigateBack by rememberUpdatedState(newValue = navigateBack)
+
     LaunchedEffect(key1 = sideEffect) {
         sideEffect.collect { effect ->
             when (effect) {
                 is EditSideEffect.LoadEdit -> loadEdit()
+                is EditSideEffect.NavigateBack -> currentNavigateBack()
             }
         }
     }

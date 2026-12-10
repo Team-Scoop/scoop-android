@@ -3,7 +3,10 @@ package com.hachiware.scoop.feature.edit.impl.contract
 import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
 
-/** 조회 요청은 효과로 전달하고, 조회 결과와 입력은 화면 상태에 반영한다. */
+/**
+ * 조회 요청과 화면 이탈은 효과로 전달하고, 조회 결과와 입력은 화면 상태에 반영한다.
+ * 뒤로 가기는 저장·공유 단계에서는 편집 단계로 돌아가고, 편집 단계에서는 화면을 벗어난다.
+ */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
         currentState: EditUiState,
@@ -21,5 +24,20 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         is EditEvent.TitleChanged -> ReducerResult(
             newState = currentState.copy(title = event.title),
         )
+
+        is EditEvent.NextClicked -> ReducerResult(
+            newState = currentState.copy(mode = EditMode.Sharing),
+        )
+
+        is EditEvent.BackClicked -> when (currentState.mode) {
+            EditMode.Sharing -> ReducerResult(
+                newState = currentState.copy(mode = EditMode.Editing),
+            )
+
+            EditMode.Editing -> ReducerResult(
+                newState = currentState,
+                sideEffects = listOf(element = EditSideEffect.NavigateBack),
+            )
+        }
     }
 }

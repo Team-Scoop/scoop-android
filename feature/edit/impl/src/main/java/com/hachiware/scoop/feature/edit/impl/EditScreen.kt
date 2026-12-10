@@ -1,5 +1,16 @@
 package com.hachiware.scoop.feature.edit.impl
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +21,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,12 +43,17 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
+import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
 import com.hachiware.scoop.feature.edit.impl.component.NextButton
+import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.RedoButton
+import com.hachiware.scoop.feature.edit.impl.component.SecondaryActionButton
+import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
 import com.hachiware.scoop.feature.edit.impl.component.UndoButton
+import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 
 private const val BackgroundScale = 1.2f
@@ -44,6 +62,16 @@ private val BackgroundBlurRadius = 120.dp
 
 /** 하단 바 버튼 아래 끝에서 화면 바닥까지의 최소 거리이다. 내비게이션 바 인셋이 더 크면 인셋을 따른다. */
 private val BottomBarBottomSpacing = 50.dp
+
+/** 편집 단계와 저장·공유 단계를 오가는 애니메이션 시간이다. */
+private const val ModeTransitionMillis = 300
+
+/** 저장·공유 단계에서 사진을 줄이는 좌우 여백이다. */
+private val SharingCanvasHorizontalPadding = 30.dp
+
+/** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
+private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
+    tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
 
 /** 캔버스 컨테이너는 아래쪽 모서리만 둥글다. */
 private val CanvasContainerShape = RoundedCornerShape(
@@ -55,7 +83,8 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 편집 화면의 본문을 표시한다.
  *
  * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
- * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]에서는 하단 바 대신 저장·공유 영역이
+ * 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어들며 실행 취소·다시 실행 버튼은 사라진다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
  * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 바에만 적용한다.
  */
 @Composable
@@ -67,7 +96,19 @@ internal fun EditScreen(
     onTemplateClick: () -> Unit,
     onStickerClick: () -> Unit,
     onNextClick: () -> Unit,
+    onSavePhotoClick: () -> Unit,
+    onInstagramShareClick: () -> Unit,
+    onShareClick: () -> Unit,
 ) {
+    val canvasHorizontalPadding by animateDpAsState(
+        targetValue = when (uiState.mode) {
+            EditMode.Editing -> 0.dp
+            EditMode.Sharing -> SharingCanvasHorizontalPadding
+        },
+        animationSpec = modeTransitionSpec(),
+        label = "CanvasHorizontalPadding",
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -85,7 +126,9 @@ internal fun EditScreen(
             )
             EditCanvas(
                 imageUri = uiState.imageUri,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = canvasHorizontalPadding),
             )
             EditBackButton(
                 onClick = onBackClick,
@@ -94,21 +137,60 @@ internal fun EditScreen(
                     .statusBarsPadding()
                     .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
             )
-            Row(
-                modifier = Modifier
-                    .align(alignment = Alignment.BottomStart)
-                    .padding(all = ScoopLayout.screenPadding),
-                horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
-            ) {
-                UndoButton(onClick = onUndoClick)
-                RedoButton(onClick = onRedoClick)
+            EditHistoryButtons(
+                visible = uiState.mode == EditMode.Editing,
+                onUndoClick = onUndoClick,
+                onRedoClick = onRedoClick,
+                modifier = Modifier.align(alignment = Alignment.BottomStart),
+            )
+        }
+        AnimatedContent(
+            targetState = uiState.mode,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = {
+                slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
+                    .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+                    .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
+            },
+            label = "EditBottomArea",
+        ) { mode ->
+            when (mode) {
+                EditMode.Editing -> EditBottomBar(
+                    onTemplateClick = onTemplateClick,
+                    onStickerClick = onStickerClick,
+                    onNextClick = onNextClick,
+                )
+
+                EditMode.Sharing -> EditSharePanel(
+                    onSavePhotoClick = onSavePhotoClick,
+                    onInstagramShareClick = onInstagramShareClick,
+                    onShareClick = onShareClick,
+                )
             }
         }
-        EditBottomBar(
-            onTemplateClick = onTemplateClick,
-            onStickerClick = onStickerClick,
-            onNextClick = onNextClick,
-        )
+    }
+}
+
+@Composable
+private fun EditHistoryButtons(
+    visible: Boolean,
+    onUndoClick: () -> Unit,
+    onRedoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(animationSpec = modeTransitionSpec()),
+        exit = fadeOut(animationSpec = modeTransitionSpec()),
+    ) {
+        Row(
+            modifier = Modifier.padding(all = ScoopLayout.screenPadding),
+            horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+        ) {
+            UndoButton(onClick = onUndoClick)
+            RedoButton(onClick = onRedoClick)
+        }
     }
 }
 
@@ -190,6 +272,38 @@ private fun EditBottomBar(
     }
 }
 
+/** 사진 저장, 인스타그램 스토리 공유, 공유하기를 세로로 둔 저장·공유 영역이다. */
+@Composable
+private fun EditSharePanel(
+    onSavePhotoClick: () -> Unit,
+    onInstagramShareClick: () -> Unit,
+    onShareClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = ScoopLayout.screenPadding,
+                top = ScoopSpacing.spacing24,
+                end = ScoopLayout.screenPadding,
+                bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40),
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PrimaryActionButton(
+            text = "사진 저장",
+            onClick = onSavePhotoClick,
+            size = EditActionButtonSize.Medium,
+        )
+        Spacer(modifier = Modifier.height(height = ScoopSpacing.spacing12))
+        SecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = onInstagramShareClick)
+        ShareTextButton(onClick = onShareClick)
+    }
+}
+
 @Preview(name = "EditScreen", showBackground = true, widthDp = 360, heightDp = 780)
 @Composable
 private fun EditScreenPreview() {
@@ -201,5 +315,25 @@ private fun EditScreenPreview() {
         onTemplateClick = {},
         onStickerClick = {},
         onNextClick = {},
+        onSavePhotoClick = {},
+        onInstagramShareClick = {},
+        onShareClick = {},
+    )
+}
+
+@Preview(name = "EditScreen Sharing", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun EditScreenSharingPreview() {
+    EditScreen(
+        uiState = EditUiState(mode = EditMode.Sharing),
+        onBackClick = {},
+        onUndoClick = {},
+        onRedoClick = {},
+        onTemplateClick = {},
+        onStickerClick = {},
+        onNextClick = {},
+        onSavePhotoClick = {},
+        onInstagramShareClick = {},
+        onShareClick = {},
     )
 }

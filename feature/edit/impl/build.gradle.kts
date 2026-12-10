@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core:resource"))
     implementation(project(":core:ui"))
     implementation(project(":domain:edit"))
+    implementation(libs.activity.compose)
     implementation(libs.hilt.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
 

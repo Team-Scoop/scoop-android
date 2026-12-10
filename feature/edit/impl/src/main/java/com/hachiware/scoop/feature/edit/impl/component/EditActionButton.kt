@@ -2,7 +2,6 @@ package com.hachiware.scoop.feature.edit.impl.component
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
-import com.hachiware.scoop.core.designsystem.shape.ScoopStroke
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
@@ -61,7 +59,7 @@ internal fun PrimaryActionButton(
     )
 }
 
-/** 저장 화면의 보조 버튼이다. 흰 배경에 외곽선을 두른다. */
+/** 저장 화면의 보조 버튼이다. 연회색 배경이다. */
 @Composable
 internal fun SecondaryActionButton(
     text: String,
@@ -72,9 +70,8 @@ internal fun SecondaryActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
-        containerColor = ScoopColors.bgInverse,
+        containerColor = ScoopColors.bgInverseSecondary,
         contentColor = ScoopColors.textOnInverse,
-        borderColor = ScoopColors.borderInverse,
     )
 }
 
@@ -88,15 +85,9 @@ internal fun EditActionButton(
     modifier: Modifier = Modifier,
     size: EditActionButtonSize = EditActionButtonSize.Medium,
     pressedContainerColor: Color = containerColor,
-    borderColor: Color? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val borderModifier = if (borderColor != null) {
-        Modifier.border(width = ScoopStroke.stroke1, color = borderColor, shape = ScoopShapes.full)
-    } else {
-        Modifier
-    }
 
     Box(
         modifier = modifier
@@ -104,7 +95,6 @@ internal fun EditActionButton(
             .heightIn(min = size.minHeight)
             .clip(shape = ScoopShapes.full)
             .background(color = if (isPressed) pressedContainerColor else containerColor)
-            .then(other = borderModifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
@@ -117,7 +107,7 @@ internal fun EditActionButton(
         Text(
             text = text,
             color = contentColor,
-            style = ScoopTypography.headline2,
+            style = ScoopTypography.label1Medium,
             textAlign = TextAlign.Center,
         )
     }
