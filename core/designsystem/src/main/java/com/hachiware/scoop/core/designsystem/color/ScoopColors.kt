@@ -41,7 +41,7 @@ object ScoopColors {
     val bgBase: Color = PrimitiveColor.Gray950
 
     /** 카드, 바텀시트 */
-    val bgSurface: Color = PrimitiveColor.Gray900
+    val bgSurface: Color = PrimitiveColor.WarmGray850
 
     /** 카드 위 요소, 팝업 */
     val bgRaised: Color = PrimitiveColor.Gray850
