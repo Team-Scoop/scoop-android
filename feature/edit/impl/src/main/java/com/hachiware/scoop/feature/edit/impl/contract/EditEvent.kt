@@ -1,5 +1,7 @@
 package com.hachiware.scoop.feature.edit.impl.contract
 
+import com.hachiware.scoop.domain.edit.model.StickerTransform
+
 /** 화면 진입 시의 조회 요청, 유스케이스의 조회 결과, 사용자 입력. */
 internal sealed interface EditEvent {
     data object RequestEdit : EditEvent
@@ -9,4 +11,13 @@ internal sealed interface EditEvent {
     data object BackClicked : EditEvent
     data object StickerToolClicked : EditEvent
     data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
+    data class StickerAdded(val stickerKey: String) : EditEvent
+    data class StickerGestureStarted(val id: Long) : EditEvent
+
+    /** 제스처 하나가 끝난 뒤의 최종 위치·크기·회전이다. 제스처 도중의 변화는 화면이 직접 그린다. */
+    data class StickerTransformCommitted(val id: Long, val transform: StickerTransform) : EditEvent
+    data class StickerDuplicateClicked(val id: Long) : EditEvent
+    data object CanvasTapped : EditEvent
+    data object UndoClicked : EditEvent
+    data object RedoClicked : EditEvent
 }

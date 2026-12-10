@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,12 +29,17 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,8 +52,10 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
+import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
+import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.NextButton
 import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
@@ -55,6 +63,7 @@ import com.hachiware.scoop.feature.edit.impl.component.RedoButton
 import com.hachiware.scoop.feature.edit.impl.component.SecondaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
+import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
 import com.hachiware.scoop.feature.edit.impl.component.UndoButton
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
@@ -104,7 +113,8 @@ internal fun EditScreen(
     onInstagramShareClick: () -> Unit,
     onShareClick: () -> Unit,
     onStickerCategoryClick: (StickerCategory) -> Unit,
-    onStickerSelect: () -> Unit,
+    onStickerSelect: (stickerKey: String) -> Unit,
+    stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
@@ -132,6 +142,10 @@ internal fun EditScreen(
             )
             EditCanvas(
                 imageUri = uiState.imageUri,
+                stickers = uiState.stickers,
+                selectedStickerId = uiState.selectedStickerId,
+                stickerInteractive = uiState.mode != EditMode.Sharing,
+                stickerCallbacks = stickerCallbacks,
                 modifier = Modifier
                     .fillMaxSize()
                     .horizontalPadding { canvasHorizontalPadding.value },
@@ -246,25 +260,50 @@ private fun EditBackground(
  * 컨테이너(블러 배경 영역) 전체 높이의 가운데에 사진을 놓는다. 사진은 폭에 꽉 채우고 높이는 사진 비율을 따르며,
  * 컨테이너보다 길면 잘리지 않도록 높이에 맞춰 줄어든다. 사진이 상태 바 뒤로 들어가지 않도록 위아래에 같은 크기의
  * 상태 바 높이만큼 여백을 두어 가운데 위치는 유지한다.
+ *
+ * 사진을 불러와 비율을 알면 사진과 스티커 레이어를 같은 비율의 영역에 겹쳐, 스티커 좌표가 사진 표시 영역과 일치하고
+ * 캔버스가 줄어들 때 함께 비례로 줄어든다.
  */
 @Composable
 private fun EditCanvas(
     imageUri: String,
+    stickers: List<PlacedSticker>,
+    selectedStickerId: Long?,
+    stickerInteractive: Boolean,
+    stickerCallbacks: StickerLayerCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    var imageAspectRatio by remember(imageUri) { mutableStateOf<Float?>(value = null) }
+    val aspectRatio = imageAspectRatio
 
     Box(
         modifier = modifier.padding(vertical = statusBarInset),
         contentAlignment = Alignment.Center,
     ) {
-        // TODO: 스티커 오버레이와 선택 핸들을 이 사진 위에 올린다.
-        AsyncImage(
-            model = imageUri,
-            contentDescription = "편집 중인 사진",
-            modifier = Modifier.fillMaxWidth(),
-            contentScale = ContentScale.Fit,
-        )
+        Box(modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.aspectRatio(ratio = aspectRatio)) {
+            AsyncImage(
+                model = imageUri,
+                contentDescription = "편집 중인 사진",
+                modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                onSuccess = { state ->
+                    val size = state.painter.intrinsicSize
+                    if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                        imageAspectRatio = size.width / size.height
+                    }
+                },
+            )
+            if (aspectRatio != null) {
+                EditStickerLayer(
+                    stickers = stickers,
+                    selectedStickerId = selectedStickerId,
+                    interactive = stickerInteractive,
+                    callbacks = stickerCallbacks,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+        }
     }
 }
 
@@ -344,6 +383,7 @@ private fun EditScreenPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
 
@@ -363,6 +403,7 @@ private fun EditScreenSharingPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
 
@@ -382,5 +423,6 @@ private fun EditScreenStickerPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        stickerCallbacks = StickerLayerCallbacks.None,
     )
 }

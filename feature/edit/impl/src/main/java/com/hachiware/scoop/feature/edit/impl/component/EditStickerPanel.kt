@@ -21,23 +21,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
-import com.hachiware.scoop.feature.edit.impl.R
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 
 /** 스티커 영역 전체 높이다. 내비게이션 바 뒤쪽까지 포함한다. */
 private val StickerPanelHeight = 308.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerColumnCount = 3
-
-/** 분류마다 보여주는 샘플 스티커 수다. */
-private val StickerCategory.sampleStickerCount: Int
-    get() = when (this) {
-        StickerCategory.Minimal -> 7
-        StickerCategory.Trend -> 8
-        StickerCategory.Travel -> 12
-        StickerCategory.Mood -> 5
-        StickerCategory.Humor -> 10
-    }
 
 /**
  * 분류 탭과 스티커 격자를 세로로 둔 스티커 영역이다. 높이는 고정하고 격자만 세로로 스크롤한다.
@@ -48,7 +37,7 @@ private val StickerCategory.sampleStickerCount: Int
 internal fun EditStickerPanel(
     selectedCategory: StickerCategory,
     onCategoryClick: (StickerCategory) -> Unit,
-    onStickerClick: () -> Unit,
+    onStickerClick: (stickerKey: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -82,12 +71,13 @@ internal fun EditStickerPanel(
             verticalArrangement = Arrangement.spacedBy(space = StickerGridSpacing),
             horizontalArrangement = Arrangement.spacedBy(space = StickerGridSpacing),
         ) {
-            // TODO(resource-owner): 분류별 실제 스티커 에셋이 필요하다. 지금은 sample_sticker_sparkle을 반복해 사용한다.
-            items(count = selectedCategory.sampleStickerCount) { index ->
+            val stickerKeys = selectedCategory.stickerKeys
+            items(count = stickerKeys.size) { index ->
+                val stickerKey = stickerKeys[index]
                 StickerCard(
-                    stickerRes = R.drawable.sample_sticker_sparkle,
+                    stickerRes = stickerDrawableRes(stickerKey = stickerKey),
                     contentDescription = "${selectedCategory.label} 스티커 ${index + 1}",
-                    onClick = onStickerClick,
+                    onClick = { onStickerClick(stickerKey) },
                     modifier = Modifier.aspectRatio(ratio = 1f),
                 )
             }

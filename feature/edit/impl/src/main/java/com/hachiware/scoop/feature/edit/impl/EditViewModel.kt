@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl
 
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
@@ -54,6 +55,34 @@ internal class EditViewModel @AssistedInject constructor(
 
     fun onStickerCategoryClick(category: StickerCategory) {
         sendEvent(event = EditEvent.StickerCategoryClicked(category = category))
+    }
+
+    fun onStickerAdd(stickerKey: String) {
+        sendEvent(event = EditEvent.StickerAdded(stickerKey = stickerKey))
+    }
+
+    fun onStickerGestureStart(id: Long) {
+        sendEvent(event = EditEvent.StickerGestureStarted(id = id))
+    }
+
+    fun onStickerTransformCommit(id: Long, transform: StickerTransform) {
+        sendEvent(event = EditEvent.StickerTransformCommitted(id = id, transform = transform))
+    }
+
+    fun onStickerDuplicateClick(id: Long) {
+        sendEvent(event = EditEvent.StickerDuplicateClicked(id = id))
+    }
+
+    fun onCanvasTap() {
+        sendEvent(event = EditEvent.CanvasTapped)
+    }
+
+    fun onUndoClick() {
+        sendEvent(event = EditEvent.UndoClicked)
+    }
+
+    fun onRedoClick() {
+        sendEvent(event = EditEvent.RedoClicked)
     }
 
     fun onTitleChanged(title: String) {
