@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -106,7 +109,8 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
  * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
  * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
- * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커를 길게 누르면 [StickerDeleteArea]가
+ * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커 단계에서 컨테이너의 빈 곳을 탭하면
+ * 편집 단계로 돌아간다. 스티커를 길게 누르면 [StickerDeleteArea]가
  * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
  * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다.
  */
@@ -139,6 +143,7 @@ internal fun EditScreen(
 
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
+    val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
 
     StickerDeleteArea(
         state = deleteState,
@@ -154,7 +159,17 @@ internal fun EditScreen(
                     .weight(weight = 1f)
                     .fillMaxWidth()
                     .clip(shape = CanvasContainerShape)
-                    .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates },
+                    .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
+                    // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
+                    .then(
+                        other = if (uiState.mode == EditMode.Sticker) {
+                            Modifier.pointerInput(key1 = Unit) {
+                                detectTapGestures { currentStickerCallbacks.onCanvasTap() }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 EditBackground(
                     imageUri = uiState.imageUri,
@@ -263,7 +278,10 @@ private fun EditHistoryButtons(
         exit = fadeOut(animationSpec = modeTransitionSpec()),
     ) {
         Row(
-            modifier = Modifier.padding(all = ScoopLayout.screenPadding),
+            modifier = Modifier
+                .padding(all = ScoopLayout.screenPadding)
+                // 비활성 버튼의 탭이 뒤의 캔버스로 넘어가지 않게 막는다.
+                .pointerInput(key1 = Unit) { detectTapGestures {} },
             horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         ) {
             UndoButton(onClick = onUndoClick, enabled = canUndo)

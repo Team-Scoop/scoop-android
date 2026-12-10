@@ -11,6 +11,7 @@ import com.hachiware.scoop.domain.edit.model.EditHistory
  *
  * 스티커 추가·복제·삭제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
  * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
+ * 캔버스의 빈 곳을 탭하면 선택을 해제하며, 스티커 단계에서는 편집 단계로도 돌아간다.
  */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
@@ -87,7 +88,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         )
 
         is EditEvent.CanvasTapped -> ReducerResult(
-            newState = currentState.copy(selectedStickerId = null),
+            newState = currentState.copy(
+                mode = if (currentState.mode == EditMode.Sticker) EditMode.Editing else currentState.mode,
+                selectedStickerId = null,
+            ),
         )
 
         is EditEvent.UndoClicked -> ReducerResult(
