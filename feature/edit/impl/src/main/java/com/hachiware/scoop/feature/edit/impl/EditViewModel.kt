@@ -56,6 +56,20 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
+    /** 사진에서 배경색을 뽑는다. 실패하면 기본 배경을 그대로 둔다. */
+    fun loadBackgroundGradient(imageUri: String) {
+        viewModelScope.launch {
+            try {
+                val gradient = imageRenderer.loadGradient(imageUri = imageUri)
+                sendEvent(event = EditEvent.BackgroundGradientLoaded(gradient = gradient))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("EditViewModel", "배경색을 뽑지 못했다.", exception)
+            }
+        }
+    }
+
     /** 사진을 합성해 저장한다. 어느 단계에서 실패하든 저장 실패로 알린다. */
     fun saveImage(imageUri: String, stickers: List<PlacedSticker>) {
         viewModelScope.launch {
@@ -76,7 +90,7 @@ internal class EditViewModel @AssistedInject constructor(
     fun createStoryImage(imageUri: String, stickers: List<PlacedSticker>) {
         viewModelScope.launch {
             try {
-                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val image = imageRenderer.renderStory(imageUri = imageUri, stickers = stickers)
                 val shareUri = createShareImageUseCase(image = image)
                 sendEvent(event = EditEvent.ShareImageReady(imageUri = shareUri))
             } catch (exception: CancellationException) {

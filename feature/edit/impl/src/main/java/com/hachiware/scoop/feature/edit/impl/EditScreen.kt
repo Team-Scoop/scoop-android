@@ -3,6 +3,7 @@ package com.hachiware.scoop.feature.edit.impl
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -37,11 +38,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -83,10 +83,7 @@ import com.hachiware.scoop.feature.edit.impl.component.rememberStickerDeleteStat
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
-
-private const val BackgroundScale = 1.2f
-private const val BackgroundAlpha = 0.7f
-private val BackgroundBlurRadius = 120.dp
+import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 private val BottomBarBottomSpacing = 50.dp
 
@@ -108,7 +105,7 @@ private val CanvasContainerShape = RoundedCornerShape(
 /**
  * 편집 화면의 본문을 표시한다.
  *
- * 위쪽은 흐린 사진 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
+ * 위쪽은 사진에서 뽑은 색의 그라데이션 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
  * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
  * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
  * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커 단계에서 컨테이너의 빈 곳을 탭하면
@@ -186,7 +183,7 @@ internal fun EditScreen(
                         ),
                 ) {
                     EditBackground(
-                        imageUri = uiState.imageUri,
+                        gradient = uiState.backgroundGradient,
                         modifier = Modifier.matchParentSize(),
                     )
                     EditCanvas(
@@ -319,28 +316,24 @@ private fun EditHistoryButtons(
     }
 }
 
-/**
- * 원본 사진을 1.2배로 키워 120dp 블러를 걸고 70% 불투명도로 깐 배경이다. 사진 아래에는 흰색을 깐다.
- * 블러는 Android 12(API 31) 이상에서만 적용되고 그보다 낮은 버전에서는 흐려지지 않는다.
- */
+/** 사진에서 뽑은 색을 위에서 아래로 잇는 배경이다. 색을 뽑기 전에는 기본 배경색이고, 뽑으면 서서히 바뀐다. */
 @Composable
 private fun EditBackground(
-    imageUri: String,
+    gradient: PhotoGradient?,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.background(color = ScoopColors.bgInverse)) {
-        // 수정자는 바깥에서 안쪽 순서로 적용된다. 확대한 사진을 블러 레이어가 흐리고, 그 결과에 불투명도를 입힌다.
-        AsyncImage(
-            model = imageUri,
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxSize()
-                .alpha(alpha = BackgroundAlpha)
-                .blur(radius = BackgroundBlurRadius)
-                .scale(scale = BackgroundScale),
-            contentScale = ContentScale.Crop,
-        )
-    }
+    val top by animateColorAsState(
+        targetValue = gradient?.let { Color(color = it.top) } ?: ScoopColors.bgBase,
+        animationSpec = modeTransitionSpec(),
+        label = "BackgroundTop",
+    )
+    val bottom by animateColorAsState(
+        targetValue = gradient?.let { Color(color = it.bottom) } ?: ScoopColors.bgBase,
+        animationSpec = modeTransitionSpec(),
+        label = "BackgroundBottom",
+    )
+
+    Box(modifier = modifier.background(brush = Brush.verticalGradient(colors = listOf(top, bottom))))
 }
 
 /**

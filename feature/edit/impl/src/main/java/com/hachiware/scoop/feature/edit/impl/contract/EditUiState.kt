@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 internal enum class EditMode {
     Editing,
@@ -31,6 +32,7 @@ internal sealed interface SaveResult {
 /**
  * 편집 화면에 표시할 상태.
  *
+ * @property backgroundGradient 사진 뒤에 깔 배경색. 아직 뽑지 못했으면 null.
  * @property history 편집 문서와 실행 취소·다시 실행 기록.
  * @property selectedStickerId 선택 핸들을 보여줄 스티커. 없으면 null.
  * @property isExitPopupVisible 편집 중단 팝업을 띄울지 여부.
@@ -42,6 +44,7 @@ internal sealed interface SaveResult {
 internal data class EditUiState(
     val imageUri: String = "",
     val title: String = "",
+    val backgroundGradient: PhotoGradient? = null,
     val mode: EditMode = EditMode.Editing,
     val stickerCategory: StickerCategory = StickerCategory.Minimal,
     val history: EditHistory = EditHistory(),

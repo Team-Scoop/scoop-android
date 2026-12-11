@@ -5,6 +5,9 @@ import com.hachiware.scoop.domain.edit.model.PlacedSticker
 /** Route가 한 번 처리할 작업. */
 internal sealed interface EditSideEffect {
     data object LoadEdit : EditSideEffect
+
+    /** [imageUri] 사진에서 배경색을 뽑는다. */
+    data class LoadBackgroundGradient(val imageUri: String) : EditSideEffect
     data object NavigateBack : EditSideEffect
 
     /** 저장을 시작한 시점의 사진과 스티커를 저장한다. */

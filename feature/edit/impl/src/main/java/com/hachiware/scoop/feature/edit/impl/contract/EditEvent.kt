@@ -1,11 +1,15 @@
 package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 /** 화면 진입 시의 조회 요청, 유스케이스의 조회 결과, 사용자 입력. */
 internal sealed interface EditEvent {
     data object RequestEdit : EditEvent
     data class EditLoaded(val title: String) : EditEvent
+
+    /** 사진에서 배경색을 뽑았다. */
+    data class BackgroundGradientLoaded(val gradient: PhotoGradient) : EditEvent
     data class TitleChanged(val title: String) : EditEvent
     data object NextClicked : EditEvent
     data object BackClicked : EditEvent

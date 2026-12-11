@@ -44,12 +44,12 @@ internal fun EditBackButton(
             modifier = Modifier
                 .size(size = ScoopIconSize.size24)
                 .scale(scaleX = -1f, scaleY = 1f),
-            tint = ScoopColors.textOnInverse,
+            tint = ScoopColors.textOnPhoto,
         )
     }
 }
 
-@Preview(name = "EditBackButton", showBackground = true, backgroundColor = 0xFFF0EEEA)
+@Preview(name = "EditBackButton", showBackground = true, backgroundColor = 0xFF525252)
 @Composable
 private fun EditBackButtonPreview() {
     EditBackButton(

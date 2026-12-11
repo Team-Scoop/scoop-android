@@ -24,11 +24,18 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     ): ReducerResult<EditUiState, EditSideEffect> = when (event) {
         is EditEvent.RequestEdit -> ReducerResult(
             newState = currentState,
-            sideEffects = listOf(element = EditSideEffect.LoadEdit),
+            sideEffects = listOf(
+                EditSideEffect.LoadEdit,
+                EditSideEffect.LoadBackgroundGradient(imageUri = currentState.imageUri),
+            ),
         )
 
         is EditEvent.EditLoaded -> ReducerResult(
             newState = currentState.copy(title = event.title),
+        )
+
+        is EditEvent.BackgroundGradientLoaded -> ReducerResult(
+            newState = currentState.copy(backgroundGradient = event.gradient),
         )
 
         is EditEvent.TitleChanged -> ReducerResult(
