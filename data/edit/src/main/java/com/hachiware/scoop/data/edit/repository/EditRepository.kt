@@ -12,6 +12,9 @@ interface EditRepository {
 
     /** [image]를 새 이미지 파일로 저장하고 `content://` URI 문자열을 반환한다. 저장하지 못하면 예외를 던진다. */
     suspend fun saveImage(image: Bitmap): String
+
+    /** [image]를 다른 앱에 넘길 임시 파일로 만들고 `content://` URI 문자열을 반환한다. 만들지 못하면 예외를 던진다. */
+    suspend fun createShareImage(image: Bitmap): String
 }
 
 /** 로컬 편집 데이터를 저장소의 공통 모델로 변환하고, 이미지 저장은 이미지 데이터소스에 맡긴다. */
@@ -22,4 +25,7 @@ internal class DefaultEditRepository(
     override suspend fun getEdit(): EditModel = localDataSource.getEdit().toEditModel()
 
     override suspend fun saveImage(image: Bitmap): String = imageDataSource.insertImage(image = image)
+
+    override suspend fun createShareImage(image: Bitmap): String =
+        imageDataSource.writeShareImage(image = image)
 }

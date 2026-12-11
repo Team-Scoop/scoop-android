@@ -40,7 +40,7 @@ private const val SaveResultHoldMillis = 1_500L
 private const val SaveResultAreaHeightFraction = 0.25f
 
 /**
- * [content] 위에 저장 결과를 겹친다. [result]가 있으면 화면 아래쪽을 흐리고 어둡게 하면서 토스트를 아래에서 올리고,
+ * [content] 위에 저장·공유 결과를 겹친다. [result]가 있으면 화면 아래쪽을 흐리고 어둡게 하면서 토스트를 아래에서 올리고,
  * 1.5초 동안 보여준 뒤 [onDismiss]를 호출한다. 성공 토스트의 갤러리 바로가기는 [onOpenClick]을 호출한다.
  * 토스트 밖의 입력은 막지 않아 결과가 떠 있어도 화면을 계속 조작할 수 있다.
  */
@@ -132,6 +132,12 @@ private fun SaveResultToast(
 
         SaveResult.Failure -> EditToast(
             message = "저장에 실패했어요",
+            modifier = toastModifier,
+            type = EditToastType.Error,
+        )
+
+        SaveResult.ShareFailure -> EditToast(
+            message = "공유에 실패했어요",
             modifier = toastModifier,
             type = EditToastType.Error,
         )

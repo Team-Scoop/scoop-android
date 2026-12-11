@@ -13,8 +13,9 @@ import com.hachiware.scoop.domain.edit.model.EditHistory
  * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
  * 캔버스의 빈 곳을 탭하면 선택을 해제하며, 스티커 단계에서는 편집 단계로도 돌아간다.
  *
- * 저장은 저장·공유 단계에서만 시작하고, 시작 시점의 사진과 스티커를 효과에 담아 고정한다. 저장 중에는 다시 저장하거나
- * 뒤로 갈 수 없다. 저장에 실패해도 편집 문서는 그대로여서 다시 시도할 수 있다.
+ * 저장과 인스타그램 공유는 저장·공유 단계에서만 시작하고, 시작 시점의 사진과 스티커를 효과에 담아 고정한다. 처리 중에는
+ * 다시 저장·공유하거나 뒤로 갈 수 없다. 실패해도 편집 문서는 그대로여서 다시 시도할 수 있다.
+ * 인스타그램이 설치되어 있지 않으면 이미지를 만들지 않고 미설치 팝업을 띄운다.
  */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
@@ -108,7 +109,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.withHistory(history = currentState.history.redo()),
         )
 
-        is EditEvent.BackClicked -> if (currentState.isSaving) {
+        is EditEvent.BackClicked -> if (currentState.isProcessing) {
             ReducerResult(newState = currentState)
         } else {
             when (currentState.mode) {
@@ -128,7 +129,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         }
 
         // 연달아 눌러도 한 번만 저장한다.
-        is EditEvent.SaveClicked -> if (currentState.isSaving || currentState.mode != EditMode.Sharing) {
+        is EditEvent.SaveClicked -> if (currentState.isProcessing || currentState.mode != EditMode.Sharing) {
             ReducerResult(newState = currentState)
         } else {
             ReducerResult(
@@ -164,7 +165,49 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                 sideEffects = listOf(element = EditSideEffect.OpenImage(imageUri = result.imageUri)),
             )
 
-            SaveResult.Failure, null -> ReducerResult(newState = currentState)
+            SaveResult.Failure, SaveResult.ShareFailure, null -> ReducerResult(newState = currentState)
+        }
+
+        is EditEvent.InstagramShareClicked -> when {
+            currentState.isProcessing || currentState.mode != EditMode.Sharing ->
+                ReducerResult(newState = currentState)
+
+            !event.isInstagramInstalled -> ReducerResult(
+                newState = currentState.copy(isInstagramPopupVisible = true),
+            )
+
+            else -> ReducerResult(
+                newState = currentState.copy(isSharing = true, saveResult = null),
+                sideEffects = listOf(
+                    element = EditSideEffect.CreateStoryImage(
+                        imageUri = currentState.imageUri,
+                        stickers = currentState.stickers,
+                    ),
+                ),
+            )
+        }
+
+        is EditEvent.ShareImageReady -> ReducerResult(
+            newState = currentState.copy(isSharing = false),
+            sideEffects = listOf(element = EditSideEffect.OpenInstagramStory(imageUri = event.imageUri)),
+        )
+
+        is EditEvent.ShareFailed -> ReducerResult(
+            newState = currentState.copy(isSharing = false, saveResult = SaveResult.ShareFailure),
+        )
+
+        is EditEvent.InstagramPopupDismissed -> ReducerResult(
+            newState = currentState.copy(isInstagramPopupVisible = false),
+        )
+
+        // 팝업을 닫으므로 연달아 눌러도 한 번만 이동한다.
+        is EditEvent.PlayStoreClicked -> if (currentState.isInstagramPopupVisible) {
+            ReducerResult(
+                newState = currentState.copy(isInstagramPopupVisible = false),
+                sideEffects = listOf(element = EditSideEffect.OpenPlayStore),
+            )
+        } else {
+            ReducerResult(newState = currentState)
         }
 
         is EditEvent.ExitPopupDismissed -> ReducerResult(

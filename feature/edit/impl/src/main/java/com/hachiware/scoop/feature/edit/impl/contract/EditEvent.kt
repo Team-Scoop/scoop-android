@@ -38,4 +38,19 @@ internal sealed interface EditEvent {
 
     /** 저장 결과 토스트에서 갤러리 바로가기를 눌렀다. */
     data object OpenSavedImageClicked : EditEvent
+
+    /** 인스타그램 스토리로 공유를 눌렀다. [isInstagramInstalled]는 누른 시점의 설치 여부다. */
+    data class InstagramShareClicked(val isInstagramInstalled: Boolean) : EditEvent
+
+    /** 공유할 이미지 파일을 만들었다. */
+    data class ShareImageReady(val imageUri: String) : EditEvent
+
+    /** 공유할 이미지를 만들지 못했거나 인스타그램을 열지 못했다. */
+    data object ShareFailed : EditEvent
+
+    /** 인스타그램 미설치 팝업에서 나가기를 눌렀거나 팝업을 닫았다. */
+    data object InstagramPopupDismissed : EditEvent
+
+    /** 인스타그램 미설치 팝업에서 플레이 스토어 이동을 눌렀다. */
+    data object PlayStoreClicked : EditEvent
 }

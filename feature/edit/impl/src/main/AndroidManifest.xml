@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 인스타그램 설치 여부를 확인하려면 패키지 공개 범위에 선언해야 한다. -->
+    <queries>
+        <package android:name="com.instagram.android" />
+    </queries>
+</manifest>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
@@ -21,12 +22,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 조회와 저장의 결과를 이벤트로 되돌려 보낸다. */
+/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 조회·저장·공유 준비의 결과를 이벤트로 되돌려 보낸다. */
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
     @Assisted key: EditKey,
     private val getEditUseCase: GetEditUseCase,
     private val saveEditImageUseCase: SaveEditImageUseCase,
+    private val createShareImageUseCase: CreateShareImageUseCase,
     private val imageRenderer: EditImageRenderer,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     initialState = EditUiState(imageUri = key.imageUri),
@@ -68,6 +70,38 @@ internal class EditViewModel @AssistedInject constructor(
                 sendEvent(event = EditEvent.SaveFailed)
             }
         }
+    }
+
+    /** 사진을 합성해 공유용 파일을 만든다. 어느 단계에서 실패하든 공유 실패로 알린다. */
+    fun createStoryImage(imageUri: String, stickers: List<PlacedSticker>) {
+        viewModelScope.launch {
+            try {
+                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val shareUri = createShareImageUseCase(image = image)
+                sendEvent(event = EditEvent.ShareImageReady(imageUri = shareUri))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("EditViewModel", "공유할 이미지를 만들지 못했다.", exception)
+                sendEvent(event = EditEvent.ShareFailed)
+            }
+        }
+    }
+
+    fun onInstagramShareClick(isInstagramInstalled: Boolean) {
+        sendEvent(event = EditEvent.InstagramShareClicked(isInstagramInstalled = isInstagramInstalled))
+    }
+
+    fun onShareFail() {
+        sendEvent(event = EditEvent.ShareFailed)
+    }
+
+    fun onInstagramPopupDismiss() {
+        sendEvent(event = EditEvent.InstagramPopupDismissed)
+    }
+
+    fun onPlayStoreClick() {
+        sendEvent(event = EditEvent.PlayStoreClicked)
     }
 
     fun onSavePhotoClick() {

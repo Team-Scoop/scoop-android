@@ -66,6 +66,7 @@ import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
+import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
 import com.hachiware.scoop.feature.edit.impl.component.NextButton
 import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
@@ -112,7 +113,8 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
  * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커 단계에서 컨테이너의 빈 곳을 탭하면
  * 편집 단계로 돌아간다. 스티커를 길게 누르면 [StickerDeleteArea]가
- * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
+ * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을,
+ * [EditUiState.isInstagramPopupVisible]이면 인스타그램 미설치 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
  * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. [EditUiState.saveResult]가 있으면
  * [EditSaveResultArea]가 화면 아래쪽에 저장 결과를 겹친다.
  */
@@ -131,6 +133,8 @@ internal fun EditScreen(
     onSaveResultDismiss: () -> Unit,
     onOpenSavedImageClick: () -> Unit,
     onInstagramShareClick: () -> Unit,
+    onInstagramPopupDismiss: () -> Unit,
+    onPlayStoreClick: () -> Unit,
     onShareClick: () -> Unit,
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
@@ -255,6 +259,19 @@ internal fun EditScreen(
             EditExitPopup(
                 onKeepEditingClick = onExitPopupDismiss,
                 onExitClick = onExitConfirm,
+                modifier = Modifier.padding(horizontal = ScoopSpacing.spacing24),
+            )
+        }
+    }
+
+    if (uiState.isInstagramPopupVisible) {
+        Dialog(
+            onDismissRequest = onInstagramPopupDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            InstagramNotInstalledPopup(
+                onMoveToPlayStoreClick = onPlayStoreClick,
+                onExitClick = onInstagramPopupDismiss,
                 modifier = Modifier.padding(horizontal = ScoopSpacing.spacing24),
             )
         }
@@ -462,6 +479,8 @@ private fun EditScreenPreview() {
         onSaveResultDismiss = {},
         onOpenSavedImageClick = {},
         onInstagramShareClick = {},
+        onInstagramPopupDismiss = {},
+        onPlayStoreClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
@@ -486,6 +505,8 @@ private fun EditScreenSharingPreview() {
         onSaveResultDismiss = {},
         onOpenSavedImageClick = {},
         onInstagramShareClick = {},
+        onInstagramPopupDismiss = {},
+        onPlayStoreClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
@@ -510,6 +531,8 @@ private fun EditScreenStickerPreview() {
         onSaveResultDismiss = {},
         onOpenSavedImageClick = {},
         onInstagramShareClick = {},
+        onInstagramPopupDismiss = {},
+        onPlayStoreClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},

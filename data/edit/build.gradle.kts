@@ -8,3 +8,7 @@ plugins {
 android {
     namespace = "com.hachiware.scoop.data.edit"
 }
+
+dependencies {
+    implementation(libs.androidx.core)
+}

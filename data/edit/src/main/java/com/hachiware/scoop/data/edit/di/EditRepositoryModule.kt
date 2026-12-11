@@ -19,6 +19,6 @@ internal object EditRepositoryModule {
     fun provideEditRepository(@ApplicationContext context: Context): EditRepository =
         DefaultEditRepository(
             localDataSource = DefaultEditLocalDataSource(),
-            imageDataSource = DefaultEditImageDataSource(contentResolver = context.contentResolver),
+            imageDataSource = DefaultEditImageDataSource(context = context),
         )
 }
