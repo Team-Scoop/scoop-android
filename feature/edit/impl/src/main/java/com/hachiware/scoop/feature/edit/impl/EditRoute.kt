@@ -26,6 +26,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.share.instagramStoryIntent
 import com.hachiware.scoop.feature.edit.impl.share.isInstagramInstalled
 import com.hachiware.scoop.feature.edit.impl.share.openInstagramInPlayStore
+import com.hachiware.scoop.feature.edit.impl.share.openShareSheet
 import kotlinx.coroutines.flow.Flow
 
 fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
@@ -57,17 +58,19 @@ internal fun EditRoute(
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
         createStoryImage = viewModel::createStoryImage,
+        createShareSheetImage = viewModel::createShareSheetImage,
         openInstagramStory = { imageUri ->
             instagramLauncher.openStory(imageUri = imageUri, onFail = viewModel::onShareFail)
         },
         openPlayStore = { context.openInstagramInPlayStore() },
+        openShareSheet = { imageUri -> context.openShareSheet(imageUri = imageUri) },
     )
     // 편집 기록이 없는 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 그 외에는 가로챈다.
     BackHandler(
         enabled = uiState.mode != EditMode.Editing || uiState.hasEditHistory,
         onBack = viewModel::onBackClick,
     )
-    // TODO: 템플릿, 공유 클릭은 이벤트를 정의해 연결한다.
+    // TODO: 템플릿 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
         onBackClick = viewModel::onBackClick,
@@ -86,7 +89,7 @@ internal fun EditRoute(
         },
         onInstagramPopupDismiss = viewModel::onInstagramPopupDismiss,
         onPlayStoreClick = viewModel::onPlayStoreClick,
-        onShareClick = {},
+        onShareClick = viewModel::onShareClick,
         onStickerCategoryClick = viewModel::onStickerCategoryClick,
         onStickerSelect = viewModel::onStickerAdd,
         stickerCallbacks = StickerLayerCallbacks(
@@ -108,13 +111,16 @@ private fun TrackSideEffect(
     saveImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
     openImage: (imageUri: String) -> Unit,
     createStoryImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
+    createShareSheetImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
     openInstagramStory: (imageUri: String) -> Unit,
     openPlayStore: () -> Unit,
+    openShareSheet: (imageUri: String) -> Unit,
 ) {
     val currentNavigateBack by rememberUpdatedState(newValue = navigateBack)
     val currentOpenImage by rememberUpdatedState(newValue = openImage)
     val currentOpenInstagramStory by rememberUpdatedState(newValue = openInstagramStory)
     val currentOpenPlayStore by rememberUpdatedState(newValue = openPlayStore)
+    val currentOpenShareSheet by rememberUpdatedState(newValue = openShareSheet)
 
     LaunchedEffect(key1 = sideEffect) {
         sideEffect.collect { effect ->
@@ -129,7 +135,13 @@ private fun TrackSideEffect(
                     effect.stickers
                 )
 
+                is EditSideEffect.CreateShareSheetImage -> createShareSheetImage(
+                    effect.imageUri,
+                    effect.stickers,
+                )
+
                 is EditSideEffect.OpenInstagramStory -> currentOpenInstagramStory(effect.imageUri)
+                is EditSideEffect.OpenShareSheet -> currentOpenShareSheet(effect.imageUri)
                 is EditSideEffect.OpenPlayStore -> currentOpenPlayStore()
             }
         }

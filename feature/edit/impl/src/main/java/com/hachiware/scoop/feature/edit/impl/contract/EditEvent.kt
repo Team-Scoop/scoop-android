@@ -30,6 +30,8 @@ internal sealed interface EditEvent {
     data class InstagramShareClicked(val isInstagramInstalled: Boolean) : EditEvent
     data class ShareImageReady(val imageUri: String) : EditEvent
     data object ShareFailed : EditEvent
+    data object ShareSheetClicked : EditEvent
+    data class ShareSheetImageReady(val imageUri: String) : EditEvent
     data object InstagramPopupDismissed : EditEvent
     data object PlayStoreClicked : EditEvent
 }
