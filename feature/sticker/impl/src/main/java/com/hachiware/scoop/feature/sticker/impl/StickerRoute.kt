@@ -1,8 +1,15 @@
 package com.hachiware.scoop.feature.sticker.impl
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -10,9 +17,11 @@ import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabListSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabStickerDetailSideEffect
+import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabTemplateDetailSideEffect
 import kotlinx.coroutines.flow.Flow
 
 /** 본 앱과 데모 앱이 스티커 탭과 상세 목록 목적지를 함께 등록한다. */
@@ -21,7 +30,8 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
     onBackClick: () -> Unit = {},
     onTemplateClick: (String) -> Unit = {},
     onStickerClick: (String, Int) -> Unit = { _, _ -> },
-    onUseInStickerClick: (Int) -> Unit = {}, /** 현재 선택된 스티커 이미지 리소스 전달 */
+    onUseInStickerClick: (String, Int) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 스티커 이미지 리소스 전달 */
+    onUseInTemplateClick: (String, List<Int>) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 템플릿 스티커 이미지 리소스 목록 전달 */
     detailMetadata: Map<String, Any> = emptyMap(),
 ) {
     entry<StickerKey> {
@@ -54,6 +64,19 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
             viewModel = viewModel,
             onCloseClick = onBackClick,
             onUseInStickerClick = onUseInStickerClick,
+        )
+    }
+
+    entry<StickerTabTemplateDetailKey>(
+        metadata = detailMetadata,
+    ) { key ->
+        val viewModel = hiltViewModel<StickerTabTemplateDetailViewModel, StickerTabTemplateDetailViewModel.Factory> { factory ->
+            factory.create(key = key)
+        }
+        StickerTabTemplateDetailRoute(
+            viewModel = viewModel,
+            onCloseClick = onBackClick,
+            onUseInTemplateClick = onUseInTemplateClick,
         )
     }
 }
@@ -98,17 +121,73 @@ internal fun StickerTabListRoute(
 internal fun StickerTabStickerDetailRoute(
     viewModel: StickerTabStickerDetailViewModel,
     onCloseClick: () -> Unit,
-    onUseInStickerClick: (Int) -> Unit,
+    onUseInStickerClick: (String, Int) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var pendingStickerResId by remember { mutableIntStateOf(value = 0) }
+    val launchPhotoPicker = rememberPhotoPickerLauncher(
+        onPicked = { imageUri ->
+            onUseInStickerClick(imageUri, pendingStickerResId)
+        },
+    )
 
     TrackTabStickerDetailSideEffect(sideEffect = viewModel.sideEffect)
     StickerTabStickerDetailScreen(
         uiState = uiState,
         onCloseClick = onCloseClick,
         onToggleSaveClick = viewModel::onToggleSaveClick,
-        onUseInStickerClick = onUseInStickerClick,
+        onUseInStickerClick = { imageResId ->
+            pendingStickerResId = imageResId
+            launchPhotoPicker()
+        },
     )
+}
+
+/** 템플릿 상세 오버레이 화면의 상태를 구독하고 일회성 효과를 처리한다. */
+@Composable
+internal fun StickerTabTemplateDetailRoute(
+    viewModel: StickerTabTemplateDetailViewModel,
+    onCloseClick: () -> Unit,
+    onUseInTemplateClick: (String, List<Int>) -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var pendingStickerResIds by remember { mutableStateOf<List<Int>>(value = emptyList()) }
+    val launchPhotoPicker = rememberPhotoPickerLauncher(
+        onPicked = { imageUri ->
+            onUseInTemplateClick(imageUri, pendingStickerResIds)
+        },
+    )
+
+    TrackTabTemplateDetailSideEffect(sideEffect = viewModel.sideEffect)
+    StickerTabTemplateDetailScreen(
+        uiState = uiState,
+        onCloseClick = onCloseClick,
+        onUseInTemplateClick = { imageResIds ->
+            pendingStickerResIds = imageResIds
+            launchPhotoPicker()
+        },
+    )
+}
+
+@Composable
+private fun rememberPhotoPickerLauncher(
+    onPicked: (String) -> Unit,
+): () -> Unit {
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            if (uri != null) {
+                onPicked(uri.toString())
+            }
+        },
+    )
+    return {
+        photoPicker.launch(
+            input = PickVisualMediaRequest(
+                mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
+            ),
+        )
+    }
 }
 
 @Composable
@@ -127,6 +206,13 @@ private fun TrackTabListSideEffect(sideEffect: Flow<StickerTabListSideEffect>) {
 
 @Composable
 private fun TrackTabStickerDetailSideEffect(sideEffect: Flow<StickerTabStickerDetailSideEffect>) {
+    LaunchedEffect(key1 = sideEffect) {
+        sideEffect.collect { }
+    }
+}
+
+@Composable
+private fun TrackTabTemplateDetailSideEffect(sideEffect: Flow<StickerTabTemplateDetailSideEffect>) {
     LaunchedEffect(key1 = sideEffect) {
         sideEffect.collect { }
     }

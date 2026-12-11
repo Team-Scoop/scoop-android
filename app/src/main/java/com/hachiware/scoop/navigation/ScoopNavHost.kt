@@ -1,5 +1,9 @@
 package com.hachiware.scoop.navigation
 
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,18 +13,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.defaultTransitionSpec
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.feature.edit.api.EditKey
+import com.hachiware.scoop.feature.edit.api.EditKeySticker
+import com.hachiware.scoop.feature.edit.api.EditStickerPosition
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
@@ -28,6 +32,7 @@ import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import kotlinx.serialization.Serializable
 
@@ -97,6 +102,9 @@ internal fun ScoopNavHost() {
                 navigationState.navigate(route = StickerTabListKey(keyword = keyword))
             },
             onBackClick = navigationState::goBack,
+            onTemplateClick = { keyword ->
+                navigationState.navigate(route = StickerTabTemplateDetailKey(keyword = keyword))
+            },
             onStickerClick = { name, imageResId ->
                 navigationState.navigate(
                     route = StickerTabStickerDetailKey(
@@ -105,12 +113,28 @@ internal fun ScoopNavHost() {
                     ),
                 )
             },
-            detailMetadata = DialogSceneStrategy.dialog(
-                dialogProperties = DialogProperties(
-                    usePlatformDefaultWidth = false,
-                    decorFitsSystemWindows = false,
-                ),
-            ),
+            onUseInStickerClick = { imageUri, imageResId ->
+                navigationState.navigate(
+                    route = EditKey(
+                        imageUri = imageUri,
+                        stickers = listOf(
+                            element = EditKeySticker(
+                                imageResId = imageResId,
+                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
+                            ),
+                        ),
+                    ),
+                )
+            },
+            onUseInTemplateClick = { imageUri, imageResIds ->
+                navigationState.navigate(
+                    route = EditKey(
+                        imageUri = imageUri,
+                        stickers = createNonOverlappingStickers(imageResIds = imageResIds),
+                    ),
+                )
+            },
+            detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         entry<ArchiveDestination> {}
         registerSampleScreen(onClickBack = navigationState::goBack)
@@ -118,8 +142,8 @@ internal fun ScoopNavHost() {
     }
     val currentDestination = navigationState.currentDestination
     val isBottomBarVisible = navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey
-    val isStickerDetailOverlay = currentDestination is StickerTabStickerDetailKey
-    val dialogSceneStrategy = remember { DialogSceneStrategy<NavKey>() }
+    val overlaySceneStrategy = remember { OverlayInPaneSceneStrategy<NavKey>() }
+    val defaultTransition = remember { defaultTransitionSpec<NavKey>() }
 
     Box(
         modifier = Modifier
@@ -128,16 +152,15 @@ internal fun ScoopNavHost() {
     ) {
         NavDisplay(
             entries = navigationState.toEntries(entryProvider = entryProvider),
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    other = if (isStickerDetailOverlay) {
-                        Modifier.blur(radius = 8.dp)
-                    } else {
-                        Modifier
-                    },
-                ),
-            sceneStrategies = listOf(element = dialogSceneStrategy),
+            modifier = Modifier.fillMaxSize(),
+            sceneStrategies = listOf(element = overlaySceneStrategy),
+            transitionSpec = {
+                if (currentDestination is EditKey) {
+                    fadeIn(animationSpec = tween(durationMillis = 180)) togetherWith ExitTransition.None
+                } else {
+                    defaultTransition()
+                }
+            },
             onBack = navigationState::goBack,
         )
 
@@ -152,5 +175,38 @@ internal fun ScoopNavHost() {
                     .padding(bottom = ScoopBottomBarDefaults.BottomMargin),
             )
         }
+    }
+}
+
+private const val StickerPositionMin = 0.2f
+private const val StickerPositionMax = 0.8f
+
+/**
+ * 템플릿의 여러 스티커가 ([StickerPositionMin], [StickerPositionMin])~([StickerPositionMax], [StickerPositionMax])
+ * 범위 내에서 x, y 좌표가 겹치지 않도록 분산 배치한다.
+ */
+private fun createNonOverlappingStickers(imageResIds: List<Int>): List<EditKeySticker> {
+    val count = imageResIds.size
+    if (count == 0) return emptyList()
+    if (count == 1) {
+        return listOf(
+            element = EditKeySticker(
+                imageResId = imageResIds.first(),
+                position = EditStickerPosition(x = 0.5f, y = 0.5f),
+            ),
+        )
+    }
+
+    val span = StickerPositionMax - StickerPositionMin
+    val yOrder = (0 until count).filter { index -> index % 2 == 1 } +
+        (0 until count).filter { index -> index % 2 == 0 }
+
+    return imageResIds.mapIndexed { index, imageResId ->
+        val x = StickerPositionMin + span * (index.toFloat() / (count - 1))
+        val y = StickerPositionMin + span * (yOrder[index].toFloat() / (count - 1))
+        EditKeySticker(
+            imageResId = imageResId,
+            position = EditStickerPosition(x = x, y = y),
+        )
     }
 }

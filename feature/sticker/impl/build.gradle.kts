@@ -10,4 +10,6 @@ android {
 dependencies {
     implementation(project(":domain:template"))
     implementation(project(":feature:sticker:api"))
+
+    implementation(libs.activity.compose)
 }
