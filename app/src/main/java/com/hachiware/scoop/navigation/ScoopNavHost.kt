@@ -22,6 +22,8 @@ import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.feature.archive.api.ArchiveKey
+import com.hachiware.scoop.feature.archive.impl.registerArchiveScreen
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.api.EditKeySticker
 import com.hachiware.scoop.feature.edit.api.EditStickerPosition
@@ -36,11 +38,6 @@ import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
-import kotlinx.serialization.Serializable
-
-// 보관함 피처 모듈이 추가되면 해당 모듈의 NavKey로 교체한다.
-@Serializable
-internal data object ArchiveDestination : NavKey
 
 private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
     ScoopBottomBarItem(
@@ -56,7 +53,7 @@ private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
         selectedIconRes = ResourceR.drawable.ic_sticker_tab_fill,
     ),
     ScoopBottomBarItem(
-        key = ArchiveDestination,
+        key = ArchiveKey,
         label = "보관함",
         iconRes = ResourceR.drawable.ic_folder_star,
         selectedIconRes = ResourceR.drawable.ic_folder_star_fill,
@@ -135,7 +132,7 @@ internal fun ScoopNavHost() {
             },
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
-        entry<ArchiveDestination> {}
+        registerArchiveScreen()
         registerSampleScreen(onClickBack = navigationState::goBack)
         registerEditScreen(onBackClick = navigationState::goBack)
     }

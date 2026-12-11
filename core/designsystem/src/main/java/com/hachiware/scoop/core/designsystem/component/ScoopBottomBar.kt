@@ -76,7 +76,7 @@ fun <T> ScoopBottomBar(
                 shape = ScoopShapes.full,
             )
             .clip(shape = ScoopShapes.full)
-            .background(color = ScoopColors.bgRaised)
+            .background(color = ScoopColors.bgFill.copy(alpha = 0.7f))
             .padding(
                 horizontal = ScoopSpacing.spacing16
             ),

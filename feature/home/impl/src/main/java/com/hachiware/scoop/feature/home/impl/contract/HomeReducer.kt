@@ -8,5 +8,15 @@ internal class HomeReducer : Reducer<HomeUiState, HomeEvent, HomeSideEffect> {
     override fun reduce(
         currentState: HomeUiState,
         event: HomeEvent,
-    ): ReducerResult<HomeUiState, HomeSideEffect> = ReducerResult(newState = currentState)
+    ): ReducerResult<HomeUiState, HomeSideEffect> = when (event) {
+        is HomeEvent.TodayScoopCategoriesLoaded -> ReducerResult(
+            newState = currentState.copy(todayScoopCategories = event.categories),
+        )
+        is HomeEvent.MoodDiscoveryCategoriesLoaded -> ReducerResult(
+            newState = currentState.copy(moodDiscoveryCategories = event.categories),
+        )
+        is HomeEvent.StickerRecommendImagesLoaded -> ReducerResult(
+            newState = currentState.copy(stickerRecommendImages = event.images),
+        )
+    }
 }

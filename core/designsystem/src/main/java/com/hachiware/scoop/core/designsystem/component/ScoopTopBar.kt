@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -38,12 +39,13 @@ private val BrandLogoHeight = 16.dp
 fun ScoopTopBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = ScoopColors.bgBase,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = ScoopColors.bgBase)
+            .background(color = containerColor)
             .statusBarsPadding()
             .height(height = TopBarHeight)
             .padding(horizontal = ScoopLayout.screenPadding),
@@ -68,6 +70,7 @@ fun ScoopTopBar(
 fun ScoopBrandTopBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = ScoopColors.bgBase,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -81,6 +84,7 @@ fun ScoopBrandTopBar(
             )
         },
         modifier = modifier,
+        containerColor = containerColor,
         actions = {
             Icon(
                 painter = painterResource(id = ResourceR.drawable.ic_search),
