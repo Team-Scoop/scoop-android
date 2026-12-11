@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp as floatLerp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
@@ -73,6 +74,7 @@ internal data class StickerWheelConfig(
     val stepImageSizeDelta: Dp = 2.dp,
     val flatCenterStepCount: Float = 1f,
     val maxStepForSizeDecay: Float = 2f,
+    val sideImageMinAlpha: Float = 0.40f,
     val imageShift: Dp = 22.dp,
     val centerImageShift: Dp = 48.dp,
     val centerImageTilts: FloatArray = floatArrayOf(-8f, 4f, -6f),
@@ -364,9 +366,14 @@ private fun OverlappedStickerImages(
             )
             // 이미지 그룹에만 alpha + Offscreen을 적용해 칩은 밝기 변화를 받지 않고 겹침도 유지한다.
             .graphicsLayer {
-                alpha = (1f - distanceFromCenter() / config.visibleSideCount).coerceIn(
+                val decayFraction = (distanceFromCenter() / config.visibleSideCount).coerceIn(
                     minimumValue = 0f,
                     maximumValue = 1f,
+                )
+                alpha = floatLerp(
+                    start = 1f,
+                    stop = config.sideImageMinAlpha,
+                    fraction = decayFraction,
                 )
                 compositingStrategy = CompositingStrategy.Offscreen
             }

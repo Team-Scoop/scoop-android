@@ -1,6 +1,10 @@
 package com.hachiware.scoop.data.template.di
 
+import com.hachiware.scoop.data.template.datasource.DefaultArchiveLocalDataSource
+import com.hachiware.scoop.data.template.datasource.DefaultMoodDiscoveryLocalDataSource
+import com.hachiware.scoop.data.template.datasource.DefaultStickerRecommendLocalDataSource
 import com.hachiware.scoop.data.template.datasource.DefaultTemplateLocalDataSource
+import com.hachiware.scoop.data.template.datasource.DefaultTodayScoopLocalDataSource
 import com.hachiware.scoop.data.template.repository.DefaultTemplateRepository
 import com.hachiware.scoop.data.template.repository.TemplateRepository
 import dagger.Module
@@ -14,5 +18,11 @@ import dagger.hilt.components.SingletonComponent
 internal object TemplateRepositoryModule {
     @Provides
     fun provideTemplateRepository(): TemplateRepository =
-        DefaultTemplateRepository(localDataSource = DefaultTemplateLocalDataSource())
+        DefaultTemplateRepository(
+            localDataSource = DefaultTemplateLocalDataSource(),
+            todayScoopLocalDataSource = DefaultTodayScoopLocalDataSource(),
+            moodDiscoveryLocalDataSource = DefaultMoodDiscoveryLocalDataSource(),
+            stickerRecommendLocalDataSource = DefaultStickerRecommendLocalDataSource(),
+            archiveLocalDataSource = DefaultArchiveLocalDataSource(),
+        )
 }

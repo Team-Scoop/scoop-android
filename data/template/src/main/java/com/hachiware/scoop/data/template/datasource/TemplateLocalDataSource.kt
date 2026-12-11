@@ -29,60 +29,60 @@ internal class DefaultTemplateLocalDataSource : TemplateLocalDataSource {
     private val yearEndStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "고양이",
-            imageResId = ResourceR.drawable.yearend_cat,
+            imageResId = ResourceR.drawable.holiday_santa_kitten_gift,
         ),
         TemplateStickerModel(
             name = "동그라미",
-            imageResId = ResourceR.drawable.yearend_circle,
+            imageResId = ResourceR.drawable.holiday_cat_ornament,
         ),
         TemplateStickerModel(
             name = "실바니안",
-            imageResId = ResourceR.drawable.yearend_sylvanian,
+            imageResId = ResourceR.drawable.holiday_santa_kitten_gift,
         ),
     )
 
     private val tripStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "내돈내산",
-            imageResId = ResourceR.drawable.trip_money,
+            imageResId = ResourceR.drawable.trip_paid_myself,
         ),
         TemplateStickerModel(
             name = "인생맛집",
-            imageResId = ResourceR.drawable.trip_tasty,
+            imageResId = ResourceR.drawable.trip_restaurant_review,
         ),
         TemplateStickerModel(
             name = "사진",
-            imageResId = ResourceR.drawable.trip_photo,
+            imageResId = ResourceR.drawable.trip_photo_memories,
         ),
     )
 
     private val animalStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "치와와",
-            imageResId = ResourceR.drawable.animal_wawa,
+            imageResId = ResourceR.drawable.animal_chihuahua,
         ),
         TemplateStickerModel(
             name = "갈색강아지",
-            imageResId = ResourceR.drawable.animal_brown_dog,
+            imageResId = ResourceR.drawable.animal_sleepy_puppy,
         ),
         TemplateStickerModel(
             name = "흰색강아지",
-            imageResId = ResourceR.drawable.animal_white_dog,
+            imageResId = ResourceR.drawable.animal_fluffy_white_dog,
         ),
     )
 
     private val humorStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "라을라",
-            imageResId = ResourceR.drawable.humor_ra,
+            imageResId = ResourceR.drawable.humor_la_eul_la_bubble,
         ),
         TemplateStickerModel(
             name = "무도",
-            imageResId = ResourceR.drawable.humor_100,
+            imageResId = ResourceR.drawable.humor_skull_x100,
         ),
         TemplateStickerModel(
             name = "느좋",
-            imageResId = ResourceR.drawable.humor_feel,
+            imageResId = ResourceR.drawable.humor_good_vibes,
         ),
     )
 
@@ -104,15 +104,15 @@ internal class DefaultTemplateLocalDataSource : TemplateLocalDataSource {
     private val kitschStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "하트",
-            imageResId = ResourceR.drawable.chrome_heart,
+            imageResId = ResourceR.drawable.kitsch_chrome_heart,
         ),
         TemplateStickerModel(
             name = "체리",
-            imageResId = ResourceR.drawable.chrome_cherries,
+            imageResId = ResourceR.drawable.kitsch_chrome_cherries,
         ),
         TemplateStickerModel(
             name = "집게",
-            imageResId = ResourceR.drawable.chrome_binder_clip,
+            imageResId = ResourceR.drawable.kitsch_chrome_clip,
         ),
     )
 

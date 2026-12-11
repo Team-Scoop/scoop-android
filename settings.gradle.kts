@@ -27,5 +27,6 @@ include(
     ":feature:edit:api", ":feature:edit:impl", ":feature:edit:demo",
     ":feature:splash:api", ":feature:splash:impl", ":feature:splash:demo",
     ":feature:home:api", ":feature:home:impl",
+    ":feature:archive:api", ":feature:archive:impl",
     ":feature:sticker:api", ":feature:sticker:impl", ":feature:sticker:demo",
 )
