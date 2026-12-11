@@ -58,6 +58,16 @@ data class EditDocument(
         )
     }
 
+    fun addStickerAt(stickerKey: String, centerX: Float, centerY: Float): EditDocument = append(
+        stickerKey = stickerKey,
+        transform = StickerTransform(
+            centerX = centerX,
+            centerY = centerY,
+            scale = DefaultStickerScale,
+            rotationDegrees = 0f,
+        ),
+    )
+
     fun duplicateSticker(id: Long): EditDocument {
         val source = stickers.firstOrNull { sticker -> sticker.id == id } ?: return this
         return append(

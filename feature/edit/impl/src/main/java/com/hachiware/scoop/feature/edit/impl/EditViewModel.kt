@@ -3,12 +3,15 @@ package com.hachiware.scoop.feature.edit.impl
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.edit.model.EditDocument
+import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
+import com.hachiware.scoop.feature.edit.impl.component.resourceStickerKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
@@ -30,7 +33,11 @@ internal class EditViewModel @AssistedInject constructor(
     private val createShareImageUseCase: CreateShareImageUseCase,
     private val imageRenderer: EditImageRenderer,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
-    initialState = EditUiState(imageUri = key.imageUri),
+    // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
+    initialState = EditUiState(
+        imageUri = key.imageUri,
+        history = EditHistory(present = key.toInitialDocument()),
+    ),
     reducer = EditReducer(),
 ) {
     private var hasRequestedEdit = false
@@ -186,3 +193,14 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.TitleChanged(title = title))
     }
 }
+
+private fun EditKey.toInitialDocument(): EditDocument =
+    stickers.fold(initial = EditDocument()) { document, sticker ->
+        val stickerKey = resourceStickerKey(imageResId = sticker.imageResId)
+        val position = sticker.position
+        if (position == null) {
+            document.addSticker(stickerKey = stickerKey)
+        } else {
+            document.addStickerAt(stickerKey = stickerKey, centerX = position.x, centerY = position.y)
+        }
+    }
