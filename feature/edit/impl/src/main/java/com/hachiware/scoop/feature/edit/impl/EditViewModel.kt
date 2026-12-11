@@ -16,7 +16,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 
-/** 진입 키의 사진으로 시작해 처음 한 번 조회를 요청하고, 결과를 이벤트로 되돌려 보낸다. */
+/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 결과를 이벤트로 되돌려 보낸다. */
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
     @Assisted key: EditKey,
@@ -25,12 +25,18 @@ internal class EditViewModel @AssistedInject constructor(
     initialState = EditUiState(imageUri = key.imageUri),
     reducer = EditReducer(),
 ) {
+    private var hasRequestedEdit = false
+
     @AssistedFactory
     interface Factory {
         fun create(key: EditKey): EditViewModel
     }
 
-    init {
+    // 구독을 다시 시작할 때마다 호출되므로, 재조회가 입력한 제목을 덮어쓰지 않도록 한 번만 요청한다.
+    override fun initialize() {
+        if (hasRequestedEdit) return
+
+        hasRequestedEdit = true
         sendEvent(event = EditEvent.RequestEdit)
     }
 
