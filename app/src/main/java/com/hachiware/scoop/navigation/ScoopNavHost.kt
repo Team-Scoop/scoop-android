@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
@@ -22,6 +27,7 @@ import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import kotlinx.serialization.Serializable
 
@@ -91,6 +97,20 @@ internal fun ScoopNavHost() {
                 navigationState.navigate(route = StickerTabListKey(keyword = keyword))
             },
             onBackClick = navigationState::goBack,
+            onStickerClick = { name, imageResId ->
+                navigationState.navigate(
+                    route = StickerTabStickerDetailKey(
+                        name = name,
+                        imageResId = imageResId,
+                    ),
+                )
+            },
+            detailMetadata = DialogSceneStrategy.dialog(
+                dialogProperties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
+            ),
         )
         entry<ArchiveDestination> {}
         registerSampleScreen(onClickBack = navigationState::goBack)
@@ -98,6 +118,8 @@ internal fun ScoopNavHost() {
     }
     val currentDestination = navigationState.currentDestination
     val isBottomBarVisible = navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey
+    val isStickerDetailOverlay = currentDestination is StickerTabStickerDetailKey
+    val dialogSceneStrategy = remember { DialogSceneStrategy<NavKey>() }
 
     Box(
         modifier = Modifier
@@ -106,7 +128,16 @@ internal fun ScoopNavHost() {
     ) {
         NavDisplay(
             entries = navigationState.toEntries(entryProvider = entryProvider),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    other = if (isStickerDetailOverlay) {
+                        Modifier.blur(radius = 8.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
+            sceneStrategies = listOf(element = dialogSceneStrategy),
             onBack = navigationState::goBack,
         )
 

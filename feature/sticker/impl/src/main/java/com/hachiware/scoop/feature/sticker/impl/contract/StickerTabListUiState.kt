@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.sticker.impl.contract
 
 import com.hachiware.scoop.domain.template.model.TemplateCategory
+import com.hachiware.scoop.domain.template.model.TemplateSticker
 
 /** 스티커 템플릿 상세 목록 화면의 UI 상태. */
 internal data class StickerTabListUiState(
@@ -11,6 +12,6 @@ internal data class StickerTabListUiState(
         get() = categories.indexOfFirst { category -> category.keyword == selectedKeyword }
             .coerceAtLeast(minimumValue = 0)
 
-    val selectedCategoryImages: List<Int>
-        get() = categories.getOrNull(index = selectedCategoryIndex)?.imageResIds.orEmpty()
+    val selectedCategoryStickers: List<TemplateSticker>
+        get() = categories.getOrNull(index = selectedCategoryIndex)?.stickers.orEmpty()
 }

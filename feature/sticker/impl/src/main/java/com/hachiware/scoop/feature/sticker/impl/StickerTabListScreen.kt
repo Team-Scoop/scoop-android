@@ -51,6 +51,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.domain.template.model.TemplateCategory
+import com.hachiware.scoop.domain.template.model.TemplateSticker
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabListUiState
 
 private val TemplateCardSize = 140.dp
@@ -68,6 +69,7 @@ internal fun StickerTabListScreen(
     uiState: StickerTabListUiState,
     onBackClick: () -> Unit,
     onTemplateClick: (String) -> Unit = {},
+    onStickerClick: (String, Int) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         topBar = {
@@ -99,7 +101,8 @@ internal fun StickerTabListScreen(
             Spacer(modifier = Modifier.height(height = ScoopSpacing.spacing16))
 
             StickerGridSection(
-                imageResIds = uiState.selectedCategoryImages,
+                stickers = uiState.selectedCategoryStickers,
+                onStickerClick = onStickerClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(weight = 1f),
@@ -191,7 +194,7 @@ private fun TemplatePagerCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val previewImages = category.imageResIds.take(n = 3)
+    val previewImages = category.stickers.take(n = 3)
 
     Column(
         modifier = Modifier
@@ -211,30 +214,30 @@ private fun TemplatePagerCard(
                 .clip(shape = ScoopShapes.card)
                 .background(color = ScoopColors.bgSurface),
         ) {
-            previewImages.getOrNull(index = 0)?.let { resId ->
+            previewImages.getOrNull(index = 0)?.let { sticker ->
                 Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = null,
+                    painter = painterResource(id = sticker.imageResId),
+                    contentDescription = sticker.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .size(size = TemplateCollageImageSize)
                         .offset(x = 18.dp, y = 20.dp),
                 )
             }
-            previewImages.getOrNull(index = 1)?.let { resId ->
+            previewImages.getOrNull(index = 1)?.let { sticker ->
                 Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = null,
+                    painter = painterResource(id = sticker.imageResId),
+                    contentDescription = sticker.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .size(size = TemplateCollageImageSize)
                         .offset(x = 70.dp, y = 34.dp),
                 )
             }
-            previewImages.getOrNull(index = 2)?.let { resId ->
+            previewImages.getOrNull(index = 2)?.let { sticker ->
                 Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = null,
+                    painter = painterResource(id = sticker.imageResId),
+                    contentDescription = sticker.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .size(size = TemplateCollageImageSize)
@@ -255,13 +258,14 @@ private fun TemplatePagerCard(
 
 @Composable
 private fun StickerGridSection(
-    imageResIds: List<Int>,
+    stickers: List<TemplateSticker>,
+    onStickerClick: (String, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (imageResIds.isEmpty()) return
+    if (stickers.isEmpty()) return
 
-    val repeatedImages = remember(key1 = imageResIds) {
-        List(size = StickerGridRepeatCount) { index -> imageResIds[index % imageResIds.size] }
+    val repeatedStickers = remember(key1 = stickers) {
+        List(size = StickerGridRepeatCount) { index -> stickers[index % stickers.size] }
     }
     val gridState = rememberLazyGridState()
     val bottomBarReservedPx = with(receiver = LocalDensity.current) {
@@ -282,9 +286,10 @@ private fun StickerGridSection(
         modifier = modifier,
     ) {
         items(
-            count = repeatedImages.size,
+            count = repeatedStickers.size,
             key = { index -> index },
         ) { index ->
+            val sticker = repeatedStickers[index]
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -297,16 +302,28 @@ private fun StickerGridSection(
                 contentAlignment = Alignment.Center,
             ) {
                 // 100dp 정사각형 배경 내부에 50x50 이미지 배치
+                val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .size(size = StickerGridBoxSize)
                         .clip(shape = ScoopShapes.card)
-                        .background(color = ScoopColors.bgSurface),
+                        .background(color = ScoopColors.bgSurface)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = {
+                                onStickerClick(
+                                    sticker.name,
+                                    sticker.imageResId,
+                                )
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painter = painterResource(id = repeatedImages[index]),
-                        contentDescription = null,
+                        painter = painterResource(id = sticker.imageResId),
+                        contentDescription = sticker.name,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.size(size = StickerGridImageSize),
                     )

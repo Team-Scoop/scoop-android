@@ -14,6 +14,9 @@ object ScoopColors {
     /** 주요 버튼 누름 상태 */
     val brandPressed: Color = PrimitiveColor.Yellow400
 
+    /** Todo - Figma Design System 내 설명 추가 필요 */
+    val brandLowTemp: Color = PrimitiveColor.Yellow50
+
     // Text
     /** 제목, 본문 */
     val textPrimary: Color = PrimitiveColor.Gray50
