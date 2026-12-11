@@ -21,6 +21,7 @@ import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
 import com.hachiware.scoop.feature.sticker.api.StickerKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import kotlinx.serialization.Serializable
 
@@ -41,9 +42,8 @@ private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
     ScoopBottomBarItem(
         key = StickerKey,
         label = "스티커",
-        // TODO(resource-owner): 스티커 탭 아이콘(ic_sticker, ic_sticker_fill) 리소스 추가 필요
-        iconRes = ResourceR.drawable.ic_circle,
-        selectedIconRes = ResourceR.drawable.ic_circle_fill,
+        iconRes = ResourceR.drawable.ic_sticker_tab,
+        selectedIconRes = ResourceR.drawable.ic_sticker_tab_fill,
     ),
     ScoopBottomBarItem(
         key = ArchiveDestination,
@@ -86,12 +86,18 @@ internal fun ScoopNavHost() {
             onFinished = { navigationState.navigateClearingStart(route = HomeDestination) },
         )
         entry<HomeDestination> {}
-        registerStickerScreen()
+        registerStickerScreen(
+            onCategoryClick = { keyword ->
+                navigationState.navigate(route = StickerTabListKey(keyword = keyword))
+            },
+            onBackClick = navigationState::goBack,
+        )
         entry<ArchiveDestination> {}
         registerSampleScreen(onClickBack = navigationState::goBack)
         registerEditScreen(onBackClick = navigationState::goBack)
     }
     val currentDestination = navigationState.currentDestination
+    val isBottomBarVisible = navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey
 
     Box(
         modifier = Modifier
@@ -104,10 +110,10 @@ internal fun ScoopNavHost() {
             onBack = navigationState::goBack,
         )
 
-        if (navigationState.shouldShowBottomBar && currentDestination != null) {
+        if (isBottomBarVisible) {
             ScoopBottomBar(
                 items = bottomBarItems,
-                selectedKey = currentDestination,
+                selectedKey = navigationState.activeRootRoute,
                 onItemClick = { targetKey -> navigationState.navigate(route = targetKey) },
                 modifier = Modifier
                     .align(alignment = Alignment.BottomCenter)

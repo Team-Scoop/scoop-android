@@ -1,6 +1,5 @@
 package com.hachiware.scoop.feature.sticker.impl.component
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -107,6 +105,7 @@ internal fun StickerCategoryWheel(
     categories: List<TemplateCategory>,
     initialIndex: Int,
     onCategoryFocused: (Int) -> Unit,
+    onCategoryClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     config: StickerWheelConfig = DefaultStickerWheelConfig,
 ) {
@@ -142,6 +141,7 @@ internal fun StickerCategoryWheel(
                 initialIndex = safeInitialIndex,
                 viewportHeightPx = viewportHeightPx,
                 onCategoryFocused = onCategoryFocused,
+                onCategoryClick = onCategoryClick,
                 config = config,
             )
         }
@@ -154,6 +154,7 @@ private fun StickerCategoryWheelContent(
     initialIndex: Int,
     viewportHeightPx: Int,
     onCategoryFocused: (Int) -> Unit,
+    onCategoryClick: (String) -> Unit,
     config: StickerWheelConfig,
 ) {
     val categoryCount = categories.size
@@ -164,8 +165,6 @@ private fun StickerCategoryWheelContent(
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialVirtualIndex)
     val snapFling = rememberSnapFlingBehavior(lazyListState = listState, snapPosition = SnapPosition.Center)
-    val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     val density = LocalDensity.current
     val slotPx = with(receiver = density) { config.slotHeight.toPx() }
@@ -214,11 +213,7 @@ private fun StickerCategoryWheelContent(
                         listState.centerDelta(targetIndex = virtualIndex, slotPx = slotPx)
                     },
                     onClick = {
-                        // TODO: 클릭 이벤트 확인용 임시 토스트. 추후 상세 이동 등으로 교체한다.
-                        Toast.makeText(context, category.keyword, Toast.LENGTH_SHORT).show()
-                        coroutineScope.launch {
-                            listState.animateScrollToItem(index = virtualIndex)
-                        }
+                        onCategoryClick(category.keyword)
                     },
                     interactionSource = interactionSource,
                     modifier = Modifier
