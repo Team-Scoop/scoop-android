@@ -87,7 +87,7 @@ internal fun ScoopNavHost() {
         entry<HomeDestination> {}
         registerStickerScreen()
         entry<ArchiveDestination> {}
-        registerSampleScreen()
+        registerSampleScreen(onClickBack = navigationState::goBack)
     }
     val currentDestination = navigationState.currentDestination
 

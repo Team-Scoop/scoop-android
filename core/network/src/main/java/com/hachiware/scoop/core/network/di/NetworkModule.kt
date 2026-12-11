@@ -33,8 +33,11 @@ internal object NetworkModule {
     fun provideJson(): Json = Json.Default
 
     @Provides
-    fun provideRetrofitBuilder(client: OkHttpClient, json: Json): Retrofit.Builder =
+    @Singleton
+    fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit =
         Retrofit.Builder()
+            .baseUrl(BuildConfig.BASEURL)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
 }

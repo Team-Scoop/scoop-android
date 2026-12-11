@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.LibraryBuildType
 import groovy.json.JsonOutput
 import java.util.Properties
 
@@ -9,16 +10,23 @@ plugins {
 val localProperties = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
     .asText.map { text -> Properties().apply { load(text.reader()) } }
 
+fun LibraryBuildType.configureBaseUrl(propertyKey: String) {
+    val baseUrl = providers.gradleProperty(propertyKey)
+        .orElse(localProperties.map { it.getProperty(propertyKey, "").removeSurrounding("\"") })
+        .getOrElse("")
+
+    buildConfigField("String", "BASEURL", JsonOutput.toJson(baseUrl))
+}
+
 android {
     namespace = "com.hachiware.scoop.core.network"
 
     buildTypes {
         debug {
-            val baseUrl = providers.gradleProperty("BASE_URL")
-                .orElse(localProperties.map { it.getProperty("BASE_URL", "").removeSurrounding("\"") })
-                .getOrElse("")
-
-            buildConfigField("String", "BASE_URL", JsonOutput.toJson(baseUrl))
+            configureBaseUrl(propertyKey = "DEBUG_BASE_URL")
+        }
+        release {
+            configureBaseUrl(propertyKey = "RELEASE_BASE_URL")
         }
     }
 
