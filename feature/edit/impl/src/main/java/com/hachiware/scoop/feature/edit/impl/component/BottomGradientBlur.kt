@@ -38,6 +38,7 @@ internal fun BottomDimGradient(
     heightFraction: Float,
     progress: () -> Float,
     modifier: Modifier = Modifier,
+    color: Color = ScoopColors.overlayDim,
 ) {
     Box(
         modifier = modifier
@@ -48,7 +49,7 @@ internal fun BottomDimGradient(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        ScoopColors.overlayDim
+                        color
                     )
                 ),
             ),
