@@ -29,6 +29,7 @@ dependencies {
 
     // Core modules
     implementation(project(":core:datastore"))
+    implementation(project(":core:designsystem"))
     implementation(project(":core:network"))
     implementation(project(":core:resource"))
 
@@ -37,6 +38,10 @@ dependencies {
     implementation(project(":feature:sample:impl"))
     implementation(project(":feature:edit:api"))
     implementation(project(":feature:edit:impl"))
+    implementation(project(":feature:splash:api"))
+    implementation(project(":feature:splash:impl"))
+    implementation(project(":feature:sticker:api"))
+    implementation(project(":feature:sticker:impl"))
 
     // Single Activity
     implementation(libs.activity.compose)

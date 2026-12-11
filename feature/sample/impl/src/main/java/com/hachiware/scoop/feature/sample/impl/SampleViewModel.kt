@@ -14,7 +14,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.launch
 
-/** 목적지마다 처음 한 번 조회를 요청하고 결과를 이벤트로 되돌려 보낸다. */
+/** 첫 구독 시 샘플 조회를 한 번 요청하고 조회 결과를 이벤트로 전달한다. */
 @HiltViewModel(assistedFactory = SampleViewModel.Factory::class)
 internal class SampleViewModel @AssistedInject constructor(
     @Assisted key: SampleKey,
@@ -23,12 +23,18 @@ internal class SampleViewModel @AssistedInject constructor(
     initialState = SampleUiState(destinationId = key.sampleId),
     reducer = SampleReducer(),
 ) {
+
+    private var hasRequestedSample = false
+
     @AssistedFactory
     interface Factory {
         fun create(key: SampleKey): SampleViewModel
     }
 
-    init {
+    override fun initialize() {
+        if (hasRequestedSample) return
+
+        hasRequestedSample = true
         sendEvent(event = SampleEvent.RequestSample)
     }
 
