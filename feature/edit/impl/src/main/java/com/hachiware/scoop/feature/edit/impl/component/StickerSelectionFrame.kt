@@ -32,14 +32,9 @@ import com.hachiware.scoop.feature.edit.impl.R as EditR
 
 private val HandleSize = ScoopIconSize.size28
 
-/** 프레임이 내용 바깥 한쪽에 두는 여백이다. 핸들 절반과 테두리 안쪽 여백을 더한 값이다. */
 internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 
-/**
- * 스티커를 감싸 선택 테두리와 복제·크기 조절 핸들을 보여준다.
- * 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다.
- * [handlesVisible]이 false이면 선택 상태라도 테두리만 보여준다.
- */
+/** 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다. */
 @Composable
 internal fun StickerSelectionFrame(
     selected: Boolean,

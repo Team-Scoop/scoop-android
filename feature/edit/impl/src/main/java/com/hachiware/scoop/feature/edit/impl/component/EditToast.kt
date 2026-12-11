@@ -40,7 +40,6 @@ import com.hachiware.scoop.core.resource.R
 
 private val ToastContainerColor = Color(color = 0xFF454545)
 
-/** 토스트 종류이다. 종류에 따라 아이콘과 색이 정해진다. */
 internal enum class EditToastType(
     @DrawableRes val iconRes: Int,
     val iconTint: Color,
@@ -49,16 +48,11 @@ internal enum class EditToastType(
     Error(iconRes = R.drawable.ic_circle_exclamation_fill, iconTint = ScoopColors.statusError),
 }
 
-/** 토스트 오른쪽에 붙는 액션 버튼의 글자와 클릭 동작이다. */
 internal data class EditToastAction(
     val text: String,
     val onClick: () -> Unit,
 )
 
-/**
- * 아이콘과 메시지, 선택적 액션 버튼으로 구성되는 알약형 토스트이다.
- * 최소 높이는 액션이 없으면 48dp, 있으면 56dp이다. 표시 위치와 노출 시간은 띄우는 쪽에서 정한다.
- */
 @Composable
 internal fun EditToast(
     message: String,

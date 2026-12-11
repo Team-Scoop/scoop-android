@@ -17,18 +17,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
-/** 완성한 이미지를 기기의 미디어 저장소나 공유용 캐시에 새 파일로 기록한다. */
 interface EditImageDataSource {
-    /**
-     * [image]를 저장하고 그 `content://` URI 문자열을 반환한다. 파일 쓰기와 미디어 저장소 반영까지 끝나야 반환하며,
-     * 실패하면 만들던 파일을 지우고 예외를 던진다.
-     */
     suspend fun insertImage(image: Bitmap): String
 
-    /**
-     * [image]를 갤러리에 보이지 않는 캐시 파일로 쓰고, 다른 앱에 넘길 `content://` URI 문자열을 반환한다.
-     * 이전에 공유하려고 만든 파일은 지운다.
-     */
     suspend fun writeShareImage(image: Bitmap): String
 }
 
@@ -43,7 +34,6 @@ private const val ShareDirectoryName = "edit_share"
 /** 매니페스트에 선언한 [EditShareFileProvider]의 authority에서 앱 ID를 뺀 부분이다. */
 private const val ShareAuthoritySuffix = ".edit.share"
 
-/** 저장은 `Pictures/Scoop`에 JPG로 한다. 파일 이름에는 기기 시각과 고유값만 쓴다. */
 internal class DefaultEditImageDataSource(
     private val context: Context,
 ) : EditImageDataSource {
@@ -74,7 +64,6 @@ internal class DefaultEditImageDataSource(
                 .toString()
         }
 
-    /** 쓰기가 끝나기 전에는 다른 앱에 보이지 않는 항목을 만든다. */
     private fun insertPendingImage(): Uri {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, newFileName())

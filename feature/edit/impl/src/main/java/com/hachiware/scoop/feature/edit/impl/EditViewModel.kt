@@ -22,7 +22,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 조회·저장·공유 준비의 결과를 이벤트로 되돌려 보낸다. */
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
     @Assisted key: EditKey,
@@ -56,7 +55,6 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    /** 사진에서 배경색을 뽑는다. 실패하면 기본 배경을 그대로 둔다. */
     fun loadBackgroundGradient(imageUri: String) {
         viewModelScope.launch {
             try {
@@ -70,7 +68,6 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    /** 사진을 합성해 저장한다. 어느 단계에서 실패하든 저장 실패로 알린다. */
     fun saveImage(imageUri: String, stickers: List<PlacedSticker>) {
         viewModelScope.launch {
             try {
@@ -86,7 +83,6 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    /** 사진을 합성해 공유용 파일을 만든다. 어느 단계에서 실패하든 공유 실패로 알린다. */
     fun createStoryImage(imageUri: String, stickers: List<PlacedSticker>) {
         viewModelScope.launch {
             try {

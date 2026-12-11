@@ -22,10 +22,8 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
-/** 위 버튼과의 간격을 포함한 높이이다. 아이콘과 글자는 아래쪽에 붙인다. */
 private val ShareTextButtonHeight = 36.dp
 
-/** 저장·공유 영역 맨 아래의 "공유하기" 텍스트 버튼이다. 배경과 누름 표시가 없다. */
 @Composable
 internal fun ShareTextButton(
     onClick: () -> Unit,

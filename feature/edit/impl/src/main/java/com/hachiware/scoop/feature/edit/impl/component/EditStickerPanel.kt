@@ -23,16 +23,10 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 
-/** 스티커 영역 전체 높이다. 내비게이션 바 뒤쪽까지 포함한다. */
 private val StickerPanelHeight = 308.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerColumnCount = 3
 
-/**
- * 분류 탭과 스티커 격자를 세로로 둔 스티커 영역이다. 높이는 고정하고 격자만 세로로 스크롤한다.
- * 카드는 3열의 너비에 맞춘 정사각형이다. 분류를 바꾸면 격자는 맨 위부터 보여준다.
- * 격자 끝에는 최소 40dp 여백을 두며, 내비게이션 바 인셋이 더 크면 인셋을 따른다.
- */
 @Composable
 internal fun EditStickerPanel(
     selectedCategory: StickerCategory,

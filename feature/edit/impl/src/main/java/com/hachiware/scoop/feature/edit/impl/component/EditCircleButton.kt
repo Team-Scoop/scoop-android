@@ -32,7 +32,6 @@ import com.hachiware.scoop.core.resource.R
 
 // TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
-/** 캔버스 사진 위에 놓이는 실행 취소 버튼이다. */
 @Composable
 internal fun UndoButton(
     onClick: () -> Unit,
@@ -51,7 +50,6 @@ internal fun UndoButton(
     )
 }
 
-/** 캔버스 사진 위에 놓이는 다시 실행 버튼이다. */
 @Composable
 internal fun RedoButton(
     onClick: () -> Unit,
@@ -72,7 +70,6 @@ internal fun RedoButton(
     )
 }
 
-/** 편집 하단 바에서 다음 단계로 이동하는 주요 버튼이다. */
 @Composable
 internal fun NextButton(
     onClick: () -> Unit,
@@ -89,7 +86,6 @@ internal fun NextButton(
     )
 }
 
-/** 아이콘 하나를 담는 40dp 원형 버튼이다. [pressedContainerColor]를 지정하면 누르는 동안 배경색이 바뀐다. */
 @Composable
 internal fun EditCircleButton(
     @DrawableRes iconRes: Int,

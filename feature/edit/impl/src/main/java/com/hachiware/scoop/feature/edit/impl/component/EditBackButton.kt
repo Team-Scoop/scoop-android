@@ -20,7 +20,6 @@ import com.hachiware.scoop.core.resource.R
 
 // TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
-/** 편집 화면 상단에서 이전 화면으로 돌아가는 아이콘 버튼이다. 터치 영역은 48dp이다. */
 @Composable
 internal fun EditBackButton(
     onClick: () -> Unit,

@@ -17,10 +17,7 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 
 private val BottomMaxBlurRadius = 10.dp
 
-/**
- * 아래쪽 [heightFraction] 구간을 위 0dp에서 맨 아래 10dp까지 점점 강하게 흐린다. [progress](0..1)는 나타난 정도이며
- * 그리기 단계에서 읽는다. 흐림은 Android 13(API 33) 이상에서만 적용된다.
- */
+/** [progress]는 리컴포지션을 피하려고 그리기 단계에서 읽는다. 흐림은 Android 13(API 33) 이상에서만 적용된다. */
 internal fun Modifier.bottomGradientBlur(
     heightFraction: Float,
     progress: () -> Float,
@@ -36,7 +33,6 @@ internal fun Modifier.bottomGradientBlur(
     }
 }
 
-/** [bottomGradientBlur] 위에 겹치는, 아래로 갈수록 어두워지는 그라데이션이다. 놓는 위치는 [modifier]로 정한다. */
 @Composable
 internal fun BottomDimGradient(
     heightFraction: Float,

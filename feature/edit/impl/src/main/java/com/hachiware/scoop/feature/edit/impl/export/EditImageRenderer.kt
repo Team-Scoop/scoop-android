@@ -31,20 +31,13 @@ import kotlin.math.roundToInt
 /** 그라데이션 색은 평균만 필요하므로 이 크기의 정사각형으로 줄여 읽는다. */
 private const val GradientSampleSide = 64
 
-/**
- * 편집 문서를 저장·공유 규격의 sRGB 비트맵으로 합성한다. 화면을 캡처하지 않고 사진과 스티커만 다시 그리므로
- * 선택 테두리·핸들·도구는 들어가지 않고, 원본 파일의 메타정보도 남지 않는다.
- */
+/** 선택 테두리·도구와 원본 파일의 메타정보가 남지 않도록, 화면을 캡처하지 않고 사진과 스티커를 다시 그린다. */
 // TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 스티커 에셋과 벡터 렌더링이 이 모듈에 있어 여기에 둔다.
 //  스티커 에셋을 :core:resource로 옮기면 합성과 저장을 데이터 레이어로 내리는 것을 고려한다.
 //  그전까지 ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
 internal class EditImageRenderer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    /**
-     * [imageUri] 사진 위에 [stickers]를 순서대로 그린다. 투명한 곳은 흰색이 된다.
-     * 사진을 읽지 못하면 예외를 던진다.
-     */
     suspend fun render(imageUri: String, stickers: List<PlacedSticker>): Bitmap =
         withContext(context = Dispatchers.IO) {
             val (photo, size) = decodePhoto(imageUri = imageUri, sizeFor = ExportSize::of)
@@ -56,11 +49,7 @@ internal class EditImageRenderer @Inject constructor(
             result
         }
 
-    /**
-     * 인스타그램 스토리에 보낼 9:16 비트맵을 합성한다. 사진에서 뽑은 색의 세로 그라데이션을 깔고, 저장 규격과 같은
-     * 비율의 사진을 잘리지 않는 가장 큰 크기로 가운데에 놓는다. 스티커는 편집 화면처럼 사진 밖으로 나간 부분도
-     * 배경 위에 그린다. 사진을 읽지 못하면 예외를 던진다.
-     */
+    /** [render]와 달리 스티커는 편집 화면처럼 사진 밖으로 나간 부분도 배경 위에 그린다. */
     suspend fun renderStory(imageUri: String, stickers: List<PlacedSticker>): Bitmap =
         withContext(context = Dispatchers.IO) {
             val gradient = decodeGradient(imageUri = imageUri)
@@ -84,7 +73,6 @@ internal class EditImageRenderer @Inject constructor(
             result
         }
 
-    /** 편집 화면과 스토리의 배경에 쓸 색을 사진에서 뽑는다. 사진을 읽지 못하면 예외를 던진다. */
     suspend fun loadGradient(imageUri: String): PhotoGradient =
         withContext(context = Dispatchers.IO) { decodeGradient(imageUri = imageUri) }
 
@@ -97,7 +85,6 @@ internal class EditImageRenderer @Inject constructor(
         }.toPhotoGradient()
     }
 
-    /** EXIF 방향을 적용해 디코딩한다. [sizeFor]가 정한 출력 크기보다 큰 사진은 그 크기를 덮는 만큼만 읽는다. */
     private fun decodePhoto(
         imageUri: String,
         sizeFor: (width: Int, height: Int) -> ExportSize,
@@ -138,7 +125,6 @@ internal class EditImageRenderer @Inject constructor(
         drawPaint(paint)
     }
 
-    /** 출력 영역을 빈틈없이 덮도록 비율을 유지해 키우고, 넘치는 부분은 가운데를 기준으로 자른다. */
     private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
         val scale =
             max(a = size.width.toFloat() / photo.width, b = size.height.toFloat() / photo.height)
@@ -154,7 +140,7 @@ internal class EditImageRenderer @Inject constructor(
         )
     }
 
-    /** 화면의 스티커 레이어와 같은 규칙으로 놓는다. 한 변은 출력 너비에 대한 비율이고, 이미지는 비율을 유지해 맞춘다. */
+    /** 화면의 스티커 레이어와 같은 배치 규칙을 유지해야 한다. */
     private fun Canvas.drawSticker(sticker: PlacedSticker, size: ExportSize) {
         val drawableRes = stickerDrawableRes(stickerKey = sticker.stickerKey)
         val drawable = checkNotNull(value = context.getDrawable(drawableRes))

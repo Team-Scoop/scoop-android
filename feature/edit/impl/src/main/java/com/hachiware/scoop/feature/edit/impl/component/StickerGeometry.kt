@@ -16,10 +16,7 @@ internal class LayoutCoordinatesHolder {
     var value: LayoutCoordinates? = null
 }
 
-/**
- * 받은 고정 제약 전체를 차지하고, 스티커 한 변([side])에 프레임 여백을 더한 크기로 내용을 측정해 중심이
- * [center]에 오도록 놓는다. 크기는 측정 단계, 중심은 배치 단계에서 읽어 이동할 때는 다시 놓기만 한다.
- */
+/** 크기는 측정 단계, 중심은 배치 단계에서 읽어 이동할 때는 다시 놓기만 한다. */
 internal fun Modifier.stickerPlacement(
     side: (area: IntSize) -> Float,
     center: (area: IntSize) -> Offset,
@@ -42,7 +39,6 @@ internal fun Modifier.stickerPlacement(
         }
     }
 
-/** 원점을 중심으로 [degrees]만큼 시계 방향으로 회전한다. */
 internal fun Offset.rotate(degrees: Float): Offset {
     val radians = degrees * PI.toFloat() / 180f
     val cos = cos(radians)

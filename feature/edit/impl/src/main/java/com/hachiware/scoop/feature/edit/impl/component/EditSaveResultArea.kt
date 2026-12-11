@@ -30,20 +30,12 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.feature.edit.impl.contract.SaveResult
 import kotlinx.coroutines.delay
 
-/** 블러와 토스트가 들어오고 나가는 시간이다. */
 private const val SaveResultTransitionMillis = 300
 
-/** 토스트가 다 올라온 뒤 머무는 시간이다. */
 private const val SaveResultHoldMillis = 1_500L
 
-/** 흐림과 어두운 그라데이션을 까는 화면 아래쪽 비율이다. */
 private const val SaveResultAreaHeightFraction = 0.25f
 
-/**
- * [content] 위에 저장·공유 결과를 겹친다. [result]가 있으면 화면 아래쪽을 흐리고 어둡게 하면서 토스트를 아래에서 올리고,
- * 1.5초 동안 보여준 뒤 [onDismiss]를 호출한다. 성공 토스트의 갤러리 바로가기는 [onOpenClick]을 호출한다.
- * 토스트 밖의 입력은 막지 않아 결과가 떠 있어도 화면을 계속 조작할 수 있다.
- */
 @Composable
 internal fun EditSaveResultArea(
     result: SaveResult?,

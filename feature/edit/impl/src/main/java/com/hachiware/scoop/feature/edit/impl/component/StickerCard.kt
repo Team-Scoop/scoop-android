@@ -34,7 +34,6 @@ import com.hachiware.scoop.feature.edit.impl.R
 
 private const val PressColorTransitionMillis = 150
 
-/** 스티커 하나를 보여주는 100dp 정사각형 카드다. 누르는 동안 배경색이 부드럽게 바뀐다. */
 @Composable
 internal fun StickerCard(
     @DrawableRes stickerRes: Int,

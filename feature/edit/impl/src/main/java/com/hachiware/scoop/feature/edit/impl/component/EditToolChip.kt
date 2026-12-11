@@ -27,7 +27,6 @@ import com.hachiware.scoop.core.resource.R
 
 // TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
-/** 편집 하단 바에서 템플릿을 여는 칩이다. */
 @Composable
 internal fun TemplateChip(
     onClick: () -> Unit,
@@ -41,7 +40,6 @@ internal fun TemplateChip(
     )
 }
 
-/** 편집 하단 바에서 스티커를 여는 칩이다. */
 @Composable
 internal fun StickerChip(
     onClick: () -> Unit,
@@ -55,7 +53,6 @@ internal fun StickerChip(
     )
 }
 
-/** 아이콘과 라벨을 가로로 배치한 알약형 칩이다. 높이는 40dp로 고정하고 너비는 내용에 맞춘다. */
 @Composable
 internal fun EditToolChip(
     label: String,

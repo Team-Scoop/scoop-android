@@ -11,7 +11,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
-/** 본 앱과 데모 앱이 같은 편집 저장소를 사용하도록 연결한다. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object EditRepositoryModule {

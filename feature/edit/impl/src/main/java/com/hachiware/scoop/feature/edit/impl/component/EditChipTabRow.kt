@@ -29,10 +29,6 @@ import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
 private const val SelectionColorTransitionMillis = 150
 
-/**
- * 칩으로 구성한 탭 목록이다. 한 번에 하나만 선택하며, 너비를 넘으면 가로로 스크롤한다.
- * 누름 효과는 표시하지 않으며, 선택이 바뀌면 색상이 부드럽게 전환된다.
- */
 @Composable
 internal fun EditChipTabRow(
     labels: List<String>,

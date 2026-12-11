@@ -47,34 +47,27 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
-/** 삭제 영역이 들어오고 나가는 시간이다. */
 private const val DeleteAreaTransitionMillis = 300
 
-/** 흐림과 어두운 그라데이션을 까는 화면 아래쪽 비율이다. */
 private const val DeleteAreaHeightFraction = 0.35f
 
 private val DeleteIndicatorIconSize = 40.dp
 private const val DeleteIndicatorActiveScale = 1.25f
 
-/** 삭제로 판정하는 범위를 인디케이터 바깥으로 넓히는 거리다. */
 private val DeleteTargetPadding = 32.dp
 
-/** 삭제 모드에서 들고 있는 스티커다. */
 internal data class HeldSticker(val id: Long, val stickerKey: String)
 
-/** 들고 있는 스티커의 위치·크기·회전이다. 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
+/** 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
 internal data class HeldStickerPlacement(
     val center: Offset,
     val sidePx: Float,
     val rotationDegrees: Float,
 )
 
-/**
- * 스티커를 길게 눌러 들어가는 삭제 모드의 상태다. 제스처 도중에만 쓰는 화면 상태라 ViewModel에 올리지 않는다.
- */
+/** 제스처 도중에만 쓰는 화면 상태라 ViewModel에 올리지 않는다. */
 @Stable
 internal class StickerDeleteState {
-    /** 삭제 모드에서 들고 있는 스티커. 없으면 삭제 모드가 아니다. */
     var heldSticker by mutableStateOf<HeldSticker?>(value = null)
         private set
 
@@ -83,30 +76,25 @@ internal class StickerDeleteState {
     )
         private set
 
-    /** 손가락이 삭제 판정 범위 안에 있는지 여부다. */
     var isOverTarget by mutableStateOf(value = false)
         private set
 
     val isActive: Boolean get() = heldSticker != null
 
-    /** 삭제 영역이 나타난 정도(0..1)다. */
     val progress = Animatable(initialValue = 0f)
 
     // 아래 두 값은 배치 단계에서만 갱신하고 제스처 중에만 읽으므로 관찰하지 않는다.
-    /** [StickerDeleteArea]의 배치 정보다. */
     private var areaCoordinates: LayoutCoordinates? = null
 
-    /** 삭제 판정 범위다. 좌표는 [StickerDeleteArea] 기준이다. */
     private var targetBounds: Rect = Rect.Zero
 
-    /** 들고 있는 스티커의 원본이 입력을 받을 수 있는 범위다. 이 밖에서는 원본이 잘려 있다. */
+    /** 원본 스티커는 이 범위 밖에서 잘려 있어 입력을 받지 못한다. */
     private var touchableBounds: Rect = Rect.Zero
 
     fun onAreaPlaced(coordinates: LayoutCoordinates) {
         areaCoordinates = coordinates
     }
 
-    /** 삭제 인디케이터 범위를 [padding]만큼 넓혀 삭제 판정 범위로 삼는다. */
     fun onIndicatorPlaced(coordinates: LayoutCoordinates, padding: Float) {
         val area = attachedArea() ?: return
         targetBounds = area
@@ -114,17 +102,12 @@ internal class StickerDeleteState {
             .inflate(delta = padding)
     }
 
-    /** [source] 기준의 [position]을 [StickerDeleteArea] 기준으로 옮긴다. 배치 전이면 null이다. */
     fun toAreaPosition(source: LayoutCoordinates, position: Offset): Offset? {
         val area = attachedArea() ?: return null
         if (!source.isAttached) return null
         return area.localPositionOf(sourceCoordinates = source, relativeToSource = position)
     }
 
-    /**
-     * [layer]에 [transform]으로 놓인 [sticker]를 들어 삭제 모드에 들어간다. [movableArea]는 원본 스티커가 보이는
-     * 범위다. 다른 스티커를 이미 들고 있거나 배치 전이면 들지 않고 false를 반환한다.
-     */
     fun hold(
         sticker: HeldSticker,
         layer: LayoutCoordinates,
@@ -143,7 +126,6 @@ internal class StickerDeleteState {
         return true
     }
 
-    /** 위치를 갱신하고, [pointer]가 이번에 삭제 판정 범위로 새로 들어왔으면 true를 반환한다. */
     fun move(layer: LayoutCoordinates, transform: StickerTransform, pointer: Offset): Boolean {
         placement = placementOf(layer = layer, transform = transform) ?: return false
         val over = targetBounds.contains(offset = pointer)
@@ -152,9 +134,6 @@ internal class StickerDeleteState {
         return entered
     }
 
-    /**
-     * [id] 스티커를 들고 있으면 놓는다. 손을 떼서([released]) 삭제 판정 범위 안에 놓였으면 true를 반환한다.
-     */
     fun drop(id: Long, released: Boolean): Boolean {
         if (heldSticker?.id != id) return false
         val delete = released && isOverTarget
@@ -184,7 +163,6 @@ internal class StickerDeleteState {
         )
     }
 
-    /** [position]이 들고 있는 스티커 위인지 확인한다. [frameInset]은 스티커 바깥의 터치 여백이다. */
     fun isOnHeldSticker(position: Offset, frameInset: Float): Boolean {
         if (!touchableBounds.contains(offset = position)) return false
         val local = (position - placement.center).rotate(degrees = -placement.rotationDegrees)
@@ -213,11 +191,8 @@ internal fun rememberStickerDeleteState(): StickerDeleteState {
 }
 
 /**
- * [content] 위에 스티커 삭제 영역을 겹친다. 삭제 모드에서는 화면 아래쪽을 아래로 갈수록 강하게 흐리고 어둡게 한 뒤,
- * 들고 있는 스티커와 삭제 인디케이터를 그 위에 그린다. 그동안 다른 입력은 막는다.
  * 확대된 인디케이터가 가려지지 않도록 인디케이터를 스티커 위에 그린다.
- *
- * 흐림은 Android 13(API 33) 이상에서만 적용되고, 그보다 낮은 버전에서는 어두운 그라데이션만 나타난다.
+ * 흐림은 Android 13(API 33) 이상에서만 적용된다.
  */
 @Composable
 internal fun StickerDeleteArea(
@@ -244,10 +219,7 @@ internal fun StickerDeleteArea(
     }
 }
 
-/**
- * 삭제 모드 중에 새로 닿은 손가락은 뗄 때까지 아래로 전달하지 않는다.
- * 들고 있는 스티커 위에 닿은 손가락만 통과시켜 확대·회전으로 넘어갈 수 있게 한다.
- */
+/** 확대·회전으로 넘어갈 수 있도록 들고 있는 스티커 위에 닿은 손가락만 통과시킨다. */
 private fun Modifier.blockOtherPointers(state: StickerDeleteState): Modifier =
     pointerInput(key1 = state) {
         val blocked = mutableSetOf<PointerId>()
@@ -319,7 +291,6 @@ private fun StickerDeleteOverlay(
     }
 }
 
-/** 휴지통 아이콘과 문구를 세로로 둔 삭제 인디케이터다. [active]이면 25% 커진다. */
 @Composable
 private fun StickerDeleteIndicator(
     active: Boolean,

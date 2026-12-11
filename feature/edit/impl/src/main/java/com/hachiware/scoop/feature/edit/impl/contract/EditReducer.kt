@@ -4,19 +4,6 @@ import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
 import com.hachiware.scoop.domain.edit.model.EditHistory
 
-/**
- * 조회 요청과 화면 이탈은 효과로 전달하고, 조회 결과와 입력은 화면 상태에 반영한다.
- * 뒤로 가기는 저장·공유와 스티커 단계에서는 편집 단계로 돌아가고, 편집 단계에서는 화면을 벗어난다.
- * 편집 기록이 있으면 바로 벗어나지 않고 편집 중단 팝업으로 확인한다.
- *
- * 스티커 추가·복제·삭제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
- * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
- * 캔버스의 빈 곳을 탭하면 선택을 해제하며, 스티커 단계에서는 편집 단계로도 돌아간다.
- *
- * 저장과 인스타그램 공유는 저장·공유 단계에서만 시작하고, 시작 시점의 사진과 스티커를 효과에 담아 고정한다. 처리 중에는
- * 다시 저장·공유하거나 뒤로 갈 수 없다. 실패해도 편집 문서는 그대로여서 다시 시도할 수 있다.
- * 인스타그램이 설치되어 있지 않으면 이미지를 만들지 않고 미설치 팝업을 띄운다.
- */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
         currentState: EditUiState,
@@ -232,7 +219,6 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         }
     }
 
-    /** 기록이 바뀐 뒤 사라진 스티커의 선택을 해제한다. */
     private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
         history = history,
         selectedStickerId = selectedStickerId?.takeIf { id -> history.present.contains(id = id) },

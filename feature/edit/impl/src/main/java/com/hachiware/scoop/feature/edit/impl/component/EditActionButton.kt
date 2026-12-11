@@ -36,19 +36,14 @@ import kotlinx.coroutines.flow.collectLatest
 
 private const val PressColorTransitionMillis = 100
 
-/** 누름 색을 따로 지정하지 않은 버튼의 배경에 덮는 검정의 투명도이다. */
 private const val PressedDimAlpha = 0.2f
 
-/** 액션 버튼의 크기이다. 값은 최소 높이이다. */
 internal enum class EditActionButtonSize(val minHeight: Dp) {
-    /** 56dp */
     Large(minHeight = 56.dp),
 
-    /** 48dp */
     Medium(minHeight = 48.dp),
 }
 
-/** 저장 화면의 주요 버튼이다. 노란 배경이며 누르는 동안 배경색이 부드럽게 바뀐다. */
 @Composable
 internal fun PrimaryActionButton(
     text: String,
@@ -67,7 +62,6 @@ internal fun PrimaryActionButton(
     )
 }
 
-/** 저장 화면의 보조 버튼이다. 연회색 배경이다. */
 @Composable
 internal fun SecondaryActionButton(
     text: String,
@@ -83,10 +77,6 @@ internal fun SecondaryActionButton(
     )
 }
 
-/**
- * 너비를 채우는 알약형 텍스트 버튼이다. 높이는 [size]의 최소 높이이며 글자가 길어지면 늘어난다.
- * 누르는 동안에는 배경색만 [pressedContainerColor]로 전환되며, 기본값은 [containerColor]를 어둡게 한 색이다.
- */
 @Composable
 internal fun EditActionButton(
     text: String,

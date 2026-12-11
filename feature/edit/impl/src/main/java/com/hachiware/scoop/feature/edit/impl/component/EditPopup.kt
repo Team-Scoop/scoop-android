@@ -28,17 +28,11 @@ import com.hachiware.scoop.core.resource.R
 
 // TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
-/** 팝업 버튼 하나의 글자와 클릭 동작이다. */
 internal data class EditPopupButton(
     val text: String,
     val onClick: () -> Unit,
 )
 
-/**
- * 버튼 1~3개로 구성되는 적응형 팝업이다. 위에서부터 아이콘, 제목, 설명, 버튼 순서로 쌓고 값이 없는 항목은 그리지 않는다.
- * 버튼은 [primaryButton](노란색), [secondaryButton](회색), [tertiaryButton](배경색과 같은 텍스트 버튼) 순서로 놓는다.
- * 딤 처리와 표시 여부는 팝업을 띄우는 쪽(Dialog 등)에서 정하고, 이 컴포저블은 카드 본체만 그린다.
- */
 @Composable
 internal fun EditPopup(
     title: String,
@@ -110,7 +104,6 @@ internal fun EditPopup(
     }
 }
 
-/** 편집 기록이 있는 상태로 화면을 벗어나려 할 때 보여주는 팝업이다. */
 @Composable
 internal fun EditExitPopup(
     onKeepEditingClick: () -> Unit,
@@ -126,7 +119,6 @@ internal fun EditExitPopup(
     )
 }
 
-/** 인스타그램이 설치되어 있지 않을 때 보여주는 팝업이다. */
 @Composable
 internal fun InstagramNotInstalledPopup(
     onMoveToPlayStoreClick: () -> Unit,

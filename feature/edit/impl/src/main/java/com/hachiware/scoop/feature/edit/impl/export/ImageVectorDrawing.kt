@@ -17,10 +17,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 
 /**
- * 원점부터 [width]×[height] 크기로 [vector]를 화면의 `painterResource`와 같은 방식으로 그린다.
- *
- * 프레임워크의 `VectorDrawable`은 한 path에 그라데이션 채우기와 단색 테두리가 함께 있으면 테두리에도 그라데이션을
- * 칠해 화면과 달라지므로 쓰지 않는다. trim path는 지원하지 않는다.
+ * 프레임워크의 `VectorDrawable`은 한 path에 그라데이션 채우기와 단색 테두리가 함께 있으면 테두리에도
+ * 그라데이션을 칠해 화면과 달라지므로 쓰지 않는다. trim path는 지원하지 않는다.
  */
 internal fun android.graphics.Canvas.drawImageVector(
     vector: ImageVector,

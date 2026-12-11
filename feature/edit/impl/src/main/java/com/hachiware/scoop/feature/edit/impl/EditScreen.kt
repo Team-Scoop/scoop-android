@@ -89,32 +89,18 @@ private val BottomBarBottomSpacing = 50.dp
 
 private const val ModeTransitionMillis = 300
 
-/** 저장·공유와 스티커 단계에서 사진을 줄이는 좌우 여백이다. */
 private val ShrunkCanvasHorizontalPadding = ScoopSpacing.spacing16
 
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
 
-/** 캔버스 컨테이너는 아래쪽 모서리만 둥글다. */
 private val CanvasContainerShape = RoundedCornerShape(
     bottomStart = ScoopRadius.radius24,
     bottomEnd = ScoopRadius.radius24,
 )
 
-/**
- * 편집 화면의 본문을 표시한다.
- *
- * 위쪽은 사진에서 뽑은 색의 그라데이션 배경 위에 캔버스를 깔고 뒤로 가기, 실행 취소·다시 실행 버튼을 띄운 컨테이너이고,
- * 아래쪽은 도구 칩과 다음 버튼을 둔 하단 바이다. [EditMode.Sharing]과 [EditMode.Sticker]에서는 하단 바 대신
- * 저장·공유 영역이나 스티커 영역이 아래에서 밀려 들어오고, 그만큼 컨테이너와 사진이 줄어든다.
- * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커 단계에서 컨테이너의 빈 곳을 탭하면
- * 편집 단계로 돌아간다. 스티커를 길게 누르면 [StickerDeleteArea]가
- * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을,
- * [EditUiState.isInstagramPopupVisible]이면 인스타그램 미설치 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
- * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. [EditUiState.saveResult]가 있으면
- * [EditSaveResultArea]가 화면 아래쪽에 저장 결과를 겹친다.
- */
+/** 배경이 상태 바 뒤까지 이어지는 전체 화면이라 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. */
 @Composable
 internal fun EditScreen(
     uiState: EditUiState,
@@ -316,7 +302,6 @@ private fun EditHistoryButtons(
     }
 }
 
-/** 사진에서 뽑은 색을 위에서 아래로 잇는 배경이다. 색을 뽑기 전에는 기본 배경색이고, 뽑으면 서서히 바뀐다. */
 @Composable
 private fun EditBackground(
     gradient: PhotoGradient?,
@@ -337,12 +322,8 @@ private fun EditBackground(
 }
 
 /**
- * 컨테이너(블러 배경 영역) 전체 높이의 가운데에 사진을 놓는다. 사진은 폭에 꽉 채우고 높이는 사진 비율을 따르며,
- * 컨테이너보다 길면 잘리지 않도록 높이에 맞춰 줄어든다. 사진이 상태 바 뒤로 들어가지 않도록 위아래에 같은 크기의
- * 상태 바 높이만큼 여백을 두어 가운데 위치는 유지한다.
- *
- * 사진을 불러와 비율을 알면 사진과 스티커 레이어를 같은 비율의 영역에 겹쳐, 스티커 좌표가 사진 표시 영역과 일치하고
- * 캔버스가 줄어들 때 함께 비례로 줄어든다.
+ * 스티커 좌표가 사진 표시 영역과 일치하도록 사진과 스티커 레이어를 같은 비율의 영역에 겹친다.
+ * 위아래에 같은 크기의 상태 바 여백을 두어, 사진이 상태 바 뒤로 들어가지 않으면서 가운데 위치를 유지한다.
  */
 @Composable
 private fun EditCanvas(
@@ -423,7 +404,6 @@ private fun EditBottomBar(
     }
 }
 
-/** 사진 저장, 인스타그램 스토리 공유, 공유하기를 세로로 둔 저장·공유 영역이다. */
 @Composable
 private fun EditSharePanel(
     onSavePhotoClick: () -> Unit,

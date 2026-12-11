@@ -28,7 +28,6 @@ import com.hachiware.scoop.feature.edit.impl.share.isInstagramInstalled
 import com.hachiware.scoop.feature.edit.impl.share.openInstagramInPlayStore
 import kotlinx.coroutines.flow.Flow
 
-/** 본 앱과 데모 앱이 같은 목적지와 Route를 등록한다. */
 fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
     entry<EditKey> { key ->
         val viewModel = hiltViewModel<EditViewModel, EditViewModel.Factory> { factory ->
@@ -38,7 +37,6 @@ fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
     }
 }
 
-/** 목적지의 ViewModel에서 상태를 구독하고 일회성 효과를 처리한다. */
 @Composable
 internal fun EditRoute(
     viewModel: EditViewModel,
@@ -138,7 +136,6 @@ private fun TrackSideEffect(
     }
 }
 
-/** 인스타그램 스토리 작성 화면을 연다. 열 수 없으면 [onFail]을 호출한다. */
 private fun ActivityResultLauncher<Intent>.openStory(imageUri: String, onFail: () -> Unit) {
     // TODO: 데모데이를 앞두고 facebook.app.id가 없어도 일단 공유를 시도한다.
     //  Meta 문서상 App ID는 필수라 인스타그램이 거절할 수 있으니, 실제 App ID를 발급받으면 아래 차단을 다시 켠다.
@@ -160,7 +157,6 @@ private fun ActivityResultLauncher<Intent>.openStory(imageUri: String, onFail: (
     }
 }
 
-/** 저장한 JPG를 보는 앱을 연다. 열 수 있는 앱이 없으면 아무것도 하지 않는다. */
 private fun Context.openImage(imageUri: String) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(imageUri.toUri(), "image/jpeg")
