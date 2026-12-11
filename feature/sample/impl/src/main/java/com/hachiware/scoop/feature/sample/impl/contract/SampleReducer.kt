@@ -9,12 +9,12 @@ internal class SampleReducer : Reducer<SampleUiState, SampleEvent, SampleSideEff
         currentState: SampleUiState,
         event: SampleEvent,
     ): ReducerResult<SampleUiState, SampleSideEffect> = when (event) {
-        is SampleEvent.RequestSample -> ReducerResult(
+        is SampleEvent.RequestSample -> reducerResult(
             newState = currentState,
-            sideEffects = listOf(element = SampleSideEffect.LoadSample),
+            sideEffect = SampleSideEffect.LoadSample,
         )
 
-        is SampleEvent.SampleLoaded -> ReducerResult(
+        is SampleEvent.SampleLoaded -> reducerResult(
             newState = currentState.copy(sampleId = event.id),
         )
     }

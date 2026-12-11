@@ -14,6 +14,7 @@ internal class StickerViewModel @Inject constructor() : BaseViewModel<StickerUiS
     initialState = StickerUiState(),
     reducer = StickerReducer(),
 ) {
+
     fun onCategoryFocused(index: Int) {
         sendEvent(event = StickerEvent.CategoryFocused(index = index))
     }

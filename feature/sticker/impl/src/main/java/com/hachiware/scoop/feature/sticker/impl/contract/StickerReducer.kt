@@ -9,7 +9,7 @@ internal class StickerReducer : Reducer<StickerUiState, StickerEvent, StickerSid
         currentState: StickerUiState,
         event: StickerEvent,
     ): ReducerResult<StickerUiState, StickerSideEffect> = when (event) {
-        is StickerEvent.CategoryFocused -> ReducerResult(
+        is StickerEvent.CategoryFocused -> reducerResult(
             newState = currentState.copy(selectedCategoryIndex = event.index),
         )
     }
