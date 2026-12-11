@@ -1,99 +1,199 @@
 [versions]
-# Build tools
+# Android Gradle Plugin
+# https://developer.android.com/build/releases/gradle-plugin
 agp = "9.5.3"
+
+# Kotlin
+# https://kotlinlang.org/docs/releases.html
 kotlin = "2.4.20"
+
+# Kotlin Symbol Processing (KSP)
+# https://github.com/google/ksp/releases
 ksp = "2.3.15"
 
-# Networking and serialization
+# Retrofit
+# https://github.com/lysine-dev/retrofit/releases
 retrofit = "3.0.0"
+
+# OkHttp
+# https://github.com/lysine-dev/okhttp/releases
 okhttp = "5.5.1"
+
+# Kotlinx Serialization
+# https://github.com/Kotlin/kotlinx.serialization/releases
 serialization = "1.13.0"
 
-# Dependency injection and concurrency
+# Dagger and Hilt
+# https://github.com/google/dagger/releases
 hilt = "2.61"
+
+# AndroidX Hilt
+# https://developer.android.com/jetpack/androidx/releases/hilt
+androidxHilt = "1.3.0"
+
+# Kotlinx Coroutines
+# https://github.com/Kotlin/kotlinx.coroutines/releases
 coroutines = "1.11.0"
 
-# UI, navigation and images
+# AndroidX Activity
+# https://developer.android.com/jetpack/androidx/releases/activity
 activity = "1.13.0"
+
+# AndroidX Lifecycle
+# https://developer.android.com/jetpack/androidx/releases/lifecycle
 lifecycle = "2.11.0"
+
+# Compose BOM and UI
+# https://developer.android.com/develop/ui/compose/bom/bom-mapping
 composeBom = "2026.12.00"
+
+# Airbnb Lottie
+# https://github.com/airbnb/lottie-android/releases
 lottie = "6.7.1"
+
+# Navigation 3
+# https://developer.android.com/jetpack/androidx/releases/navigation3
 navigation3 = "1.2.2"
-coil = "3.6.3"
+
+# Paging 3
+# https://developer.android.com/jetpack/androidx/releases/paging
 paging = "3.5.3"
 
-# Local storage
+# Coil
+# https://coil-kt.github.io/coil/changelog/
+coil = "3.6.3"
+
+# DataStore
+# https://developer.android.com/jetpack/androidx/releases/datastore
 datastore = "1.3.0"
 
-# Baseline Profiles
+# AndroidX Benchmark
+# https://developer.android.com/jetpack/androidx/releases/benchmark
 benchmark = "1.5.0"
+
+# AndroidX Test JUnit
+# https://developer.android.com/jetpack/androidx/releases/test
 androidxTestJunit = "1.3.0"
+
+# ProfileInstaller
+# https://developer.android.com/jetpack/androidx/releases/profileinstaller
 profileInstaller = "1.4.1"
 
 [libraries]
-# Convention plugin classpath
+# Android Gradle Plugin
+# https://developer.android.com/build/releases/gradle-plugin
 gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+
+# Compose Compiler Gradle Plugin
+# https://kotlinlang.org/docs/compose-compiler-migration-guide.html
 gradle-compose = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
-gradle-hilt = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hilt" }
+
+# Kotlin Symbol Processing (KSP)
+# https://github.com/google/ksp/releases
 gradle-ksp = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 
-# Networking and serialization
+# Retrofit
+# https://github.com/lysine-dev/retrofit/releases
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-kotlinx-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
+
+# OkHttp
+# https://github.com/lysine-dev/okhttp/releases
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
+
+# Kotlinx Serialization
+# https://github.com/Kotlin/kotlinx.serialization/releases
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
-# Dependency injection
+# Dagger and Hilt
+# https://github.com/google/dagger/releases
+gradle-hilt = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hilt" }
 dagger-runtime = { module = "com.google.dagger:dagger", version.ref = "hilt" }
 dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "hilt" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 
-# Coroutines and Flow
+# AndroidX Hilt
+# https://developer.android.com/jetpack/androidx/releases/hilt
+hilt-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
+
+# Kotlinx Coroutines
+# https://github.com/Kotlin/kotlinx.coroutines/releases
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 
-# Lifecycle
-hilt-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version = "1.3.0" }
-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-lifecycle-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
-
-# Compose
+# AndroidX Activity
+# https://developer.android.com/jetpack/androidx/releases/activity
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+
+# AndroidX Lifecycle
+# https://developer.android.com/jetpack/androidx/releases/lifecycle
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
+lifecycle-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+
+# Compose BOM and UI
+# https://developer.android.com/develop/ui/compose/bom/bom-mapping
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
+
+# Airbnb Lottie
+# https://github.com/airbnb/lottie-android/releases
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 
-# Paging 3
-paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
-
 # Navigation 3
+# https://developer.android.com/jetpack/androidx/releases/navigation3
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 
-# Image loading
+# Paging 3
+# https://developer.android.com/jetpack/androidx/releases/paging
+paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
+paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
+
+# Coil
+# https://coil-kt.github.io/coil/changelog/
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 
-# Local storage
+# DataStore
+# https://developer.android.com/jetpack/androidx/releases/datastore
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 
-# Baseline Profiles
+# AndroidX Benchmark
+# https://developer.android.com/jetpack/androidx/releases/benchmark
 benchmark-macro = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
+
+# AndroidX Test JUnit
+# https://developer.android.com/jetpack/androidx/releases/test
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
+
+# ProfileInstaller
+# https://developer.android.com/jetpack/androidx/releases/profileinstaller
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileInstaller" }
 
 [bundles]
+# Compose UI
+# https://developer.android.com/develop/ui/compose/bom/bom-mapping
 compose = ["compose-ui", "compose-material3", "compose-ui-tooling-preview"]
+
+# Kotlinx Coroutines
+# https://github.com/Kotlin/kotlinx.coroutines/releases
 coroutines-android = ["kotlinx-coroutines-core", "kotlinx-coroutines-android"]
 
 [plugins]
+# Kotlin JVM
+# https://kotlinlang.org/docs/releases.html
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-baseline-profile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
+
+# Kotlin Serialization
+# https://kotlinlang.org/docs/serialization.html
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+
+# Baseline Profile
+# https://developer.android.com/topic/performance/baselineprofiles/overview
+baseline-profile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
