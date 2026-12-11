@@ -17,6 +17,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:resource"))
+
     implementation(project(":domain:edit"))
     implementation(project(":data:edit"))
 
