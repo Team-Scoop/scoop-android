@@ -26,6 +26,8 @@ import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.api.EditKeySticker
 import com.hachiware.scoop.feature.edit.api.EditStickerPosition
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
+import com.hachiware.scoop.feature.home.api.HomeKey
+import com.hachiware.scoop.feature.home.impl.registerHomeScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
@@ -36,16 +38,13 @@ import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import kotlinx.serialization.Serializable
 
-// 홈·보관함 피처 모듈이 추가되면 해당 모듈의 NavKey로 교체한다.
-@Serializable
-internal data object HomeDestination : NavKey
-
+// 보관함 피처 모듈이 추가되면 해당 모듈의 NavKey로 교체한다.
 @Serializable
 internal data object ArchiveDestination : NavKey
 
 private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
     ScoopBottomBarItem(
-        key = HomeDestination,
+        key = HomeKey,
         label = "홈",
         iconRes = ResourceR.drawable.ic_home,
         selectedIconRes = ResourceR.drawable.ic_home_fill,
@@ -88,15 +87,15 @@ private val topLevelDestinations: Set<NavKey> = bottomBarItems.map { item -> ite
 internal fun ScoopNavHost() {
     val navigationState = rememberScoopNavigationState(
         startRoute = SplashKey,
-        homeRoute = HomeDestination,
+        homeRoute = HomeKey,
         topLevelRoutes = topLevelDestinations,
     )
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
         registerSplashScreen(
-            onFinished = { navigationState.navigateClearingStart(route = HomeDestination) },
+            onFinished = { navigationState.navigateClearingStart(route = HomeKey) },
         )
-        entry<HomeDestination> {}
+        registerHomeScreen()
         registerStickerScreen(
             onCategoryClick = { keyword ->
                 navigationState.navigate(route = StickerTabListKey(keyword = keyword))

@@ -26,7 +26,81 @@ internal class DefaultTemplateLocalDataSource : TemplateLocalDataSource {
         ),
     )
 
-    // TODO(resource-owner): 키치 스티커 전용 리소스 추가 시 아래 목록을 교체한다.
+    private val yearEndStickers: List<TemplateStickerModel> = listOf(
+        TemplateStickerModel(
+            name = "고양이",
+            imageResId = ResourceR.drawable.yearend_cat,
+        ),
+        TemplateStickerModel(
+            name = "동그라미",
+            imageResId = ResourceR.drawable.yearend_circle,
+        ),
+        TemplateStickerModel(
+            name = "실바니안",
+            imageResId = ResourceR.drawable.yearend_sylvanian,
+        ),
+    )
+
+    private val tripStickers: List<TemplateStickerModel> = listOf(
+        TemplateStickerModel(
+            name = "내돈내산",
+            imageResId = ResourceR.drawable.trip_money,
+        ),
+        TemplateStickerModel(
+            name = "인생맛집",
+            imageResId = ResourceR.drawable.trip_tasty,
+        ),
+        TemplateStickerModel(
+            name = "사진",
+            imageResId = ResourceR.drawable.trip_photo,
+        ),
+    )
+
+    private val animalStickers: List<TemplateStickerModel> = listOf(
+        TemplateStickerModel(
+            name = "치와와",
+            imageResId = ResourceR.drawable.animal_wawa,
+        ),
+        TemplateStickerModel(
+            name = "갈색강아지",
+            imageResId = ResourceR.drawable.animal_brown_dog,
+        ),
+        TemplateStickerModel(
+            name = "흰색강아지",
+            imageResId = ResourceR.drawable.animal_white_dog,
+        ),
+    )
+
+    private val humorStickers: List<TemplateStickerModel> = listOf(
+        TemplateStickerModel(
+            name = "라을라",
+            imageResId = ResourceR.drawable.humor_ra,
+        ),
+        TemplateStickerModel(
+            name = "무도",
+            imageResId = ResourceR.drawable.humor_100,
+        ),
+        TemplateStickerModel(
+            name = "느좋",
+            imageResId = ResourceR.drawable.humor_feel,
+        ),
+    )
+
+    private val pixelStickers: List<TemplateStickerModel> = listOf(
+        TemplateStickerModel(
+            name = "공룡",
+            imageResId = ResourceR.drawable.pixel_dino,
+        ),
+        TemplateStickerModel(
+            name = "검고",
+            imageResId = ResourceR.drawable.pixel_black_cat,
+        ),
+        TemplateStickerModel(
+            name = "흰고",
+            imageResId = ResourceR.drawable.pixel_white_cat,
+        ),
+    )
+
     private val kitschStickers: List<TemplateStickerModel> = listOf(
         TemplateStickerModel(
             name = "하트",
@@ -43,15 +117,13 @@ internal class DefaultTemplateLocalDataSource : TemplateLocalDataSource {
     )
 
     private val stickersByKeyword: Map<String, List<TemplateStickerModel>> = mapOf(
-        "일상" to defaultStickers,
-        "여행" to defaultStickers,
-        "날씨" to defaultStickers,
+        "연말" to yearEndStickers,
+        "여행" to tripStickers,
+        "동물" to animalStickers,
+        "유머" to humorStickers,
+        "픽셀" to pixelStickers,
         "미니멀" to defaultStickers,
-        "트렌드" to defaultStickers,
-        "유머" to defaultStickers,
-        "키치" to kitschStickers,
-        "러블리" to defaultStickers,
-        "빈티지" to defaultStickers,
+        "키치" to kitschStickers
     )
 
     override suspend fun getTemplateCategories(): List<TemplateCategoryModel> =
