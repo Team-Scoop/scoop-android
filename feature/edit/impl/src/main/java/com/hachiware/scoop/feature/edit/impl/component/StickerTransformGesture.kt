@@ -107,7 +107,8 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         }
         true
     }
-    if (leftHold == null && pointers.size == 1 && gesture.onHold()) {
+    // 대기 중에 스티커 쪽에서 제스처를 끝냈으면 들지 않는다. 들면 내려놓을 주체가 없다.
+    if (leftHold == null && state.gesture === gesture && pointers.size == 1 && gesture.onHold()) {
         while (phase == GesturePhase.Pressing) {
             val changes = awaitChanges()
             if (changes.size > 1) {
