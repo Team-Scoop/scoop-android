@@ -7,9 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateRotation
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -129,7 +124,6 @@ private fun PlacedStickerItem(
     var liveTransform by remember { mutableStateOf<StickerTransform?>(value = null) }
     val transform = remember { { liveTransform ?: committedTransform } }
     val handleCoordinates = remember { LayoutCoordinatesHolder() }
-    val bodyCoordinates = remember { LayoutCoordinatesHolder() }
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
@@ -192,19 +186,12 @@ private fun PlacedStickerItem(
         }
     }
 
-    fun toDeleteAreaPosition(position: Offset): Offset? {
-        val body = bodyCoordinates.value ?: return null
-        return deleteState.toAreaPosition(source = body, position = position)
-    }
-
     fun hold(): Boolean {
         val layer = layerCoordinates.value ?: return false
-        val movable = currentMovableArea() ?: return false
         return deleteState.hold(
             sticker = HeldSticker(id = stickerId, stickerKey = sticker.stickerKey),
             layer = layer,
             transform = transform(),
-            movableArea = movable,
         )
     }
 
@@ -247,25 +234,37 @@ private fun PlacedStickerItem(
                 rotationZ = transform().rotationDegrees
                 alpha = if (deleted || isHeld) 0f else 1f
             }
-            .onPlaced { coordinates -> bodyCoordinates.value = coordinates }
             .then(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
-                        detectStickerTransformGestures(
-                            toDeleteAreaPosition = ::toDeleteAreaPosition,
-                            onStart = { currentCallbacks.onGestureStart(stickerId) },
-                            onTransform = { pan, zoom, rotation ->
-                                updateLive(
-                                    canvasPan = pan.rotate(degrees = transform().rotationDegrees),
-                                    zoom = zoom,
-                                    rotation = rotation,
+                        // 잡은 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
+                        try {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                val claimed = deleteState.beginGesture(
+                                    gesture = StickerGesture(
+                                        stickerId = stickerId,
+                                        pointerId = down.id,
+                                        onTransform = { pan, zoom, rotation ->
+                                            updateLive(
+                                                canvasPan = pan,
+                                                zoom = zoom,
+                                                rotation = rotation,
+                                            )
+                                        },
+                                        onHold = ::hold,
+                                        onHeldDrag = ::dragHeld,
+                                        onHoldCancel = ::cancelHold,
+                                        onEnd = ::endGesture,
+                                    ),
                                 )
-                            },
-                            onHold = ::hold,
-                            onHeldDrag = ::dragHeld,
-                            onHoldCancel = ::cancelHold,
-                            onEnd = ::endGesture,
-                        )
+                                if (claimed) currentCallbacks.onGestureStart(stickerId)
+                            }
+                        } finally {
+                            // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
+                            deleteState.cancelGesture(stickerId = stickerId)
+                        }
                     }
                 } else {
                     Modifier
@@ -321,87 +320,6 @@ private fun PlacedStickerItem(
 }
 
 private const val AppearStartScale = 0.6f
-
-private const val StickerHoldMillis = 200L
-
-private enum class GesturePhase { Pressing, Released, Cancelled }
-
-private fun PointerEvent.applyTransform(
-    onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-): GesturePhase {
-    if (changes.any { change -> change.isConsumed }) return GesturePhase.Cancelled
-    val zoom = calculateZoom()
-    val rotation = calculateRotation()
-    val pan = calculatePan()
-    if (zoom != 1f || rotation != 0f || pan != Offset.Zero) {
-        onTransform(pan, zoom, rotation)
-    }
-    changes.forEach { change -> if (change.positionChanged()) change.consume() }
-    return if (changes.none { change -> change.pressed }) GesturePhase.Released else GesturePhase.Pressing
-}
-
-/** [onTransform]의 이동량은 이 요소의 로컬(회전된) 좌표 기준이고, [onHeldDrag]의 좌표는 삭제 영역 기준이다. */
-private suspend fun PointerInputScope.detectStickerTransformGestures(
-    toDeleteAreaPosition: (Offset) -> Offset?,
-    onStart: () -> Unit,
-    onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-    onHold: () -> Boolean,
-    onHeldDrag: (pan: Offset, pointer: Offset) -> Unit,
-    onHoldCancel: () -> Unit,
-    onEnd: (released: Boolean) -> Unit,
-) {
-    awaitEachGesture {
-        val down = awaitFirstDown()
-        down.consume()
-        onStart()
-        var phase = GesturePhase.Pressing
-        // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
-        try {
-            val start = toDeleteAreaPosition(down.position)
-            val leftHold = withTimeoutOrNull(timeMillis = StickerHoldMillis) {
-                while (phase == GesturePhase.Pressing) {
-                    val event = awaitPointerEvent()
-                    phase = event.applyTransform(onTransform = onTransform)
-                    val position = event.changes
-                        .firstOrNull { change -> change.id == down.id }
-                        ?.let { change -> toDeleteAreaPosition(change.position) }
-                    val moved = start == null || position == null ||
-                            (position - start).getDistance() > viewConfiguration.touchSlop
-                    if (event.changes.size > 1 || moved) break
-                }
-                true
-            }
-            if (leftHold == null && onHold()) {
-                while (phase == GesturePhase.Pressing) {
-                    val event = awaitPointerEvent()
-                    if (event.changes.size > 1) {
-                        onHoldCancel()
-                        phase = event.applyTransform(onTransform = onTransform)
-                        break
-                    }
-                    val change = event.changes.firstOrNull { change -> change.id == down.id }
-                    if (change == null || change.isConsumed) {
-                        phase = GesturePhase.Cancelled
-                    } else if (!change.pressed) {
-                        phase = GesturePhase.Released
-                    } else {
-                        val current = toDeleteAreaPosition(change.position)
-                        val previous = toDeleteAreaPosition(change.previousPosition)
-                        if (current != null && previous != null && current != previous) {
-                            onHeldDrag(current - previous, current)
-                        }
-                        change.consume()
-                    }
-                }
-            }
-            while (phase == GesturePhase.Pressing) {
-                phase = awaitPointerEvent().applyTransform(onTransform = onTransform)
-            }
-        } finally {
-            onEnd(phase == GesturePhase.Released)
-        }
-    }
-}
 
 /** 스티커가 회전·확대되어도 흔들리지 않도록 포인터 위치를 레이어 좌표로 옮겨 계산한다. */
 private suspend fun PointerInputScope.detectResizeGestures(
