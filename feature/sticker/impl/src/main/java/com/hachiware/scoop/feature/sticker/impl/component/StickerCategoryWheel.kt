@@ -93,6 +93,7 @@ internal data class StickerWheelConfig(
 }
 
 private val DefaultStickerWheelConfig = StickerWheelConfig()
+private const val CenterClickThreshold = 0.5f
 
 /**
  * 우측 회전 중심을 기준으로 호를 그리며 무한 순환 스크롤되는 시계형 스티커 카테고리 휠.
@@ -165,6 +166,7 @@ private fun StickerCategoryWheelContent(
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialVirtualIndex)
     val snapFling = rememberSnapFlingBehavior(lazyListState = listState, snapPosition = SnapPosition.Center)
+    val coroutineScope = rememberCoroutineScope()
 
     val density = LocalDensity.current
     val slotPx = with(receiver = density) { config.slotHeight.toPx() }
@@ -213,7 +215,14 @@ private fun StickerCategoryWheelContent(
                         listState.centerDelta(targetIndex = virtualIndex, slotPx = slotPx)
                     },
                     onClick = {
-                        onCategoryClick(category.keyword)
+                        val delta = listState.centerDelta(targetIndex = virtualIndex, slotPx = slotPx)
+                        if (abs(x = delta) < CenterClickThreshold) {
+                            onCategoryClick(category.keyword)
+                        } else {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(index = virtualIndex)
+                            }
+                        }
                     },
                     interactionSource = interactionSource,
                     modifier = Modifier
@@ -261,7 +270,7 @@ private fun StickerWheelRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OverlappedStickerImages(
-            imageResIds = category.imageResIds,
+            imageResIds = category.stickers.map { sticker -> sticker.imageResId },
             config = config,
             distanceFromCenter = distanceFromCenter,
             centerFraction = centerFraction,
