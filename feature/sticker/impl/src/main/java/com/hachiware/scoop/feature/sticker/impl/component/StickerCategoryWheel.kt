@@ -68,18 +68,19 @@ internal data class StickerWheelConfig(
     // 7개 요소(가운데 ±3칸)가 TopBar~BottomBar 사이에 잘리지 않고 들어오는 각도 (3 * 13° = ±39°)
     val stepDegrees: Float = 13f,
     val visibleSideCount: Float = 3.5f,
-    val baseImageSize: Dp = 36.dp,
-    val centerImageSize: Dp = 48.dp,
-    val stepImageSizeDelta: Dp = 4.dp,
-    val maxStepForSizeDecay: Float = 3f,
+    val baseImageSize: Dp = 46.dp,
+    val centerImageSize: Dp = 50.dp,
+    val stepImageSizeDelta: Dp = 2.dp,
+    val flatCenterStepCount: Float = 1f,
+    val maxStepForSizeDecay: Float = 2f,
     val imageShift: Dp = 22.dp,
-    val centerImageShift: Dp = 42.dp,
+    val centerImageShift: Dp = 48.dp,
     val centerImageTilts: FloatArray = floatArrayOf(-8f, 4f, -6f),
     val labelGap: Dp = 24.dp,
     val labelAreaWidth: Dp = 138.dp,
     val highlightHeight: Dp = 42.dp,
     // 가운데에서 왼쪽으로 넓게 펼쳐지고 회전한 이미지가 Offscreen 버퍼에서 잘리지 않도록 좌우 여유 영역 확보
-    val imageOverflowPadding: Dp = 72.dp,
+    val imageOverflowPadding: Dp = 80.dp,
     val imageTrailingOverflowPadding: Dp = 16.dp,
     val rowHeight: Dp = 84.dp,
     val pivotRadius: Dp = 180.dp,
@@ -388,11 +389,11 @@ private fun OverlappedStickerImages(
                         .offset(x = config.imageShift * imageIndex)
                         .size(size = config.baseImageSize)
                         .graphicsLayer {
-                            val clampedDistance = distanceFromCenter().coerceIn(
+                            val clampedDistance = (distanceFromCenter() - config.flatCenterStepCount).coerceIn(
                                 minimumValue = 0f,
                                 maximumValue = config.maxStepForSizeDecay,
                             )
-                            // 가운데(48dp)에서 ±1칸마다 4dp씩 감소(48 → 44 → 40 → 36dp)
+                            // 가운데 및 ±1칸은 50dp 유지, 이후 ±1칸마다 2dp씩 감소(50 → 50 → 48 → 46dp)
                             val targetSizeDp = config.centerImageSize.value - clampedDistance * config.stepImageSizeDelta.value
                             val scale = targetSizeDp / config.baseImageSize.value
                             val fraction = centerFraction()

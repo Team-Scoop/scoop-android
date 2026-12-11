@@ -40,6 +40,8 @@ dependencies {
     implementation(project(":feature:edit:impl"))
     implementation(project(":feature:splash:api"))
     implementation(project(":feature:splash:impl"))
+    implementation(project(":feature:home:api"))
+    implementation(project(":feature:home:impl"))
     implementation(project(":feature:sticker:api"))
     implementation(project(":feature:sticker:impl"))
 
