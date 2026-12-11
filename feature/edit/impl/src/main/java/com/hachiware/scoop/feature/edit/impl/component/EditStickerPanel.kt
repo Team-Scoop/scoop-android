@@ -90,7 +90,7 @@ internal fun EditStickerPanel(
 @Composable
 private fun EditStickerPanelPreview() {
     EditStickerPanel(
-        selectedCategory = StickerCategory.Minimal,
+        selectedCategory = StickerCategory.YearEnd,
         onCategoryClick = {},
         onStickerClick = {},
     )
