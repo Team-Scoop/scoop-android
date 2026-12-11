@@ -221,11 +221,11 @@ private fun StickerDeleteOverlay(
     state: StickerDeleteState,
     modifier: Modifier = Modifier,
 ) {
-    val visible by remember(state) { derivedStateOf { state.isActive || state.progress.value > 0f } }
+    val visible by remember(key1 = state) { derivedStateOf { state.isActive || state.progress.value > 0f } }
     if (!visible) return
 
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val targetPadding = with(LocalDensity.current) { DeleteTargetPadding.toPx() }
+    val targetPadding = with(receiver = LocalDensity.current) { DeleteTargetPadding.toPx() }
 
     Box(modifier = modifier) {
         BottomDimGradient(
@@ -256,7 +256,7 @@ private fun StickerDeleteOverlay(
             active = state.isOverTarget,
             modifier = Modifier
                 .align(alignment = Alignment.BottomCenter)
-                .padding(bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40))
+                .padding(bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40))
                 .graphicsLayer { alpha = state.progress.value }
                 .onPlaced { coordinates ->
                     state.onIndicatorPlaced(coordinates = coordinates, padding = targetPadding)

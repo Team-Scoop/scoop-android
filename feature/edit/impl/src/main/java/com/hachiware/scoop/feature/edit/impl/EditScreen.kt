@@ -368,7 +368,7 @@ private fun EditCanvas(
     modifier: Modifier = Modifier,
 ) {
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    var imageAspectRatio by remember(imageUri) { mutableStateOf<Float?>(value = null) }
+    var imageAspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
     val aspectRatio = imageAspectRatio
 
     Box(
@@ -423,7 +423,7 @@ private fun EditBottomBar(
                 start = ScoopLayout.screenPadding,
                 top = ScoopSpacing.spacing20,
                 end = ScoopLayout.screenPadding,
-                bottom = maxOf(navigationBarInset, BottomBarBottomSpacing),
+                bottom = maxOf(a = navigationBarInset, b = BottomBarBottomSpacing),
             ),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         verticalAlignment = Alignment.CenterVertically,
@@ -451,7 +451,7 @@ private fun EditSharePanel(
                 start = ScoopLayout.screenPadding,
                 top = ScoopSpacing.spacing24,
                 end = ScoopLayout.screenPadding,
-                bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40),
+                bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40),
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

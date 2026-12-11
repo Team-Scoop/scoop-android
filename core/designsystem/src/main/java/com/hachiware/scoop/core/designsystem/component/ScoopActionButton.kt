@@ -89,9 +89,9 @@ fun ScoopActionButton(
     val interactionSource = remember { MutableInteractionSource() }
     // 누름 상태와 배경색은 composition 밖에서 읽어, 누를 때 리컴포지션이 일어나지 않게 한다.
     val isPressed = interactionSource.collectIsPressedAsState()
-    val backgroundColor = remember(containerColor) { Animatable(initialValue = containerColor) }
+    val backgroundColor = remember(key1 = containerColor) { Animatable(initialValue = containerColor) }
 
-    LaunchedEffect(backgroundColor, pressedContainerColor) {
+    LaunchedEffect(key1 = backgroundColor, key2 = pressedContainerColor) {
         snapshotFlow { isPressed.value }.collectLatest { pressed ->
             backgroundColor.animateTo(
                 targetValue = if (pressed) pressedContainerColor else containerColor,

@@ -72,7 +72,7 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
     suspend fun AwaitPointerEventScope.awaitChanges(): List<PointerInputChange> {
         while (true) {
             val changes = awaitPointerEvent(pass = PointerEventPass.Initial).changes
-            changes.forEach { change -> if (change.changedToDown()) pointers.add(change.id) }
+            changes.forEach { change -> if (change.changedToDown()) pointers.add(element = change.id) }
             val tracked = changes.filter { change -> change.id in pointers }
             if (tracked.isNotEmpty()) return tracked
         }
@@ -91,7 +91,7 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         }
         changes.forEach { change ->
             change.consume()
-            if (!change.pressed) pointers.remove(change.id)
+            if (!change.pressed) pointers.remove(element = change.id)
         }
         return if (pointers.isEmpty()) GesturePhase.Released else GesturePhase.Pressing
     }

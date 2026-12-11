@@ -62,7 +62,7 @@ internal fun EditStickerPanel(
             contentPadding = PaddingValues(
                 start = ScoopLayout.screenPadding,
                 end = ScoopLayout.screenPadding,
-                bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40),
+                bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40),
             ),
             verticalArrangement = Arrangement.spacedBy(space = StickerGridSpacing),
             horizontalArrangement = Arrangement.spacedBy(space = StickerGridSpacing),
