@@ -9,7 +9,20 @@ internal class StickerReducer : Reducer<StickerUiState, StickerEvent, StickerSid
         currentState: StickerUiState,
         event: StickerEvent,
     ): ReducerResult<StickerUiState, StickerSideEffect> = when (event) {
-        is StickerEvent.CategoryFocused -> reducerResult(
+        is StickerEvent.CategoriesLoaded -> {
+            val maxIndex = (event.categories.size - 1).coerceAtLeast(minimumValue = 0)
+            ReducerResult(
+                newState = currentState.copy(
+                    categories = event.categories,
+                    selectedCategoryIndex = currentState.selectedCategoryIndex.coerceIn(
+                        minimumValue = 0,
+                        maximumValue = maxIndex,
+                    ),
+                ),
+            )
+        }
+
+        is StickerEvent.CategoryFocused -> ReducerResult(
             newState = currentState.copy(selectedCategoryIndex = event.index),
         )
     }

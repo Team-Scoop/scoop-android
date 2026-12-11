@@ -1,8 +1,8 @@
 package com.hachiware.scoop.feature.sticker.impl.component
 
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -38,14 +38,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,6 +55,7 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+import com.hachiware.scoop.domain.template.model.TemplateCategory
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -68,25 +70,26 @@ internal data class StickerWheelConfig(
     // 7개 요소(가운데 ±3칸)가 TopBar~BottomBar 사이에 잘리지 않고 들어오는 각도 (3 * 13° = ±39°)
     val stepDegrees: Float = 13f,
     val visibleSideCount: Float = 3.5f,
-    val cardSize: Dp = 36.dp,
-    val centerCardSize: Dp = 52.dp,
-    val cardShift: Dp = 22.dp,
-    val centerCardShift: Dp = 44.dp,
-    val cardCornerRadius: Dp = 8.dp,
-    val centerCardTilts: FloatArray = floatArrayOf(-8f, 4f, -6f),
+    val baseImageSize: Dp = 36.dp,
+    val centerImageSize: Dp = 48.dp,
+    val stepImageSizeDelta: Dp = 4.dp,
+    val maxStepForSizeDecay: Float = 3f,
+    val imageShift: Dp = 22.dp,
+    val centerImageShift: Dp = 42.dp,
+    val centerImageTilts: FloatArray = floatArrayOf(-8f, 4f, -6f),
     val labelGap: Dp = 24.dp,
-    val labelAreaWidth: Dp = 128.dp,
+    val labelAreaWidth: Dp = 138.dp,
     val highlightHeight: Dp = 42.dp,
-    // 가운데에서 왼쪽으로 넓게 펼쳐지고 회전한 카드가 Offscreen 버퍼에서 잘리지 않도록 여유 영역 확보
-    val cardOverflowPadding: Dp = 72.dp,
+    // 가운데에서 왼쪽으로 넓게 펼쳐지고 회전한 이미지가 Offscreen 버퍼에서 잘리지 않도록 좌우 여유 영역 확보
+    val imageOverflowPadding: Dp = 72.dp,
+    val imageTrailingOverflowPadding: Dp = 16.dp,
     val rowHeight: Dp = 84.dp,
     val pivotRadius: Dp = 180.dp,
     val endPadding: Dp = 0.dp,
 ) {
-    val centerCardScale: Float = centerCardSize.value / cardSize.value
-    val cardsGroupWidth: Dp = cardSize + cardShift * 2
-    val itemWidth: Dp = cardsGroupWidth + labelGap + labelAreaWidth
-    val layerWidth: Dp = itemWidth + cardOverflowPadding
+    val imagesGroupWidth: Dp = baseImageSize + imageShift * 2
+    val itemWidth: Dp = imagesGroupWidth + labelGap + labelAreaWidth
+    val layerWidth: Dp = itemWidth + imageOverflowPadding
     val slotHeight: Dp = (pivotRadius + labelAreaWidth / 2) * (stepDegrees * PI.toFloat() / 180f)
     val pivotFractionX: Float = (layerWidth + pivotRadius).value / layerWidth.value
 }
@@ -94,14 +97,14 @@ internal data class StickerWheelConfig(
 private val DefaultStickerWheelConfig = StickerWheelConfig()
 
 /**
- * 우측 회전 중심을 기준으로 호를 그리며 스크롤되는 시계형 스티커 카테고리 휠.
+ * 우측 회전 중심을 기준으로 호를 그리며 무한 순환 스크롤되는 시계형 스티커 카테고리 휠.
  *
  * 스크롤 오프셋 읽기를 [graphicsLayer], [drawBehind], [BasicText]의 `color` 람다 등
  * draw 단계에만 국한해 스크롤 중 불필요한 recomposition 없이 동작한다.
  */
 @Composable
 internal fun StickerCategoryWheel(
-    categories: List<String>,
+    categories: List<TemplateCategory>,
     initialIndex: Int,
     onCategoryFocused: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -147,7 +150,7 @@ internal fun StickerCategoryWheel(
 
 @Composable
 private fun StickerCategoryWheelContent(
-    categories: List<String>,
+    categories: List<TemplateCategory>,
     initialIndex: Int,
     viewportHeightPx: Int,
     onCategoryFocused: (Int) -> Unit,
@@ -195,7 +198,7 @@ private fun StickerCategoryWheelContent(
             count = virtualCount,
             key = { virtualIndex -> virtualIndex },
         ) { virtualIndex ->
-            val label = categories[virtualIndex % categoryCount]
+            val category = categories[virtualIndex % categoryCount]
             val interactionSource = remember { MutableInteractionSource() }
 
             Box(
@@ -205,15 +208,14 @@ private fun StickerCategoryWheelContent(
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 StickerWheelRow(
-                    label = label,
+                    category = category,
                     config = config,
-                    centerFraction = {
-                        val delta = listState.centerDelta(targetIndex = virtualIndex, slotPx = slotPx)
-                        (1f - abs(x = delta)).coerceIn(minimumValue = 0f, maximumValue = 1f)
+                    deltaProvider = {
+                        listState.centerDelta(targetIndex = virtualIndex, slotPx = slotPx)
                     },
                     onClick = {
                         // TODO: 클릭 이벤트 확인용 임시 토스트. 추후 상세 이동 등으로 교체한다.
-                        Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, category.keyword, Toast.LENGTH_SHORT).show()
                         coroutineScope.launch {
                             listState.animateScrollToItem(index = virtualIndex)
                         }
@@ -229,12 +231,8 @@ private fun StickerCategoryWheelContent(
                                 pivotFractionY = 0.5f,
                             )
                             rotationZ = -delta * config.stepDegrees
-                            alpha = (1f - abs(x = delta) / config.visibleSideCount).coerceIn(
-                                minimumValue = 0f,
-                                maximumValue = 1f,
-                            )
-                            // Offscreen 합성을 사용해야 alpha < 1f 구간에서도 겹친 카드가 비치지 않고 z축 위 카드만 온전하게 보인다.
-                            compositingStrategy = CompositingStrategy.Offscreen
+                            // 7개(±3.5) 범위를 벗어난 항목만 숨기고, 화면 내 칩 밝기는 유지한다.
+                            alpha = if (abs(x = delta) >= config.visibleSideCount) 0f else 1f
                         },
                 )
             }
@@ -244,17 +242,21 @@ private fun StickerCategoryWheelContent(
 
 @Composable
 private fun StickerWheelRow(
-    label: String,
+    category: TemplateCategory,
     config: StickerWheelConfig,
-    centerFraction: () -> Float,
+    deltaProvider: () -> Float,
     onClick: () -> Unit,
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
 ) {
+    val distanceFromCenter: () -> Float = { abs(x = deltaProvider()) }
+    val centerFraction: () -> Float = {
+        (1f - distanceFromCenter()).coerceIn(minimumValue = 0f, maximumValue = 1f)
+    }
+
     Row(
         modifier = modifier
             .size(width = config.layerWidth, height = config.rowHeight)
-            .padding(start = config.cardOverflowPadding)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -263,13 +265,21 @@ private fun StickerWheelRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OverlappedStickerCards(
+        OverlappedStickerImages(
+            imageResIds = category.imageResIds,
             config = config,
+            distanceFromCenter = distanceFromCenter,
             centerFraction = centerFraction,
         )
-        Spacer(modifier = Modifier.width(width = config.labelGap))
+        Spacer(
+            modifier = Modifier.width(
+                width = (config.labelGap - config.imageTrailingOverflowPadding).coerceAtLeast(
+                    minimumValue = 0.dp,
+                ),
+            ),
+        )
         StickerCategoryChip(
-            label = label,
+            label = category.keyword,
             labelAreaWidth = config.labelAreaWidth,
             centerFraction = centerFraction,
         )
@@ -307,13 +317,13 @@ private fun StickerCategoryChip(
                 }
                 .padding(
                     horizontal = ScoopSpacing.spacing16,
-                    vertical = ScoopSpacing.spacing4,
+                    vertical = ScoopSpacing.spacing8,
                 ),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
                 text = label,
-                style = ScoopTypography.body2Medium,
+                style = ScoopTypography.label1SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = {
@@ -329,40 +339,68 @@ private fun StickerCategoryChip(
 }
 
 @Composable
-private fun OverlappedStickerCards(
+private fun OverlappedStickerImages(
+    imageResIds: List<Int>,
     config: StickerWheelConfig,
+    distanceFromCenter: () -> Float,
     centerFraction: () -> Float,
 ) {
-    val cardShape = remember(key1 = config.cardCornerRadius) {
-        RoundedCornerShape(size = config.cardCornerRadius)
-    }
-    val cardFillColor = ScoopColors.textSecondary
-    val cardBorderColor = ScoopColors.textPrimary
     val extraShiftPx = with(receiver = LocalDensity.current) {
-        (config.centerCardShift - config.cardShift).toPx()
+        (config.centerImageShift - config.imageShift).toPx()
     }
+    val visibleImages = imageResIds.take(n = 3)
+    val lastImageIndex = (visibleImages.size - 1).coerceAtLeast(minimumValue = 0)
 
     Box(
-        modifier = Modifier.size(width = config.cardsGroupWidth, height = config.cardSize),
-    ) {
-        repeat(times = 3) { cardIndex ->
-            val tilt = config.centerCardTilts.getOrElse(index = cardIndex) { 0f }
-            Box(
-                modifier = Modifier
-                    .offset(x = config.cardShift * cardIndex)
-                    .size(size = config.cardSize)
-                    .graphicsLayer {
-                        val fraction = centerFraction()
-                        val scale = 1f + (config.centerCardScale - 1f) * fraction
-                        scaleX = scale
-                        scaleY = scale
-                        // 가장 오른쪽 카드(index = 2)를 기준으로 왼쪽 카드들이 더 넓게 펼쳐지도록 이동
-                        translationX = -(2 - cardIndex) * extraShiftPx * fraction
-                        rotationZ = tilt * fraction
-                    }
-                    .background(color = cardFillColor, shape = cardShape)
-                    .border(width = 1.5.dp, color = cardBorderColor, shape = cardShape),
+        modifier = Modifier
+            .size(
+                width = config.imagesGroupWidth + config.imageOverflowPadding + config.imageTrailingOverflowPadding,
+                height = config.rowHeight,
             )
+            // 이미지 그룹에만 alpha + Offscreen을 적용해 칩은 밝기 변화를 받지 않고 겹침도 유지한다.
+            .graphicsLayer {
+                alpha = (1f - distanceFromCenter() / config.visibleSideCount).coerceIn(
+                    minimumValue = 0f,
+                    maximumValue = 1f,
+                )
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .padding(
+                start = config.imageOverflowPadding,
+                end = config.imageTrailingOverflowPadding,
+            ),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier.size(width = config.imagesGroupWidth, height = config.baseImageSize),
+        ) {
+            visibleImages.forEachIndexed { imageIndex, imageResId ->
+                val tilt = config.centerImageTilts.getOrElse(index = imageIndex) { 0f }
+                Image(
+                    painter = painterResource(id = imageResId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .offset(x = config.imageShift * imageIndex)
+                        .size(size = config.baseImageSize)
+                        .graphicsLayer {
+                            val clampedDistance = distanceFromCenter().coerceIn(
+                                minimumValue = 0f,
+                                maximumValue = config.maxStepForSizeDecay,
+                            )
+                            // 가운데(48dp)에서 ±1칸마다 4dp씩 감소(48 → 44 → 40 → 36dp)
+                            val targetSizeDp = config.centerImageSize.value - clampedDistance * config.stepImageSizeDelta.value
+                            val scale = targetSizeDp / config.baseImageSize.value
+                            val fraction = centerFraction()
+
+                            scaleX = scale
+                            scaleY = scale
+                            // 가장 오른쪽 이미지(lastImageIndex)를 기준으로 왼쪽 이미지들이 더 넓게 펼쳐지도록 이동
+                            translationX = -(lastImageIndex - imageIndex) * extraShiftPx * fraction
+                            rotationZ = tilt * fraction
+                        },
+                )
+            }
         }
     }
 }
