@@ -22,6 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -43,7 +44,9 @@ class StickerDemoActivity : ComponentActivity() {
                 elements = listOf(element = StickerKey).toTypedArray(),
             )
             val dialogSceneStrategy = remember { DialogSceneStrategy<NavKey>() }
-            val isStickerDetailOverlay = backStack.lastOrNull() is StickerTabStickerDetailKey
+            val currentDestination = backStack.lastOrNull()
+            val isStickerDetailOverlay = currentDestination is StickerTabStickerDetailKey ||
+                currentDestination is StickerTabTemplateDetailKey
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier
@@ -69,6 +72,9 @@ class StickerDemoActivity : ComponentActivity() {
                             if (backStack.size > 1) {
                                 backStack.removeAt(index = backStack.lastIndex)
                             }
+                        },
+                        onTemplateClick = { keyword ->
+                            backStack.add(element = StickerTabTemplateDetailKey(keyword = keyword))
                         },
                         onStickerClick = { name, imageResId ->
                             backStack.add(
