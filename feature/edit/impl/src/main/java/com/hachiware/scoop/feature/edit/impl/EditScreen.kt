@@ -169,7 +169,7 @@ internal fun EditScreen(
                         .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
                         // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
                         .then(
-                            other = if (uiState.mode == EditMode.Sticker) {
+                            other = if (uiState.mode != EditMode.Sharing) {
                                 Modifier.pointerInput(key1 = Unit) {
                                     detectTapGestures { currentStickerCallbacks.onCanvasTap() }
                                 }
