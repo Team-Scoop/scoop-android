@@ -11,7 +11,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -41,9 +40,7 @@ class EditDemoActivity : ComponentActivity() {
                 entryProvider = entryProvider {
                     entry<PhotoPickKey> {
                         PhotoPickScreen(
-                            onPhotoPicked = { imageUri ->
-                                backStack.add(element = EditKey(imageUri = imageUri))
-                            },
+                            onPhotoPicked = { editKey -> backStack.add(element = editKey) },
                         )
                     }
                     registerEditScreen(onBackClick = { backStack.removeLastOrNull() })
