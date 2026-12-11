@@ -1,0 +1,18 @@
+package com.hachiware.scoop.data.template.di
+
+import com.hachiware.scoop.data.template.datasource.DefaultTemplateLocalDataSource
+import com.hachiware.scoop.data.template.repository.DefaultTemplateRepository
+import com.hachiware.scoop.data.template.repository.TemplateRepository
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+/** 모든 피처가 공용 템플릿 저장소를 주입받도록 연결한다. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object TemplateRepositoryModule {
+    @Provides
+    fun provideTemplateRepository(): TemplateRepository =
+        DefaultTemplateRepository(localDataSource = DefaultTemplateLocalDataSource())
+}
