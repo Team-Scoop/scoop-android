@@ -18,12 +18,22 @@ internal enum class StickerCategory(val label: String) {
     Humor(label = "유머"),
 }
 
+/** 사진 저장의 결과다. */
+internal sealed interface SaveResult {
+    /** @property imageUri 저장한 이미지의 `content://` URI 문자열. */
+    data class Success(val imageUri: String) : SaveResult
+
+    data object Failure : SaveResult
+}
+
 /**
  * 편집 화면에 표시할 상태.
  *
  * @property history 편집 문서와 실행 취소·다시 실행 기록.
  * @property selectedStickerId 선택 핸들을 보여줄 스티커. 없으면 null.
  * @property isExitPopupVisible 편집 중단 팝업을 띄울지 여부.
+ * @property isSaving 사진을 저장하는 중인지 여부. 저장 중에는 편집으로 돌아가거나 다시 저장할 수 없다.
+ * @property saveResult 알려줄 저장 결과. 없으면 null.
  */
 internal data class EditUiState(
     val imageUri: String = "",
@@ -33,6 +43,8 @@ internal data class EditUiState(
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
     val isExitPopupVisible: Boolean = false,
+    val isSaving: Boolean = false,
+    val saveResult: SaveResult? = null,
 ) {
     val stickers: List<PlacedSticker> get() = history.present.stickers
 

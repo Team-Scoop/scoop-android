@@ -63,6 +63,7 @@ import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
 import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
+import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
@@ -112,7 +113,8 @@ private val CanvasContainerShape = RoundedCornerShape(
  * 실행 취소·다시 실행 버튼은 저장·공유 단계에서만 사라진다. 스티커 단계에서 컨테이너의 빈 곳을 탭하면
  * 편집 단계로 돌아간다. 스티커를 길게 누르면 [StickerDeleteArea]가
  * 화면 아래쪽에 삭제 영역을 겹친다. [EditUiState.isExitPopupVisible]이면 편집 중단 팝업을 띄운다. 배경이 상태 바 뒤까지 이어지는 전체 화면이라
- * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다.
+ * 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. [EditUiState.saveResult]가 있으면
+ * [EditSaveResultArea]가 화면 아래쪽에 저장 결과를 겹친다.
  */
 @Composable
 internal fun EditScreen(
@@ -126,6 +128,8 @@ internal fun EditScreen(
     onStickerClick: () -> Unit,
     onNextClick: () -> Unit,
     onSavePhotoClick: () -> Unit,
+    onSaveResultDismiss: () -> Unit,
+    onOpenSavedImageClick: () -> Unit,
     onInstagramShareClick: () -> Unit,
     onShareClick: () -> Unit,
     onStickerCategoryClick: (StickerCategory) -> Unit,
@@ -145,92 +149,99 @@ internal fun EditScreen(
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
 
-    StickerDeleteArea(
-        state = deleteState,
+    EditSaveResultArea(
+        result = uiState.saveResult,
+        onOpenClick = onOpenSavedImageClick,
+        onDismiss = onSaveResultDismiss,
         modifier = Modifier.fillMaxSize(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = ScoopColors.bgBase),
+        StickerDeleteArea(
+            state = deleteState,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .weight(weight = 1f)
-                    .fillMaxWidth()
-                    .clip(shape = CanvasContainerShape)
-                    .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
-                    // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
-                    .then(
-                        other = if (uiState.mode == EditMode.Sticker) {
-                            Modifier.pointerInput(key1 = Unit) {
-                                detectTapGestures { currentStickerCallbacks.onCanvasTap() }
-                            }
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .fillMaxSize()
+                    .background(color = ScoopColors.bgBase),
             ) {
-                EditBackground(
-                    imageUri = uiState.imageUri,
-                    modifier = Modifier.matchParentSize(),
-                )
-                EditCanvas(
-                    imageUri = uiState.imageUri,
-                    stickers = uiState.stickers,
-                    selectedStickerId = uiState.selectedStickerId,
-                    stickerInteractive = uiState.mode != EditMode.Sharing,
-                    stickerCallbacks = stickerCallbacks,
-                    deleteState = deleteState,
-                    movableArea = { canvasAreaCoordinates.value },
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .horizontalPadding { canvasHorizontalPadding.value },
-                )
-                EditBackButton(
-                    onClick = onBackClick,
-                    modifier = Modifier
-                        .align(alignment = Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
-                )
-                EditHistoryButtons(
-                    visible = uiState.mode != EditMode.Sharing,
-                    canUndo = uiState.history.canUndo,
-                    canRedo = uiState.history.canRedo,
-                    onUndoClick = onUndoClick,
-                    onRedoClick = onRedoClick,
-                    modifier = Modifier.align(alignment = Alignment.BottomStart),
-                )
-            }
-            AnimatedContent(
-                targetState = uiState.mode,
-                modifier = Modifier.fillMaxWidth(),
-                transitionSpec = {
-                    slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
-                        .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
-                        .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
-                },
-                label = "EditBottomArea",
-            ) { mode ->
-                when (mode) {
-                    EditMode.Editing -> EditBottomBar(
-                        onTemplateClick = onTemplateClick,
-                        onStickerClick = onStickerClick,
-                        onNextClick = onNextClick,
+                        .weight(weight = 1f)
+                        .fillMaxWidth()
+                        .clip(shape = CanvasContainerShape)
+                        .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
+                        // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
+                        .then(
+                            other = if (uiState.mode == EditMode.Sticker) {
+                                Modifier.pointerInput(key1 = Unit) {
+                                    detectTapGestures { currentStickerCallbacks.onCanvasTap() }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    EditBackground(
+                        imageUri = uiState.imageUri,
+                        modifier = Modifier.matchParentSize(),
                     )
+                    EditCanvas(
+                        imageUri = uiState.imageUri,
+                        stickers = uiState.stickers,
+                        selectedStickerId = uiState.selectedStickerId,
+                        stickerInteractive = uiState.mode != EditMode.Sharing,
+                        stickerCallbacks = stickerCallbacks,
+                        deleteState = deleteState,
+                        movableArea = { canvasAreaCoordinates.value },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .horizontalPadding { canvasHorizontalPadding.value },
+                    )
+                    EditBackButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .align(alignment = Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
+                    )
+                    EditHistoryButtons(
+                        visible = uiState.mode != EditMode.Sharing,
+                        canUndo = uiState.history.canUndo,
+                        canRedo = uiState.history.canRedo,
+                        onUndoClick = onUndoClick,
+                        onRedoClick = onRedoClick,
+                        modifier = Modifier.align(alignment = Alignment.BottomStart),
+                    )
+                }
+                AnimatedContent(
+                    targetState = uiState.mode,
+                    modifier = Modifier.fillMaxWidth(),
+                    transitionSpec = {
+                        slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
+                            .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+                            .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
+                    },
+                    label = "EditBottomArea",
+                ) { mode ->
+                    when (mode) {
+                        EditMode.Editing -> EditBottomBar(
+                            onTemplateClick = onTemplateClick,
+                            onStickerClick = onStickerClick,
+                            onNextClick = onNextClick,
+                        )
 
-                    EditMode.Sharing -> EditSharePanel(
-                        onSavePhotoClick = onSavePhotoClick,
-                        onInstagramShareClick = onInstagramShareClick,
-                        onShareClick = onShareClick,
-                    )
+                        EditMode.Sharing -> EditSharePanel(
+                            onSavePhotoClick = onSavePhotoClick,
+                            onInstagramShareClick = onInstagramShareClick,
+                            onShareClick = onShareClick,
+                        )
 
-                    EditMode.Sticker -> EditStickerPanel(
-                        selectedCategory = uiState.stickerCategory,
-                        onCategoryClick = onStickerCategoryClick,
-                        onStickerClick = onStickerSelect,
-                    )
+                        EditMode.Sticker -> EditStickerPanel(
+                            selectedCategory = uiState.stickerCategory,
+                            onCategoryClick = onStickerCategoryClick,
+                            onStickerClick = onStickerSelect,
+                        )
+                    }
                 }
             }
         }
@@ -443,6 +454,8 @@ private fun EditScreenPreview() {
         onStickerClick = {},
         onNextClick = {},
         onSavePhotoClick = {},
+        onSaveResultDismiss = {},
+        onOpenSavedImageClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},
@@ -465,6 +478,8 @@ private fun EditScreenSharingPreview() {
         onStickerClick = {},
         onNextClick = {},
         onSavePhotoClick = {},
+        onSaveResultDismiss = {},
+        onOpenSavedImageClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},
@@ -487,6 +502,8 @@ private fun EditScreenStickerPreview() {
         onStickerClick = {},
         onNextClick = {},
         onSavePhotoClick = {},
+        onSaveResultDismiss = {},
+        onOpenSavedImageClick = {},
         onInstagramShareClick = {},
         onShareClick = {},
         onStickerCategoryClick = {},

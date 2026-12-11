@@ -1,26 +1,33 @@
 package com.hachiware.scoop.feature.edit.impl
 
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
+import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
-/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 결과를 이벤트로 되돌려 보낸다. */
+/** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 조회와 저장의 결과를 이벤트로 되돌려 보낸다. */
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
     @Assisted key: EditKey,
     private val getEditUseCase: GetEditUseCase,
+    private val saveEditImageUseCase: SaveEditImageUseCase,
+    private val imageRenderer: EditImageRenderer,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     initialState = EditUiState(imageUri = key.imageUri),
     reducer = EditReducer(),
@@ -45,6 +52,34 @@ internal class EditViewModel @AssistedInject constructor(
             val edit = getEditUseCase()
             sendEvent(event = EditEvent.EditLoaded(title = edit.title))
         }
+    }
+
+    /** 사진을 합성해 저장한다. 어느 단계에서 실패하든 저장 실패로 알린다. */
+    fun saveImage(imageUri: String, stickers: List<PlacedSticker>) {
+        viewModelScope.launch {
+            try {
+                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val savedUri = saveEditImageUseCase(image = image)
+                sendEvent(event = EditEvent.SaveSucceeded(imageUri = savedUri))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("EditViewModel", "사진 저장에 실패했다.", exception)
+                sendEvent(event = EditEvent.SaveFailed)
+            }
+        }
+    }
+
+    fun onSavePhotoClick() {
+        sendEvent(event = EditEvent.SaveClicked)
+    }
+
+    fun onSaveResultDismiss() {
+        sendEvent(event = EditEvent.SaveResultDismissed)
+    }
+
+    fun onOpenSavedImageClick() {
+        sendEvent(event = EditEvent.OpenSavedImageClicked)
     }
 
     fun onNextClick() {

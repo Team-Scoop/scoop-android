@@ -4,15 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,13 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.blur.BlurRadiusSpec
-import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -60,7 +52,6 @@ private const val DeleteAreaTransitionMillis = 300
 
 /** 흐림과 어두운 그라데이션을 까는 화면 아래쪽 비율이다. */
 private const val DeleteAreaHeightFraction = 0.35f
-private val DeleteAreaMaxBlurRadius = 10.dp
 
 private val DeleteIndicatorIconSize = 40.dp
 private const val DeleteIndicatorActiveScale = 1.25f
@@ -237,17 +228,7 @@ internal fun StickerDeleteArea(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .blur {
-                    val radius = DeleteAreaMaxBlurRadius * state.progress.value
-                    if (radius > 0.dp) {
-                        blurRadiusSpec = BlurRadiusSpec.verticalGradient(
-                            stops = listOf(
-                                BlurStop(fraction = 1f - DeleteAreaHeightFraction, radius = 0.dp),
-                                BlurStop(fraction = 1f, radius = radius),
-                            ),
-                        )
-                    }
-                },
+                .bottomGradientBlur(heightFraction = DeleteAreaHeightFraction) { state.progress.value },
         ) {
             content()
         }
@@ -293,15 +274,10 @@ private fun StickerDeleteOverlay(
     val targetPadding = with(LocalDensity.current) { DeleteTargetPadding.toPx() }
 
     Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .align(alignment = Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(fraction = DeleteAreaHeightFraction)
-                .graphicsLayer { alpha = state.progress.value }
-                .background(
-                    brush = Brush.verticalGradient(colors = listOf(Color.Transparent, ScoopColors.overlayDim)),
-                ),
+        BottomDimGradient(
+            heightFraction = DeleteAreaHeightFraction,
+            progress = { state.progress.value },
+            modifier = Modifier.align(alignment = Alignment.BottomCenter),
         )
         state.heldSticker?.let { sticker ->
             StickerSelectionFrame(

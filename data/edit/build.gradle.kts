@@ -2,6 +2,7 @@
 plugins {
     id("scoop.android.library")
     id("scoop.android.hilt")
+    id("scoop.android.coroutines")
 }
 
 android {

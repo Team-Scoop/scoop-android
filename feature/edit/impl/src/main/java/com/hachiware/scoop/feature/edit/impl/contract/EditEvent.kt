@@ -27,4 +27,15 @@ internal sealed interface EditEvent {
     data object CanvasTapped : EditEvent
     data object UndoClicked : EditEvent
     data object RedoClicked : EditEvent
+    data object SaveClicked : EditEvent
+
+    /** 이미지 쓰기와 미디어 저장소 반영이 모두 끝났다. */
+    data class SaveSucceeded(val imageUri: String) : EditEvent
+    data object SaveFailed : EditEvent
+
+    /** 저장 결과를 보여주는 시간이 끝났다. */
+    data object SaveResultDismissed : EditEvent
+
+    /** 저장 결과 토스트에서 갤러리 바로가기를 눌렀다. */
+    data object OpenSavedImageClicked : EditEvent
 }

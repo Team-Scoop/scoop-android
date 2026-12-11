@@ -12,6 +12,9 @@ import com.hachiware.scoop.domain.edit.model.EditHistory
  * 스티커 추가·복제·삭제와 제스처 하나의 최종 결과를 각각 한 건으로 기록한다. 제스처 도중의 변화는 화면이 직접 그리므로
  * 상태에 반영하지 않는다. 스티커를 추가해도 단계는 바뀌지 않아 스티커 영역이 유지된다.
  * 캔버스의 빈 곳을 탭하면 선택을 해제하며, 스티커 단계에서는 편집 단계로도 돌아간다.
+ *
+ * 저장은 저장·공유 단계에서만 시작하고, 시작 시점의 사진과 스티커를 효과에 담아 고정한다. 저장 중에는 다시 저장하거나
+ * 뒤로 갈 수 없다. 저장에 실패해도 편집 문서는 그대로여서 다시 시도할 수 있다.
  */
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
@@ -102,19 +105,63 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.withHistory(history = currentState.history.redo()),
         )
 
-        is EditEvent.BackClicked -> when (currentState.mode) {
-            EditMode.Sharing, EditMode.Sticker -> ReducerResult(
-                newState = currentState.copy(mode = EditMode.Editing),
+        is EditEvent.BackClicked -> if (currentState.isSaving) {
+            ReducerResult(newState = currentState)
+        } else {
+            when (currentState.mode) {
+                EditMode.Sharing, EditMode.Sticker -> ReducerResult(
+                    newState = currentState.copy(mode = EditMode.Editing),
+                )
+
+                EditMode.Editing -> if (currentState.hasEditHistory) {
+                    ReducerResult(newState = currentState.copy(isExitPopupVisible = true))
+                } else {
+                    ReducerResult(
+                        newState = currentState,
+                        sideEffects = listOf(element = EditSideEffect.NavigateBack),
+                    )
+                }
+            }
+        }
+
+        // 연달아 눌러도 한 번만 저장한다.
+        is EditEvent.SaveClicked -> if (currentState.isSaving || currentState.mode != EditMode.Sharing) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(
+                newState = currentState.copy(isSaving = true, saveResult = null),
+                sideEffects = listOf(
+                    element = EditSideEffect.SaveImage(
+                        imageUri = currentState.imageUri,
+                        stickers = currentState.stickers,
+                    ),
+                ),
+            )
+        }
+
+        is EditEvent.SaveSucceeded -> ReducerResult(
+            newState = currentState.copy(
+                isSaving = false,
+                saveResult = SaveResult.Success(imageUri = event.imageUri),
+            ),
+        )
+
+        is EditEvent.SaveFailed -> ReducerResult(
+            newState = currentState.copy(isSaving = false, saveResult = SaveResult.Failure),
+        )
+
+        is EditEvent.SaveResultDismissed -> ReducerResult(
+            newState = currentState.copy(saveResult = null),
+        )
+
+        // 결과를 닫으므로 연달아 눌러도 한 번만 연다.
+        is EditEvent.OpenSavedImageClicked -> when (val result = currentState.saveResult) {
+            is SaveResult.Success -> ReducerResult(
+                newState = currentState.copy(saveResult = null),
+                sideEffects = listOf(element = EditSideEffect.OpenImage(imageUri = result.imageUri)),
             )
 
-            EditMode.Editing -> if (currentState.hasEditHistory) {
-                ReducerResult(newState = currentState.copy(isExitPopupVisible = true))
-            } else {
-                ReducerResult(
-                    newState = currentState,
-                    sideEffects = listOf(element = EditSideEffect.NavigateBack),
-                )
-            }
+            SaveResult.Failure, null -> ReducerResult(newState = currentState)
         }
 
         is EditEvent.ExitPopupDismissed -> ReducerResult(
