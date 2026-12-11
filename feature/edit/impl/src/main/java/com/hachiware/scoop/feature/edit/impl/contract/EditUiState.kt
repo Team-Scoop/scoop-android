@@ -11,11 +11,13 @@ internal enum class EditMode {
 }
 
 internal enum class StickerCategory(val label: String) {
-    Minimal(label = "미니멀"),
-    Trend(label = "트렌드"),
+    YearEnd(label = "연말"),
     Travel(label = "여행"),
-    Mood(label = "감성"),
+    Animal(label = "동물"),
     Humor(label = "유머"),
+    Pixel(label = "픽셀"),
+    Minimal(label = "미니멀"),
+    Kitsch(label = "키치"),
 }
 
 /** 공유는 인스타그램이 열리는 것으로 성공을 알 수 있어 실패만 있다. */
@@ -32,7 +34,7 @@ internal data class EditUiState(
     val title: String = "",
     val backgroundGradient: PhotoGradient? = null,
     val mode: EditMode = EditMode.Editing,
-    val stickerCategory: StickerCategory = StickerCategory.Minimal,
+    val stickerCategory: StickerCategory = StickerCategory.YearEnd,
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
     val isExitPopupVisible: Boolean = false,
