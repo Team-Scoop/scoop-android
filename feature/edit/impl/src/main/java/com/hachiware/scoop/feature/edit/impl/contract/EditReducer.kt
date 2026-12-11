@@ -186,6 +186,25 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             sideEffects = listOf(element = EditSideEffect.OpenInstagramStory(imageUri = event.imageUri)),
         )
 
+        is EditEvent.ShareSheetClicked -> if (currentState.isProcessing || currentState.mode != EditMode.Sharing) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(
+                newState = currentState.copy(isSharing = true, saveResult = null),
+                sideEffects = listOf(
+                    element = EditSideEffect.CreateShareSheetImage(
+                        imageUri = currentState.imageUri,
+                        stickers = currentState.stickers,
+                    ),
+                ),
+            )
+        }
+
+        is EditEvent.ShareSheetImageReady -> ReducerResult(
+            newState = currentState.copy(isSharing = false),
+            sideEffects = listOf(element = EditSideEffect.OpenShareSheet(imageUri = event.imageUri)),
+        )
+
         is EditEvent.ShareFailed -> ReducerResult(
             newState = currentState.copy(isSharing = false, saveResult = SaveResult.ShareFailure),
         )

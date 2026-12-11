@@ -105,6 +105,26 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
+    /** 저장되는 사진과 같은 결과물을 시스템 공유 시트로 보내기 위해 캐시에 만든다. */
+    fun createShareSheetImage(imageUri: String, stickers: List<PlacedSticker>) {
+        viewModelScope.launch {
+            try {
+                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val shareUri = createShareImageUseCase(image = image)
+                sendEvent(event = EditEvent.ShareSheetImageReady(imageUri = shareUri))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("EditViewModel", "공유할 이미지를 만들지 못했다.", exception)
+                sendEvent(event = EditEvent.ShareFailed)
+            }
+        }
+    }
+
+    fun onShareClick() {
+        sendEvent(event = EditEvent.ShareSheetClicked)
+    }
+
     fun onInstagramShareClick(isInstagramInstalled: Boolean) {
         sendEvent(event = EditEvent.InstagramShareClicked(isInstagramInstalled = isInstagramInstalled))
     }
