@@ -35,7 +35,7 @@ class SampleDemoActivity : ComponentActivity() {
                     add(element = rememberSaveableStateHolderNavEntryDecorator())
                     add(element = rememberViewModelStoreNavEntryDecorator())
                 },
-                entryProvider = entryProvider { registerSampleScreen() },
+                entryProvider = entryProvider { registerSampleScreen(onClickBack = ::finish) },
             )
         }
     }

@@ -11,5 +11,6 @@ dependencies {
     implementation(project(":domain:sample"))
     implementation(project(":feature:sample:api"))
 
+    implementation(libs.activity.compose)
     implementation(libs.paging.compose)
 }
