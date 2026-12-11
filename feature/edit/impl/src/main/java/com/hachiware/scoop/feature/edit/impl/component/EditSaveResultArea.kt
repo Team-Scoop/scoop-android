@@ -112,7 +112,7 @@ private fun SaveResultToast(
         .padding(
             start = ScoopLayout.screenPadding,
             end = ScoopLayout.screenPadding,
-            bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40) + ScoopSpacing.spacing20,
+            bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40) + ScoopSpacing.spacing20,
         )
         // 토스트를 누른 탭이 뒤의 버튼으로 넘어가지 않게 막는다.
         .pointerInput(key1 = Unit) { detectTapGestures {} }

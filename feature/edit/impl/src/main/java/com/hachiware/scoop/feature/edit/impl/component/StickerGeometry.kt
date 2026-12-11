@@ -7,10 +7,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import com.hachiware.scoop.core.designsystem.component.ScoopStickerFrameInset
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** 제스처 중 포인터 위치와 캔버스 크기를 얻기 위해 배치 정보를 리컴포지션 없이 보관한다. */
 internal class LayoutCoordinatesHolder {
@@ -39,10 +36,3 @@ internal fun Modifier.stickerPlacement(
             )
         }
     }
-
-internal fun Offset.rotate(degrees: Float): Offset {
-    val radians = degrees * PI.toFloat() / 180f
-    val cos = cos(radians)
-    val sin = sin(radians)
-    return Offset(x = x * cos - y * sin, y = x * sin + y * cos)
-}

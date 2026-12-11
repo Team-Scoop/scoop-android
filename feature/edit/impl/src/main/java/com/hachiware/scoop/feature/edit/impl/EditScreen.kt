@@ -7,6 +7,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,6 +68,7 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
@@ -90,6 +92,9 @@ private val BottomBarBottomSpacing = 50.dp
 private const val ModeTransitionMillis = 300
 
 private val ShrunkCanvasHorizontalPadding = ScoopSpacing.spacing16
+
+private val StickerDimHeight = 52.dp
+private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
 
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
@@ -131,6 +136,11 @@ internal fun EditScreen(
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
     )
+    val stickerDimProgress = animateFloatAsState(
+        targetValue = if (uiState.mode == EditMode.Sticker) 1f else 0f,
+        animationSpec = modeTransitionSpec(),
+        label = "StickerDimProgress",
+    )
 
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
@@ -159,7 +169,7 @@ internal fun EditScreen(
                         .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
                         // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
                         .then(
-                            other = if (uiState.mode == EditMode.Sticker) {
+                            other = if (uiState.mode != EditMode.Sharing) {
                                 Modifier.pointerInput(key1 = Unit) {
                                     detectTapGestures { currentStickerCallbacks.onCanvasTap() }
                                 }
@@ -230,6 +240,18 @@ internal fun EditScreen(
                         )
                     }
                 }
+            }
+            // 입력을 받지 않아 뒤의 스티커 목록은 그대로 스크롤·선택된다.
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                BottomDimGradient(
+                    heightFraction = 1f,
+                    progress = { stickerDimProgress.value },
+                    modifier = Modifier.height(height = StickerDimHeight),
+                    color = StickerDimColor,
+                )
             }
         }
     }
@@ -346,7 +368,7 @@ private fun EditCanvas(
     modifier: Modifier = Modifier,
 ) {
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    var imageAspectRatio by remember(imageUri) { mutableStateOf<Float?>(value = null) }
+    var imageAspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
     val aspectRatio = imageAspectRatio
 
     Box(
@@ -401,7 +423,7 @@ private fun EditBottomBar(
                 start = ScoopLayout.screenPadding,
                 top = ScoopSpacing.spacing20,
                 end = ScoopLayout.screenPadding,
-                bottom = maxOf(navigationBarInset, BottomBarBottomSpacing),
+                bottom = maxOf(a = navigationBarInset, b = BottomBarBottomSpacing),
             ),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         verticalAlignment = Alignment.CenterVertically,
@@ -429,7 +451,7 @@ private fun EditSharePanel(
                 start = ScoopLayout.screenPadding,
                 top = ScoopSpacing.spacing24,
                 end = ScoopLayout.screenPadding,
-                bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40),
+                bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40),
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

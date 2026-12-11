@@ -146,7 +146,7 @@ private fun ActivityResultLauncher<Intent>.openStory(imageUri: String, onFail: (
     // }
     try {
         launch(
-            instagramStoryIntent(
+            input = instagramStoryIntent(
                 imageUri = imageUri,
                 facebookAppId = BuildConfig.FACEBOOK_APP_ID
             )

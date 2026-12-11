@@ -29,10 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -40,14 +36,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
-import com.hachiware.scoop.core.designsystem.component.ScoopStickerFrameInset
 import com.hachiware.scoop.core.designsystem.component.ScoopStickerSelectionFrame
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.abs
 
 private const val DeleteAreaTransitionMillis = 300
 
@@ -90,8 +84,27 @@ internal class StickerDeleteState {
 
     private var targetBounds: Rect = Rect.Zero
 
-    /** 원본 스티커는 이 범위 밖에서 잘려 있어 입력을 받지 못한다. */
-    private var touchableBounds: Rect = Rect.Zero
+    /** 감지기만 읽으므로 관찰하지 않는다. */
+    var gesture: StickerGesture? = null
+        private set
+
+    /** 이미 다른 스티커를 잡고 있으면 false를 반환한다. */
+    fun beginGesture(gesture: StickerGesture): Boolean {
+        if (this.gesture != null) return false
+        this.gesture = gesture
+        return true
+    }
+
+    fun endGesture(gesture: StickerGesture, released: Boolean) {
+        if (this.gesture !== gesture) return
+        this.gesture = null
+        gesture.onEnd(released)
+    }
+
+    fun cancelGesture(stickerId: Long) {
+        val current = gesture?.takeIf { gesture -> gesture.stickerId == stickerId } ?: return
+        endGesture(gesture = current, released = false)
+    }
 
     fun onAreaPlaced(coordinates: LayoutCoordinates) {
         areaCoordinates = coordinates
@@ -104,25 +117,14 @@ internal class StickerDeleteState {
             .inflate(delta = padding)
     }
 
-    fun toAreaPosition(source: LayoutCoordinates, position: Offset): Offset? {
-        val area = attachedArea() ?: return null
-        if (!source.isAttached) return null
-        return area.localPositionOf(sourceCoordinates = source, relativeToSource = position)
-    }
-
     fun hold(
         sticker: HeldSticker,
         layer: LayoutCoordinates,
         transform: StickerTransform,
-        movableArea: LayoutCoordinates,
     ): Boolean {
         if (isActive) return false
-        val area = attachedArea() ?: return false
-        if (!movableArea.isAttached) return false
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         this.placement = placement
-        touchableBounds =
-            area.localBoundingBoxOf(sourceCoordinates = movableArea, clipBounds = false)
         isOverTarget = false
         heldSticker = sticker
         return true
@@ -165,13 +167,6 @@ internal class StickerDeleteState {
         )
     }
 
-    fun isOnHeldSticker(position: Offset, frameInset: Float): Boolean {
-        if (!touchableBounds.contains(offset = position)) return false
-        val local = (position - placement.center).rotate(degrees = -placement.rotationDegrees)
-        val halfSide = placement.sidePx / 2f + frameInset
-        return abs(x = local.x) <= halfSide && abs(x = local.y) <= halfSide
-    }
-
     fun release() {
         heldSticker = null
         isOverTarget = false
@@ -205,7 +200,7 @@ internal fun StickerDeleteArea(
     Box(
         modifier = modifier
             .onPlaced { coordinates -> state.onAreaPlaced(coordinates = coordinates) }
-            .blockOtherPointers(state = state),
+            .stickerTransformGestures(state = state),
     ) {
         Box(
             modifier = Modifier
@@ -221,39 +216,16 @@ internal fun StickerDeleteArea(
     }
 }
 
-/** 확대·회전으로 넘어갈 수 있도록 들고 있는 스티커 위에 닿은 손가락만 통과시킨다. */
-private fun Modifier.blockOtherPointers(state: StickerDeleteState): Modifier =
-    pointerInput(key1 = state) {
-        val blocked = mutableSetOf<PointerId>()
-        awaitPointerEventScope {
-            while (true) {
-                awaitPointerEvent(pass = PointerEventPass.Initial).changes.forEach { change ->
-                    if (change.changedToDown() && state.isActive &&
-                        !state.isOnHeldSticker(
-                            position = change.position,
-                            frameInset = ScoopStickerFrameInset.toPx()
-                        )
-                    ) {
-                        blocked.add(change.id)
-                    }
-                    val isBlocked = change.id in blocked
-                    if (!change.pressed) blocked.remove(change.id)
-                    if (isBlocked) change.consume()
-                }
-            }
-        }
-    }
-
 @Composable
 private fun StickerDeleteOverlay(
     state: StickerDeleteState,
     modifier: Modifier = Modifier,
 ) {
-    val visible by remember(state) { derivedStateOf { state.isActive || state.progress.value > 0f } }
+    val visible by remember(key1 = state) { derivedStateOf { state.isActive || state.progress.value > 0f } }
     if (!visible) return
 
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val targetPadding = with(LocalDensity.current) { DeleteTargetPadding.toPx() }
+    val targetPadding = with(receiver = LocalDensity.current) { DeleteTargetPadding.toPx() }
 
     Box(modifier = modifier) {
         BottomDimGradient(
@@ -284,7 +256,7 @@ private fun StickerDeleteOverlay(
             active = state.isOverTarget,
             modifier = Modifier
                 .align(alignment = Alignment.BottomCenter)
-                .padding(bottom = maxOf(navigationBarInset, ScoopSpacing.spacing40))
+                .padding(bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40))
                 .graphicsLayer { alpha = state.progress.value }
                 .onPlaced { coordinates ->
                     state.onIndicatorPlaced(coordinates = coordinates, padding = targetPadding)
