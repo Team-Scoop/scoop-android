@@ -158,7 +158,8 @@ private fun PlacedStickerItem(
     var deleted by remember { mutableStateOf(value = false) }
     val isHeld by remember { derivedStateOf { deleteState.heldSticker?.id == stickerId } }
 
-    val appearScale = remember { Animatable(initialValue = if (animateAppearance) AppearStartScale else 1f) }
+    val appearScale =
+        remember { Animatable(initialValue = if (animateAppearance) AppearStartScale else 1f) }
 
     LaunchedEffect(key1 = sticker.transform) { liveTransform = null }
     LaunchedEffect(key1 = Unit) {
@@ -173,8 +174,10 @@ private fun PlacedStickerItem(
 
     // 중심이 이동 가능 영역 밖으로 더 나가지 않게 한다. 이미 밖에 있던 스티커를 끌어당기지는 않는다.
     fun StickerTransform.keptInMovableArea(): StickerTransform {
-        val layer = layerCoordinates.value?.takeIf { coordinates -> coordinates.isAttached } ?: return this
-        val area = currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached } ?: return this
+        val layer =
+            layerCoordinates.value?.takeIf { coordinates -> coordinates.isAttached } ?: return this
+        val area =
+            currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached } ?: return this
         val bounds = layer.localBoundingBoxOf(sourceCoordinates = area, clipBounds = false)
         val width = layer.size.width.toFloat()
         val height = layer.size.height.toFloat()
@@ -302,7 +305,10 @@ private fun PlacedStickerItem(
                         if (layer == null || handle == null || !layer.isAttached || !handle.isAttached) {
                             null
                         } else {
-                            layer.localPositionOf(sourceCoordinates = handle, relativeToSource = position)
+                            layer.localPositionOf(
+                                sourceCoordinates = handle,
+                                relativeToSource = position
+                            )
                         }
                     },
                     center = {
@@ -311,7 +317,10 @@ private fun PlacedStickerItem(
                         if (canvasSize == null) {
                             null
                         } else {
-                            Offset(x = current.centerX * canvasSize.width, y = current.centerY * canvasSize.height)
+                            Offset(
+                                x = current.centerX * canvasSize.width,
+                                y = current.centerY * canvasSize.height
+                            )
                         }
                     },
                     onStart = { currentCallbacks.onGestureStart(stickerId) },
@@ -394,7 +403,7 @@ private suspend fun PointerInputScope.detectStickerTransformGestures(
                         .firstOrNull { change -> change.id == down.id }
                         ?.let { change -> toDeleteAreaPosition(change.position) }
                     val moved = start == null || position == null ||
-                        (position - start).getDistance() > viewConfiguration.touchSlop
+                            (position - start).getDistance() > viewConfiguration.touchSlop
                     if (event.changes.size > 1 || moved) break
                 }
                 true
@@ -495,12 +504,22 @@ private fun EditStickerLayerPreview() {
             PlacedSticker(
                 id = 0L,
                 stickerKey = "Minimal_0",
-                transform = StickerTransform(centerX = 0.35f, centerY = 0.35f, scale = 0.3f, rotationDegrees = -15f),
+                transform = StickerTransform(
+                    centerX = 0.35f,
+                    centerY = 0.35f,
+                    scale = 0.3f,
+                    rotationDegrees = -15f
+                ),
             ),
             PlacedSticker(
                 id = 1L,
                 stickerKey = "Minimal_0",
-                transform = StickerTransform(centerX = 0.7f, centerY = 0.65f, scale = 0.25f, rotationDegrees = 10f),
+                transform = StickerTransform(
+                    centerX = 0.7f,
+                    centerY = 0.65f,
+                    scale = 0.25f,
+                    rotationDegrees = 10f
+                ),
             ),
         ),
         selectedStickerId = 1L,

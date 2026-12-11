@@ -22,7 +22,11 @@ import androidx.compose.ui.unit.LayoutDirection
  * 프레임워크의 `VectorDrawable`은 한 path에 그라데이션 채우기와 단색 테두리가 함께 있으면 테두리에도 그라데이션을
  * 칠해 화면과 달라지므로 쓰지 않는다. trim path는 지원하지 않는다.
  */
-internal fun android.graphics.Canvas.drawImageVector(vector: ImageVector, width: Float, height: Float) {
+internal fun android.graphics.Canvas.drawImageVector(
+    vector: ImageVector,
+    width: Float,
+    height: Float
+) {
     CanvasDrawScope().draw(
         // 벡터는 viewport 좌표로만 그리므로 밀도의 영향을 받지 않는다.
         density = Density(density = 1f),
@@ -44,7 +48,10 @@ private fun DrawScope.drawNode(node: VectorNode) {
     when (node) {
         is VectorGroup -> withTransform(
             transformBlock = {
-                translate(left = node.translationX + node.pivotX, top = node.translationY + node.pivotY)
+                translate(
+                    left = node.translationX + node.pivotX,
+                    top = node.translationY + node.pivotY
+                )
                 rotate(degrees = node.rotation, pivot = Offset.Zero)
                 scale(scaleX = node.scaleX, scaleY = node.scaleY, pivot = Offset.Zero)
                 translate(left = -node.pivotX, top = -node.pivotY)

@@ -27,7 +27,12 @@ internal fun Modifier.stickerPlacement(
     layout { measurable, constraints ->
         val area = IntSize(width = constraints.maxWidth, height = constraints.maxHeight)
         val framedSide = side(area).roundToInt() + StickerFrameInset.roundToPx() * 2
-        val placeable = measurable.measure(constraints = Constraints.fixed(width = framedSide, height = framedSide))
+        val placeable = measurable.measure(
+            constraints = Constraints.fixed(
+                width = framedSide,
+                height = framedSide
+            )
+        )
         layout(width = area.width, height = area.height) {
             val position = center(area)
             placeable.place(

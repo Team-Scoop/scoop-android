@@ -86,7 +86,8 @@ internal fun EditSaveResultArea(
                 targetState = result,
                 modifier = Modifier.fillMaxWidth(),
                 transitionSpec = {
-                    val spec: FiniteAnimationSpec<IntOffset> = tween(durationMillis = SaveResultTransitionMillis)
+                    val spec: FiniteAnimationSpec<IntOffset> =
+                        tween(durationMillis = SaveResultTransitionMillis)
                     // 토스트 높이에 아래 여백이 포함되어 있어 화면 밖에서 올라오고 화면 밖으로 내려간다.
                     slideInVertically(animationSpec = spec) { height -> height }
                         .togetherWith(exit = slideOutVertically(animationSpec = spec) { height -> height })
@@ -137,7 +138,13 @@ private fun SaveResultToast(
     }
 }
 
-@Preview(name = "EditSaveResultArea", showBackground = true, backgroundColor = 0xFF111111, widthDp = 360, heightDp = 640)
+@Preview(
+    name = "EditSaveResultArea",
+    showBackground = true,
+    backgroundColor = 0xFF111111,
+    widthDp = 360,
+    heightDp = 640
+)
 @Composable
 private fun EditSaveResultAreaPreview() {
     EditSaveResultArea(

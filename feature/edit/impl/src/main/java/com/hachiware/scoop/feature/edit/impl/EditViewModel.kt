@@ -18,8 +18,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /** 진입 키의 사진으로 시작해 첫 구독 시 조회를 한 번 요청하고, 조회와 저장의 결과를 이벤트로 되돌려 보낸다. */
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)

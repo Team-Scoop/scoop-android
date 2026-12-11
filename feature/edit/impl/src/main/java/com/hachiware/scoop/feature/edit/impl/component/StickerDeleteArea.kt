@@ -44,8 +44,8 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
-import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
 
 /** 삭제 영역이 들어오고 나가는 시간이다. */
 private const val DeleteAreaTransitionMillis = 300
@@ -136,7 +136,8 @@ internal class StickerDeleteState {
         if (!movableArea.isAttached) return false
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         this.placement = placement
-        touchableBounds = area.localBoundingBoxOf(sourceCoordinates = movableArea, clipBounds = false)
+        touchableBounds =
+            area.localBoundingBoxOf(sourceCoordinates = movableArea, clipBounds = false)
         isOverTarget = false
         heldSticker = sticker
         return true
@@ -161,9 +162,13 @@ internal class StickerDeleteState {
         return delete
     }
 
-    private fun attachedArea(): LayoutCoordinates? = areaCoordinates?.takeIf { coordinates -> coordinates.isAttached }
+    private fun attachedArea(): LayoutCoordinates? =
+        areaCoordinates?.takeIf { coordinates -> coordinates.isAttached }
 
-    private fun placementOf(layer: LayoutCoordinates, transform: StickerTransform): HeldStickerPlacement? {
+    private fun placementOf(
+        layer: LayoutCoordinates,
+        transform: StickerTransform
+    ): HeldStickerPlacement? {
         val area = attachedArea() ?: return null
         if (!layer.isAttached) return null
         return HeldStickerPlacement(
@@ -250,7 +255,10 @@ private fun Modifier.blockOtherPointers(state: StickerDeleteState): Modifier =
             while (true) {
                 awaitPointerEvent(pass = PointerEventPass.Initial).changes.forEach { change ->
                     if (change.changedToDown() && state.isActive &&
-                        !state.isOnHeldSticker(position = change.position, frameInset = StickerFrameInset.toPx())
+                        !state.isOnHeldSticker(
+                            position = change.position,
+                            frameInset = StickerFrameInset.toPx()
+                        )
                     ) {
                         blocked.add(change.id)
                     }

@@ -72,7 +72,10 @@ internal fun EditToast(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .background(color = ToastContainerColor, shape = RoundedCornerShape(size = ScoopRadius.radius16))
+            .background(
+                color = ToastContainerColor,
+                shape = RoundedCornerShape(size = ScoopRadius.radius16)
+            )
             .padding(horizontal = ScoopSpacing.spacing12, vertical = ScoopSpacing.spacing8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing4),

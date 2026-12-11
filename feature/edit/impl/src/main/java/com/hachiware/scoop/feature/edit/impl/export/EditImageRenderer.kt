@@ -18,11 +18,11 @@ import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.stickerDrawableRes
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * 편집 문서를 저장 규격의 sRGB 비트맵으로 합성한다. 화면을 캡처하지 않고 사진과 스티커만 다시 그리므로
@@ -74,12 +74,18 @@ internal class EditImageRenderer @Inject constructor(
 
     /** 출력 영역을 빈틈없이 덮도록 비율을 유지해 키우고, 넘치는 부분은 가운데를 기준으로 자른다. */
     private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
-        val scale = max(a = size.width.toFloat() / photo.width, b = size.height.toFloat() / photo.height)
+        val scale =
+            max(a = size.width.toFloat() / photo.width, b = size.height.toFloat() / photo.height)
         val width = photo.width * scale
         val height = photo.height * scale
         val left = (size.width - width) / 2f
         val top = (size.height - height) / 2f
-        drawBitmap(photo, null, RectF(left, top, left + width, top + height), Paint(Paint.FILTER_BITMAP_FLAG))
+        drawBitmap(
+            photo,
+            null,
+            RectF(left, top, left + width, top + height),
+            Paint(Paint.FILTER_BITMAP_FLAG)
+        )
     }
 
     /** 화면의 스티커 레이어와 같은 규칙으로 놓는다. 한 변은 출력 너비에 대한 비율이고, 이미지는 비율을 유지해 맞춘다. */
@@ -87,7 +93,10 @@ internal class EditImageRenderer @Inject constructor(
         val drawableRes = stickerDrawableRes(stickerKey = sticker.stickerKey)
         val drawable = checkNotNull(value = context.getDrawable(drawableRes))
         val transform = sticker.transform
-        val fit = transform.scale * size.width / max(a = drawable.intrinsicWidth, b = drawable.intrinsicHeight)
+        val fit = transform.scale * size.width / max(
+            a = drawable.intrinsicWidth,
+            b = drawable.intrinsicHeight
+        )
         val width = drawable.intrinsicWidth * fit
         val height = drawable.intrinsicHeight * fit
 
@@ -96,7 +105,8 @@ internal class EditImageRenderer @Inject constructor(
             rotate(transform.rotationDegrees)
             translate(-width / 2f, -height / 2f)
             if (drawable is VectorDrawable) {
-                val vector = ImageVector.vectorResource(res = context.resources, resId = drawableRes)
+                val vector =
+                    ImageVector.vectorResource(res = context.resources, resId = drawableRes)
                 drawImageVector(vector = vector, width = width, height = height)
             } else {
                 drawable.setBounds(0, 0, width.roundToInt(), height.roundToInt())

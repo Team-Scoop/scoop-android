@@ -10,6 +10,7 @@ internal fun Modifier.drawBackground(
     shape: Shape,
     color: () -> Color,
 ): Modifier = drawWithCache {
-    val outline = shape.createOutline(size = size, layoutDirection = layoutDirection, density = this)
+    val outline =
+        shape.createOutline(size = size, layoutDirection = layoutDirection, density = this)
     onDrawBehind { drawOutline(outline = outline, color = color()) }
 }

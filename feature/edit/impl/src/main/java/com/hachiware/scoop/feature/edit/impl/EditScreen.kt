@@ -264,7 +264,8 @@ internal fun EditScreen(
 private fun Modifier.horizontalPadding(padding: () -> Dp): Modifier =
     layout { measurable, constraints ->
         val paddingPx = padding().roundToPx()
-        val placeable = measurable.measure(constraints = constraints.offset(horizontal = -paddingPx * 2))
+        val placeable =
+            measurable.measure(constraints = constraints.offset(horizontal = -paddingPx * 2))
         layout(
             width = constraints.constrainWidth(width = placeable.width + paddingPx * 2),
             height = placeable.height,
@@ -352,7 +353,11 @@ private fun EditCanvas(
         modifier = modifier.padding(vertical = statusBarInset),
         contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.aspectRatio(ratio = aspectRatio)) {
+        Box(
+            modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.aspectRatio(
+                ratio = aspectRatio
+            )
+        ) {
             AsyncImage(
                 model = imageUri,
                 contentDescription = "편집 중인 사진",

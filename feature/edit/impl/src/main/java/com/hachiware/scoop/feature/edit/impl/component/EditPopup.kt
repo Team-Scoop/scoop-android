@@ -52,7 +52,10 @@ internal fun EditPopup(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = ScoopColors.bgBase, shape = RoundedCornerShape(size = ScoopRadius.radius24))
+            .background(
+                color = ScoopColors.bgBase,
+                shape = RoundedCornerShape(size = ScoopRadius.radius24)
+            )
             .padding(all = ScoopSpacing.spacing20),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

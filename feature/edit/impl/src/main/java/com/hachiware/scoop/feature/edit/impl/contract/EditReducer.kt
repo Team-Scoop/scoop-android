@@ -77,7 +77,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         is EditEvent.StickerTransformCommitted -> ReducerResult(
             newState = currentState.copy(
                 history = currentState.history.commit(
-                    next = currentState.history.present.updateTransform(id = event.id, transform = event.transform),
+                    next = currentState.history.present.updateTransform(
+                        id = event.id,
+                        transform = event.transform
+                    ),
                 ),
             ),
         )

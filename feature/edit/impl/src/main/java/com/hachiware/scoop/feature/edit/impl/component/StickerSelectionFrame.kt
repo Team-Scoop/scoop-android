@@ -55,7 +55,10 @@ internal fun StickerSelectionFrame(
                 .padding(all = HandleSize / 2)
                 .then(
                     other = if (selected) {
-                        Modifier.border(width = ScoopStroke.stroke1, color = ScoopColors.borderInverse)
+                        Modifier.border(
+                            width = ScoopStroke.stroke1,
+                            color = ScoopColors.borderInverse
+                        )
                     } else {
                         Modifier
                     },
@@ -106,7 +109,11 @@ private fun StickerHandle(
     }
 }
 
-@Preview(name = "StickerSelectionFrame · Selected / Default", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(
+    name = "StickerSelectionFrame · Selected / Default",
+    showBackground = true,
+    backgroundColor = 0xFF232323
+)
 @Composable
 private fun StickerSelectionFramePreview() {
     Column(

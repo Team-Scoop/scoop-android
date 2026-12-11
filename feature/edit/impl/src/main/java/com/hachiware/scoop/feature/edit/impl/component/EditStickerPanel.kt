@@ -85,7 +85,12 @@ internal fun EditStickerPanel(
     }
 }
 
-@Preview(name = "EditStickerPanel", showBackground = true, backgroundColor = 0xFF111111, widthDp = 360)
+@Preview(
+    name = "EditStickerPanel",
+    showBackground = true,
+    backgroundColor = 0xFF111111,
+    widthDp = 360
+)
 @Composable
 private fun EditStickerPanelPreview() {
     EditStickerPanel(

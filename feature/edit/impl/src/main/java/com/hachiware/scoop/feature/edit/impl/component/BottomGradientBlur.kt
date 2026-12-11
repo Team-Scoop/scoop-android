@@ -49,7 +49,12 @@ internal fun BottomDimGradient(
             .fillMaxHeight(fraction = heightFraction)
             .graphicsLayer { alpha = progress() }
             .background(
-                brush = Brush.verticalGradient(colors = listOf(Color.Transparent, ScoopColors.overlayDim)),
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        ScoopColors.overlayDim
+                    )
+                ),
             ),
     )
 }

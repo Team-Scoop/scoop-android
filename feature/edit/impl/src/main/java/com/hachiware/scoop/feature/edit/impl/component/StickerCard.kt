@@ -97,7 +97,11 @@ private fun StickerCardContent(
 }
 
 // TODO(resource-owner): sample_sticker_sparkle은 임시 스티커다. 실제 스티커 에셋이 준비되면 교체한다.
-@Preview(name = "StickerCard · Default / Pressed", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(
+    name = "StickerCard · Default / Pressed",
+    showBackground = true,
+    backgroundColor = 0xFF232323
+)
 @Composable
 private fun StickerCardPreview() {
     Row(
