@@ -19,6 +19,7 @@ import com.hachiware.scoop.feature.sticker.impl.contract.StickerUiState
 internal fun StickerScreen(
     uiState: StickerUiState,
     onCategoryFocused: (Int) -> Unit = {},
+    onCategoryClick: (String) -> Unit = {},
     onSearchClick: () -> Unit = {},
 ) {
     Scaffold(
@@ -40,6 +41,7 @@ internal fun StickerScreen(
                 categories = uiState.categories,
                 initialIndex = uiState.selectedCategoryIndex,
                 onCategoryFocused = onCategoryFocused,
+                onCategoryClick = onCategoryClick,
             )
         }
     }

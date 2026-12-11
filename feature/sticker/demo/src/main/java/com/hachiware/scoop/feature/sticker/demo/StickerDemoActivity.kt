@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.feature.sticker.api.StickerKey
+import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -33,7 +34,18 @@ class StickerDemoActivity : ComponentActivity() {
                     add(element = rememberSaveableStateHolderNavEntryDecorator())
                     add(element = rememberViewModelStoreNavEntryDecorator())
                 },
-                entryProvider = entryProvider { registerStickerScreen() },
+                entryProvider = entryProvider {
+                    registerStickerScreen(
+                        onCategoryClick = { keyword ->
+                            backStack.add(element = StickerTabListKey(keyword = keyword))
+                        },
+                        onBackClick = {
+                            if (backStack.size > 1) {
+                                backStack.removeAt(index = backStack.lastIndex)
+                            }
+                        },
+                    )
+                },
             )
         }
     }
