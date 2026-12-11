@@ -9,7 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -22,7 +24,9 @@ import com.hachiware.scoop.feature.sticker.impl.contract.StickerSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabListSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabStickerDetailSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabTemplateDetailSideEffect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /** 본 앱과 데모 앱이 스티커 탭과 상세 목록 목적지를 함께 등록한다. */
 fun EntryProviderScope<NavKey>.registerStickerScreen(
@@ -76,6 +80,7 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
         StickerTabTemplateDetailRoute(
             viewModel = viewModel,
             onCloseClick = onBackClick,
+            onStickerClick = onStickerClick,
             onUseInTemplateClick = onUseInTemplateClick,
         )
     }
@@ -124,18 +129,44 @@ internal fun StickerTabStickerDetailRoute(
     onUseInStickerClick: (String, Int) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var pendingStickerResId by remember { mutableIntStateOf(value = 0) }
+    var copyToastTrigger by remember { mutableIntStateOf(value = 0) }
+    var isCopyToastVisible by remember { mutableStateOf(value = false) }
     val launchPhotoPicker = rememberPhotoPickerLauncher(
         onPicked = { imageUri ->
             onUseInStickerClick(imageUri, pendingStickerResId)
         },
     )
 
+    LaunchedEffect(key1 = copyToastTrigger) {
+        if (copyToastTrigger > 0) {
+            isCopyToastVisible = true
+            delay(timeMillis = 2500L)
+            isCopyToastVisible = false
+        }
+    }
+
     TrackTabStickerDetailSideEffect(sideEffect = viewModel.sideEffect)
     StickerTabStickerDetailScreen(
         uiState = uiState,
         onCloseClick = onCloseClick,
         onToggleSaveClick = viewModel::onToggleSaveClick,
+        isCopyToastVisible = isCopyToastVisible,
+        onCopyClick = {
+            coroutineScope.launch {
+                val copied = copyStickerToClipboard(
+                    context = context,
+                    imageResId = uiState.imageResId,
+                    label = uiState.stickerName,
+                )
+                if (copied) {
+                    copyToastTrigger++
+                }
+            }
+        },
+        onOpenInstagramClick = { openInstagramApp(context = context) },
         onUseInStickerClick = { imageResId ->
             pendingStickerResId = imageResId
             launchPhotoPicker()
@@ -148,6 +179,7 @@ internal fun StickerTabStickerDetailRoute(
 internal fun StickerTabTemplateDetailRoute(
     viewModel: StickerTabTemplateDetailViewModel,
     onCloseClick: () -> Unit,
+    onStickerClick: (String, Int) -> Unit,
     onUseInTemplateClick: (String, List<Int>) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -162,6 +194,7 @@ internal fun StickerTabTemplateDetailRoute(
     StickerTabTemplateDetailScreen(
         uiState = uiState,
         onCloseClick = onCloseClick,
+        onStickerClick = onStickerClick,
         onUseInTemplateClick = { imageResIds ->
             pendingStickerResIds = imageResIds
             launchPhotoPicker()

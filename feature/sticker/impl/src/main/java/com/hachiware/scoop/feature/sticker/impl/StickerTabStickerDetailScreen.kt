@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.feature.sticker.impl.component.StickerCopyToast
 import com.hachiware.scoop.feature.sticker.impl.component.StickerDetailBottomActions
 import com.hachiware.scoop.feature.sticker.impl.component.StickerDetailScreenBottomPadding
 import com.hachiware.scoop.feature.sticker.impl.component.StickerDetailTopBar
@@ -48,45 +50,54 @@ internal fun StickerTabStickerDetailScreen(
     uiState: StickerTabStickerDetailUiState,
     onCloseClick: () -> Unit,
     onToggleSaveClick: () -> Unit,
+    isCopyToastVisible: Boolean = false,
     onCopyClick: () -> Unit = {},
+    onOpenInstagramClick: () -> Unit = {},
     onUseInStickerClick: (Int) -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = ScoopColors.overlayDim)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        StickerDetailTopBar(onCloseClick = onCloseClick)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(color = ScoopColors.overlayDim)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            StickerDetailTopBar(onCloseClick = onCloseClick)
 
-        Spacer(modifier = Modifier.weight(weight = 5f))
+            Spacer(modifier = Modifier.weight(weight = 5f))
 
-        Image(
-            painter = painterResource(id = uiState.imageResId),
-            contentDescription = uiState.stickerName,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(size = DetailStickerSize),
+            Image(
+                painter = painterResource(id = uiState.imageResId),
+                contentDescription = uiState.stickerName,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size = DetailStickerSize),
+            )
+
+            VerticalSpacer(height = StickerToNameGap)
+
+            StickerTitleRow(
+                stickerName = uiState.stickerName,
+                isSaved = uiState.isSaved,
+                onToggleSaveClick = onToggleSaveClick,
+            )
+
+            Spacer(modifier = Modifier.weight(weight = 6f))
+
+            StickerDetailBottomActions(
+                onCopyClick = onCopyClick,
+                onUseClick = { onUseInStickerClick(uiState.imageResId) },
+                modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
+            )
+
+            VerticalSpacer(height = StickerDetailScreenBottomPadding)
+        }
+
+        StickerCopyToast(
+            visible = isCopyToastVisible,
+            onOpenInstagramClick = onOpenInstagramClick,
         )
-
-        VerticalSpacer(height = StickerToNameGap)
-
-        StickerTitleRow(
-            stickerName = uiState.stickerName,
-            isSaved = uiState.isSaved,
-            onToggleSaveClick = onToggleSaveClick,
-        )
-
-        Spacer(modifier = Modifier.weight(weight = 6f))
-
-        StickerDetailBottomActions(
-            onCopyClick = onCopyClick,
-            onUseClick = { onUseInStickerClick(uiState.imageResId) },
-            modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
-        )
-
-        VerticalSpacer(height = StickerDetailScreenBottomPadding)
     }
 }
 

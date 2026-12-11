@@ -2,6 +2,8 @@ package com.hachiware.scoop.feature.sticker.impl
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +21,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
@@ -56,7 +60,7 @@ private val PagerToBottomActionsGap = 66.dp
 internal fun StickerTabTemplateDetailScreen(
     uiState: StickerTabTemplateDetailUiState,
     onCloseClick: () -> Unit,
-    onCopyClick: () -> Unit = {},
+    onStickerClick: (String, Int) -> Unit = { _, _ -> },
     onUseInTemplateClick: (List<Int>) -> Unit = {},
 ) {
     Column(
@@ -91,18 +95,21 @@ internal fun StickerTabTemplateDetailScreen(
 
         VerticalSpacer(height = AppliedStickersToPagerGap)
 
-        AppliedStickersPager(stickers = uiState.stickers)
+        AppliedStickersPager(
+            stickers = uiState.stickers,
+            onStickerClick = onStickerClick,
+        )
 
         VerticalSpacer(height = PagerToBottomActionsGap)
 
         StickerDetailBottomActions(
-            onCopyClick = onCopyClick,
             onUseClick = {
                 onUseInTemplateClick(
                     uiState.stickers.map { sticker -> sticker.imageResId },
                 )
             },
             modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
+            showCopyButton = false,
         )
 
         VerticalSpacer(height = StickerDetailScreenBottomPadding)
@@ -164,7 +171,10 @@ private fun AppliedStickersHeader(
 }
 
 @Composable
-private fun AppliedStickersPager(stickers: List<TemplateSticker>) {
+private fun AppliedStickersPager(
+    stickers: List<TemplateSticker>,
+    onStickerClick: (String, Int) -> Unit,
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
@@ -174,11 +184,19 @@ private fun AppliedStickersPager(stickers: List<TemplateSticker>) {
             items = stickers,
             key = { sticker -> "${sticker.name}_${sticker.imageResId}" },
         ) { sticker ->
+            val interactionSource = remember { MutableInteractionSource() }
+
             Box(
                 modifier = Modifier
                     .size(size = PagerCardSize)
                     .clip(shape = ScoopShapes.card)
-                    .background(color = ScoopColors.bgSurface),
+                    .background(color = ScoopColors.bgSurface)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onStickerClick(sticker.name, sticker.imageResId) },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
