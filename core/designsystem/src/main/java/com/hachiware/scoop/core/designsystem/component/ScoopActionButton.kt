@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.tween
@@ -32,26 +32,24 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import kotlinx.coroutines.flow.collectLatest
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 private const val PressColorTransitionMillis = 100
 
 private const val PressedDimAlpha = 0.2f
 
-internal enum class EditActionButtonSize(val minHeight: Dp) {
+enum class ScoopActionButtonSize(val minHeight: Dp) {
     Large(minHeight = 56.dp),
 
     Medium(minHeight = 48.dp),
 }
 
 @Composable
-internal fun PrimaryActionButton(
+fun ScoopPrimaryActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: EditActionButtonSize = EditActionButtonSize.Medium,
+    size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
 ) {
-    EditActionButton(
+    ScoopActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
@@ -63,12 +61,12 @@ internal fun PrimaryActionButton(
 }
 
 @Composable
-internal fun SecondaryActionButton(
+fun ScoopSecondaryActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EditActionButton(
+    ScoopActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
@@ -78,13 +76,13 @@ internal fun SecondaryActionButton(
 }
 
 @Composable
-internal fun EditActionButton(
+fun ScoopActionButton(
     text: String,
     onClick: () -> Unit,
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    size: EditActionButtonSize = EditActionButtonSize.Medium,
+    size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
     pressedContainerColor: Color =
         Color.Black.copy(alpha = PressedDimAlpha).compositeOver(background = containerColor),
 ) {
@@ -126,15 +124,15 @@ internal fun EditActionButton(
     }
 }
 
-@Preview(name = "EditActionButton", showBackground = true, backgroundColor = 0xFF191919)
+@Preview(name = "ScoopActionButton", showBackground = true, backgroundColor = 0xFF191919)
 @Composable
-private fun EditActionButtonPreview() {
+private fun ScoopActionButtonPreview() {
     Column(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing12),
     ) {
-        PrimaryActionButton(text = "사진 저장", onClick = {}, size = EditActionButtonSize.Large)
-        PrimaryActionButton(text = "사진 저장", onClick = {}, size = EditActionButtonSize.Medium)
-        SecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = {})
+        ScoopPrimaryActionButton(text = "사진 저장", onClick = {}, size = ScoopActionButtonSize.Large)
+        ScoopPrimaryActionButton(text = "사진 저장", onClick = {}, size = ScoopActionButtonSize.Medium)
+        ScoopSecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = {})
     }
 }

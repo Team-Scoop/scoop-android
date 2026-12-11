@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.LocalIndication
@@ -30,15 +30,13 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.resource.R
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 @Composable
-internal fun UndoButton(
+fun ScoopUndoButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    EditCircleButton(
+    ScoopCircleButton(
         iconRes = R.drawable.ic_flip_backward,
         contentDescription = "실행 취소",
         onClick = onClick,
@@ -51,13 +49,13 @@ internal fun UndoButton(
 }
 
 @Composable
-internal fun RedoButton(
+fun ScoopRedoButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
     // TODO(resource-owner): ic_flip_forward(실행 취소 아이콘의 좌우 반전 아이콘)가 없어 ic_flip_backward를 반전해 사용 중이다. 전용 아이콘이 추가되면 교체한다.
-    EditCircleButton(
+    ScoopCircleButton(
         iconRes = R.drawable.ic_flip_backward,
         contentDescription = "다시 실행",
         onClick = onClick,
@@ -71,11 +69,11 @@ internal fun RedoButton(
 }
 
 @Composable
-internal fun NextButton(
+fun ScoopNextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EditCircleButton(
+    ScoopCircleButton(
         iconRes = R.drawable.ic_arrow_right,
         contentDescription = "다음",
         onClick = onClick,
@@ -87,7 +85,7 @@ internal fun NextButton(
 }
 
 @Composable
-internal fun EditCircleButton(
+fun ScoopCircleButton(
     @DrawableRes iconRes: Int,
     contentDescription: String,
     onClick: () -> Unit,
@@ -126,22 +124,22 @@ internal fun EditCircleButton(
     }
 }
 
-@Preview(name = "EditCircleButton", showBackground = true, backgroundColor = 0xFFA5A3A0)
+@Preview(name = "ScoopCircleButton", showBackground = true, backgroundColor = 0xFFA5A3A0)
 @Composable
-private fun EditCircleButtonOnPhotoPreview() {
+private fun ScoopCircleButtonOnPhotoPreview() {
     Row(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
-        UndoButton(onClick = {})
-        RedoButton(onClick = {})
+        ScoopUndoButton(onClick = {})
+        ScoopRedoButton(onClick = {})
     }
 }
 
-@Preview(name = "NextButton", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ScoopNextButton", showBackground = true, backgroundColor = 0xFF111111)
 @Composable
-private fun NextButtonPreview() {
-    NextButton(
+private fun ScoopNextButtonPreview() {
+    ScoopNextButton(
         onClick = {},
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
     )

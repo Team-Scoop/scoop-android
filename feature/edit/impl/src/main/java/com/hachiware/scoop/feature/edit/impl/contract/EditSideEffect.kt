@@ -10,6 +10,7 @@ internal sealed interface EditSideEffect {
     data class OpenImage(val imageUri: String) : EditSideEffect
     data class CreateStoryImage(val imageUri: String, val stickers: List<PlacedSticker>) :
         EditSideEffect
+
     data class OpenInstagramStory(val imageUri: String) : EditSideEffect
     data object OpenPlayStore : EditSideEffect
 }

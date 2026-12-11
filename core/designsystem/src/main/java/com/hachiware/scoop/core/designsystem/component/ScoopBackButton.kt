@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,10 +18,8 @@ import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.resource.R
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 @Composable
-internal fun EditBackButton(
+fun ScoopBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,10 +46,10 @@ internal fun EditBackButton(
     }
 }
 
-@Preview(name = "EditBackButton", showBackground = true, backgroundColor = 0xFF525252)
+@Preview(name = "ScoopBackButton", showBackground = true, backgroundColor = 0xFF525252)
 @Composable
-private fun EditBackButtonPreview() {
-    EditBackButton(
+private fun ScoopBackButtonPreview() {
+    ScoopBackButton(
         onClick = {},
         modifier = Modifier.padding(all = ScoopSpacing.spacing8),
     )

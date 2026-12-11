@@ -19,6 +19,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hachiware.scoop.core.designsystem.component.ScoopChipTabRow
+import com.hachiware.scoop.core.designsystem.component.ScoopStickerCard
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
@@ -43,7 +45,7 @@ internal fun EditStickerPanel(
             .height(height = StickerPanelHeight)
             .padding(top = ScoopSpacing.spacing24),
     ) {
-        EditChipTabRow(
+        ScoopChipTabRow(
             labels = StickerCategory.entries.map { category -> category.label },
             selectedIndex = selectedCategory.ordinal,
             onTabClick = { index -> onCategoryClick(StickerCategory.entries[index]) },
@@ -68,7 +70,7 @@ internal fun EditStickerPanel(
             val stickerKeys = selectedCategory.stickerKeys
             items(count = stickerKeys.size) { index ->
                 val stickerKey = stickerKeys[index]
-                StickerCard(
+                ScoopStickerCard(
                     stickerRes = stickerDrawableRes(stickerKey = stickerKey),
                     contentDescription = "${selectedCategory.label} 스티커 ${index + 1}",
                     onClick = { onStickerClick(stickerKey) },

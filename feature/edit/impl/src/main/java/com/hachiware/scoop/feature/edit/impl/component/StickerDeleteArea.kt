@@ -40,6 +40,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopStickerFrameInset
+import com.hachiware.scoop.core.designsystem.component.ScoopStickerSelectionFrame
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
@@ -229,7 +231,7 @@ private fun Modifier.blockOtherPointers(state: StickerDeleteState): Modifier =
                     if (change.changedToDown() && state.isActive &&
                         !state.isOnHeldSticker(
                             position = change.position,
-                            frameInset = StickerFrameInset.toPx()
+                            frameInset = ScoopStickerFrameInset.toPx()
                         )
                     ) {
                         blocked.add(change.id)
@@ -260,7 +262,7 @@ private fun StickerDeleteOverlay(
             modifier = Modifier.align(alignment = Alignment.BottomCenter),
         )
         state.heldSticker?.let { sticker ->
-            StickerSelectionFrame(
+            ScoopStickerSelectionFrame(
                 selected = true,
                 handlesVisible = false,
                 onDuplicateClick = {},

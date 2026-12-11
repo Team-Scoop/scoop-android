@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -26,17 +26,14 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.shape.ScoopStroke
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.resource.R
-import com.hachiware.scoop.feature.edit.impl.R as EditR
-
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
 
 private val HandleSize = ScoopIconSize.size28
 
-internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
+val ScoopStickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 
 /** 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다. */
 @Composable
-internal fun StickerSelectionFrame(
+fun ScoopStickerSelectionFrame(
     selected: Boolean,
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,18 +102,18 @@ private fun StickerHandle(
 }
 
 @Preview(
-    name = "StickerSelectionFrame · Selected / Default",
+    name = "ScoopStickerSelectionFrame · Selected / Default",
     showBackground = true,
     backgroundColor = 0xFF232323
 )
 @Composable
-private fun StickerSelectionFramePreview() {
+private fun ScoopStickerSelectionFramePreview() {
     Column(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing40),
     ) {
         listOf(true, false).forEach { selected ->
-            StickerSelectionFrame(
+            ScoopStickerSelectionFrame(
                 selected = selected,
                 onDuplicateClick = {},
             ) {
@@ -125,7 +122,7 @@ private fun StickerSelectionFramePreview() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painter = painterResource(id = EditR.drawable.sample_sticker_sparkle),
+                        painter = painterResource(id = R.drawable.ic_sparkle_fill),
                         contentDescription = "반짝이 스티커",
                         modifier = Modifier
                             .size(size = 60.dp)

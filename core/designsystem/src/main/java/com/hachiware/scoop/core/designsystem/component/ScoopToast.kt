@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -36,11 +36,9 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 private val ToastContainerColor = Color(color = 0xFF454545)
 
-internal enum class EditToastType(
+enum class ScoopToastType(
     @DrawableRes val iconRes: Int,
     val iconTint: Color,
 ) {
@@ -48,17 +46,17 @@ internal enum class EditToastType(
     Error(iconRes = R.drawable.ic_circle_exclamation_fill, iconTint = ScoopColors.statusError),
 }
 
-internal data class EditToastAction(
+data class ScoopToastAction(
     val text: String,
     val onClick: () -> Unit,
 )
 
 @Composable
-internal fun EditToast(
+fun ScoopToast(
     message: String,
     modifier: Modifier = Modifier,
-    type: EditToastType = EditToastType.Success,
-    action: EditToastAction? = null,
+    type: ScoopToastType = ScoopToastType.Success,
+    action: ScoopToastAction? = null,
 ) {
     val minHeight = if (action != null) 56.dp else 48.dp
 
@@ -94,7 +92,7 @@ internal fun EditToast(
 }
 
 @Composable
-private fun ToastActionChip(action: EditToastAction) {
+private fun ToastActionChip(action: ScoopToastAction) {
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
@@ -120,22 +118,22 @@ private fun ToastActionChip(action: EditToastAction) {
     }
 }
 
-@Preview(name = "EditToast", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ScoopToast", showBackground = true, backgroundColor = 0xFF111111)
 @Composable
-private fun EditToastPreview() {
+private fun ScoopToastPreview() {
     Column(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing12),
     ) {
-        EditToast(
+        ScoopToast(
             message = "저장했어요",
-            action = EditToastAction(text = "갤러리 바로가기", onClick = {}),
+            action = ScoopToastAction(text = "갤러리 바로가기", onClick = {}),
         )
-        EditToast(
+        ScoopToast(
             message = "복사했어요",
-            action = EditToastAction(text = "인스타그램 바로가기", onClick = {}),
+            action = ScoopToastAction(text = "인스타그램 바로가기", onClick = {}),
         )
-        EditToast(message = "저장에 실패했어요", type = EditToastType.Error)
-        EditToast(message = "복사에 실패했어요", type = EditToastType.Error)
+        ScoopToast(message = "저장에 실패했어요", type = ScoopToastType.Error)
+        ScoopToast(message = "복사에 실패했어요", type = ScoopToastType.Error)
     }
 }

@@ -56,29 +56,29 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopActionButtonSize
+import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
+import com.hachiware.scoop.core.designsystem.component.ScoopNextButton
+import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
+import com.hachiware.scoop.core.designsystem.component.ScoopRedoButton
+import com.hachiware.scoop.core.designsystem.component.ScoopSecondaryActionButton
+import com.hachiware.scoop.core.designsystem.component.ScoopUndoButton
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
-import com.hachiware.scoop.feature.edit.impl.component.EditActionButtonSize
-import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
-import com.hachiware.scoop.feature.edit.impl.component.NextButton
-import com.hachiware.scoop.feature.edit.impl.component.PrimaryActionButton
-import com.hachiware.scoop.feature.edit.impl.component.RedoButton
-import com.hachiware.scoop.feature.edit.impl.component.SecondaryActionButton
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteArea
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
-import com.hachiware.scoop.feature.edit.impl.component.UndoButton
 import com.hachiware.scoop.feature.edit.impl.component.rememberStickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
@@ -184,7 +184,7 @@ internal fun EditScreen(
                             .fillMaxSize()
                             .horizontalPadding { canvasHorizontalPadding.value },
                     )
-                    EditBackButton(
+                    ScoopBackButton(
                         onClick = onBackClick,
                         modifier = Modifier
                             .align(alignment = Alignment.TopStart)
@@ -296,8 +296,8 @@ private fun EditHistoryButtons(
                 .pointerInput(key1 = Unit) { detectTapGestures {} },
             horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         ) {
-            UndoButton(onClick = onUndoClick, enabled = canUndo)
-            RedoButton(onClick = onRedoClick, enabled = canRedo)
+            ScoopUndoButton(onClick = onUndoClick, enabled = canUndo)
+            ScoopRedoButton(onClick = onRedoClick, enabled = canRedo)
         }
     }
 }
@@ -318,7 +318,16 @@ private fun EditBackground(
         label = "BackgroundBottom",
     )
 
-    Box(modifier = modifier.background(brush = Brush.verticalGradient(colors = listOf(top, bottom))))
+    Box(
+        modifier = modifier.background(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    top,
+                    bottom
+                )
+            )
+        )
+    )
 }
 
 /**
@@ -400,7 +409,7 @@ private fun EditBottomBar(
         TemplateChip(onClick = onTemplateClick)
         StickerChip(onClick = onStickerClick)
         Spacer(modifier = Modifier.weight(weight = 1f))
-        NextButton(onClick = onNextClick)
+        ScoopNextButton(onClick = onNextClick)
     }
 }
 
@@ -424,13 +433,13 @@ private fun EditSharePanel(
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PrimaryActionButton(
+        ScoopPrimaryActionButton(
             text = "사진 저장",
             onClick = onSavePhotoClick,
-            size = EditActionButtonSize.Medium,
+            size = ScoopActionButtonSize.Medium,
         )
         Spacer(modifier = Modifier.height(height = ScoopSpacing.spacing12))
-        SecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = onInstagramShareClick)
+        ScoopSecondaryActionButton(text = "인스타그램 스토리로 공유", onClick = onInstagramShareClick)
         ShareTextButton(onClick = onShareClick)
     }
 }

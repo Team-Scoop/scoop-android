@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
@@ -28,14 +28,12 @@ import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
-import com.hachiware.scoop.feature.edit.impl.R
-
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
+import com.hachiware.scoop.core.resource.R
 
 private const val PressColorTransitionMillis = 150
 
 @Composable
-internal fun StickerCard(
+fun ScoopStickerCard(
     @DrawableRes stickerRes: Int,
     contentDescription: String,
     onClick: () -> Unit,
@@ -43,7 +41,7 @@ internal fun StickerCard(
 ) {
     var isPressed by remember { mutableStateOf(value = false) }
 
-    StickerCardContent(
+    ScoopStickerCardContent(
         stickerRes = stickerRes,
         contentDescription = contentDescription,
         isPressed = isPressed,
@@ -69,7 +67,7 @@ private fun Modifier.detectPressImmediately(onPressedChange: (Boolean) -> Unit):
     }
 
 @Composable
-private fun StickerCardContent(
+private fun ScoopStickerCardContent(
     @DrawableRes stickerRes: Int,
     contentDescription: String,
     isPressed: Boolean,
@@ -78,7 +76,7 @@ private fun StickerCardContent(
     val containerColor = animateColorAsState(
         targetValue = if (isPressed) ScoopColors.bgFill else ScoopColors.bgSurface,
         animationSpec = tween(durationMillis = PressColorTransitionMillis),
-        label = "StickerCardContainerColor",
+        label = "ScoopStickerCardContainerColor",
     )
 
     Box(
@@ -95,25 +93,24 @@ private fun StickerCardContent(
     }
 }
 
-// TODO(resource-owner): sample_sticker_sparkle은 임시 스티커다. 실제 스티커 에셋이 준비되면 교체한다.
 @Preview(
-    name = "StickerCard · Default / Pressed",
+    name = "ScoopStickerCard · Default / Pressed",
     showBackground = true,
     backgroundColor = 0xFF232323
 )
 @Composable
-private fun StickerCardPreview() {
+private fun ScoopStickerCardPreview() {
     Row(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),
     ) {
-        StickerCard(
-            stickerRes = R.drawable.sample_sticker_sparkle,
+        ScoopStickerCard(
+            stickerRes = R.drawable.ic_sparkle_fill,
             contentDescription = "반짝이 스티커",
             onClick = {},
         )
-        StickerCardContent(
-            stickerRes = R.drawable.sample_sticker_sparkle,
+        ScoopStickerCardContent(
+            stickerRes = R.drawable.ic_sparkle_fill,
             contentDescription = "반짝이 스티커",
             isPressed = true,
         )

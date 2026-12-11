@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import com.hachiware.scoop.core.designsystem.component.ScoopToast
+import com.hachiware.scoop.core.designsystem.component.ScoopToastAction
+import com.hachiware.scoop.core.designsystem.component.ScoopToastType
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.feature.edit.impl.contract.SaveResult
@@ -115,23 +118,23 @@ private fun SaveResultToast(
         .pointerInput(key1 = Unit) { detectTapGestures {} }
 
     when (result) {
-        is SaveResult.Success -> EditToast(
+        is SaveResult.Success -> ScoopToast(
             message = "저장했어요",
             modifier = toastModifier,
-            type = EditToastType.Success,
-            action = EditToastAction(text = "갤러리 바로가기", onClick = onOpenClick),
+            type = ScoopToastType.Success,
+            action = ScoopToastAction(text = "갤러리 바로가기", onClick = onOpenClick),
         )
 
-        SaveResult.Failure -> EditToast(
+        SaveResult.Failure -> ScoopToast(
             message = "저장에 실패했어요",
             modifier = toastModifier,
-            type = EditToastType.Error,
+            type = ScoopToastType.Error,
         )
 
-        SaveResult.ShareFailure -> EditToast(
+        SaveResult.ShareFailure -> ScoopToast(
             message = "공유에 실패했어요",
             modifier = toastModifier,
-            type = EditToastType.Error,
+            type = ScoopToastType.Error,
         )
     }
 }

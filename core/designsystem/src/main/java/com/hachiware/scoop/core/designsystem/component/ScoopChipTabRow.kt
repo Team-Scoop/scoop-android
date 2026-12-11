@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -25,12 +25,10 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 private const val SelectionColorTransitionMillis = 150
 
 @Composable
-internal fun EditChipTabRow(
+fun ScoopChipTabRow(
     labels: List<String>,
     selectedIndex: Int,
     onTabClick: (Int) -> Unit,
@@ -43,7 +41,7 @@ internal fun EditChipTabRow(
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
         itemsIndexed(items = labels) { index, label ->
-            EditChipTab(
+            ScoopChipTab(
                 label = label,
                 selected = index == selectedIndex,
                 onClick = { onTabClick(index) },
@@ -53,7 +51,7 @@ internal fun EditChipTabRow(
 }
 
 @Composable
-private fun EditChipTab(
+private fun ScoopChipTab(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -62,12 +60,12 @@ private fun EditChipTab(
     val containerColor = animateColorAsState(
         targetValue = if (selected) ScoopColors.brandDefault else ScoopColors.bgFill,
         animationSpec = tween(durationMillis = SelectionColorTransitionMillis),
-        label = "EditChipTabContainerColor",
+        label = "ScoopChipTabContainerColor",
     )
     val contentColor = animateColorAsState(
         targetValue = if (selected) ScoopColors.textOnBrand else ScoopColors.textTertiary,
         animationSpec = tween(durationMillis = SelectionColorTransitionMillis),
-        label = "EditChipTabContentColor",
+        label = "ScoopChipTabContentColor",
     )
 
     BasicText(
@@ -90,12 +88,12 @@ private fun EditChipTab(
     )
 }
 
-@Preview(name = "EditChipTabRow", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(name = "ScoopChipTabRow", showBackground = true, backgroundColor = 0xFF232323)
 @Composable
-private fun EditChipTabRowPreview() {
+private fun ScoopChipTabRowPreview() {
     var selectedIndex by remember { mutableIntStateOf(value = 0) }
 
-    EditChipTabRow(
+    ScoopChipTabRow(
         labels = listOf("미니멀", "트렌드", "여행", "감성", "유머"),
         selectedIndex = selectedIndex,
         onTabClick = { selectedIndex = it },

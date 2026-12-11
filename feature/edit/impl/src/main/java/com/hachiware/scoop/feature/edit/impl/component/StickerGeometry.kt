@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import com.hachiware.scoop.core.designsystem.component.ScoopStickerFrameInset
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -23,7 +24,7 @@ internal fun Modifier.stickerPlacement(
 ): Modifier =
     layout { measurable, constraints ->
         val area = IntSize(width = constraints.maxWidth, height = constraints.maxHeight)
-        val framedSide = side(area).roundToInt() + StickerFrameInset.roundToPx() * 2
+        val framedSide = side(area).roundToInt() + ScoopStickerFrameInset.roundToPx() * 2
         val placeable = measurable.measure(
             constraints = Constraints.fixed(
                 width = framedSide,

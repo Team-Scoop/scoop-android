@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache

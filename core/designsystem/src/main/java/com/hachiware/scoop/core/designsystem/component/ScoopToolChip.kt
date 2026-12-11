@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -25,36 +25,8 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
-// TODO: 공통 컴포넌트로 승격할 때 :core:designsystem으로 옮긴다.
-
 @Composable
-internal fun TemplateChip(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EditToolChip(
-        label = "템플릿",
-        iconRes = R.drawable.ic_template_plus,
-        onClick = onClick,
-        modifier = modifier,
-    )
-}
-
-@Composable
-internal fun StickerChip(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EditToolChip(
-        label = "스티커",
-        iconRes = R.drawable.ic_sticker,
-        onClick = onClick,
-        modifier = modifier,
-    )
-}
-
-@Composable
-internal fun EditToolChip(
+fun ScoopToolChip(
     label: String,
     @DrawableRes iconRes: Int,
     onClick: () -> Unit,
@@ -84,14 +56,14 @@ internal fun EditToolChip(
     }
 }
 
-@Preview(name = "EditToolChip", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ScoopToolChip", showBackground = true, backgroundColor = 0xFF111111)
 @Composable
-private fun EditToolChipPreview() {
+private fun ScoopToolChipPreview() {
     Row(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
-        TemplateChip(onClick = {})
-        StickerChip(onClick = {})
+        ScoopToolChip(label = "템플릿", iconRes = R.drawable.ic_template_plus, onClick = {})
+        ScoopToolChip(label = "스티커", iconRes = R.drawable.ic_sticker, onClick = {})
     }
 }
