@@ -39,6 +39,10 @@ coroutines = "1.11.0"
 # https://developer.android.com/jetpack/androidx/releases/activity
 activity = "1.13.0"
 
+# AndroidX Core
+# https://developer.android.com/jetpack/androidx/releases/core
+core = "1.19.0"
+
 # AndroidX Lifecycle
 # https://developer.android.com/jetpack/androidx/releases/lifecycle
 lifecycle = "2.11.0"
@@ -127,6 +131,10 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 # https://developer.android.com/jetpack/androidx/releases/activity
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 
+# AndroidX Core
+# https://developer.android.com/jetpack/androidx/releases/core
+androidx-core = { module = "androidx.core:core", version.ref = "core" }
+
 # AndroidX Lifecycle
 # https://developer.android.com/jetpack/androidx/releases/lifecycle
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
@@ -179,7 +187,7 @@ profileinstaller = { module = "androidx.profileinstaller:profileinstaller", vers
 [bundles]
 # Compose UI
 # https://developer.android.com/develop/ui/compose/bom/bom-mapping
-compose = ["compose-ui", "compose-material3", "compose-ui-tooling-preview"]
+compose = ["compose-ui", "compose-material3", "compose-ui-tooling-preview", "coil-compose"]
 
 # Kotlinx Coroutines
 # https://github.com/Kotlin/kotlinx.coroutines/releases

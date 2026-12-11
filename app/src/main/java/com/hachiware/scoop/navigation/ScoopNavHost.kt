@@ -16,6 +16,7 @@ import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
@@ -88,6 +89,7 @@ internal fun ScoopNavHost() {
         registerStickerScreen()
         entry<ArchiveDestination> {}
         registerSampleScreen(onClickBack = navigationState::goBack)
+        registerEditScreen(onBackClick = navigationState::goBack)
     }
     val currentDestination = navigationState.currentDestination
 

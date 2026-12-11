@@ -33,12 +33,15 @@ object ScoopColors {
     /** 사진 위 텍스트 */
     val textOnPhoto: Color = PrimitiveColor.White
 
+    /** 흰 배경 위 텍스트 */
+    val textOnInverse: Color = PrimitiveColor.Gray900
+
     // Background
     /** 화면 배경 */
     val bgBase: Color = PrimitiveColor.Gray950
 
     /** 카드, 바텀시트 */
-    val bgSurface: Color = PrimitiveColor.Gray900
+    val bgSurface: Color = PrimitiveColor.WarmGray850
 
     /** 카드 위 요소, 팝업 */
     val bgRaised: Color = PrimitiveColor.Gray850
@@ -46,12 +49,21 @@ object ScoopColors {
     /** 칩, 입력창, 보조 버튼 */
     val bgFill: Color = PrimitiveColor.Gray800
 
+    /** 어두운 화면 위 흰색 버튼 */
+    val bgInverse: Color = PrimitiveColor.White
+
+    /** 어두운 화면 위 연회색 보조 버튼 */
+    val bgInverseSecondary: Color = PrimitiveColor.Gray50
+
     // Border
     /** 구분선, 카드 외곽선 */
     val borderDefault: Color = PrimitiveColor.Gray800
 
     /** 입력창 외곽선 */
     val borderStrong: Color = PrimitiveColor.Gray600
+
+    /** 흰 배경 요소의 외곽선 */
+    val borderInverse: Color = PrimitiveColor.Gray200
 
     // State
     /** 선택된 칩·카드 배경 */

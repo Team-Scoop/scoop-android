@@ -34,6 +34,9 @@ internal object PrimitiveColor {
     val Gray900 = Color(color = 0xFF191919)
     val Gray950 = Color(color = 0xFF111111)
 
+    // Warm Gray
+    val WarmGray850 = Color(color = 0xFF242421)
+
     // Base
     val White = Color(color = 0xFFFFFFFF)
     val Black = Color(color = 0xFF000000)

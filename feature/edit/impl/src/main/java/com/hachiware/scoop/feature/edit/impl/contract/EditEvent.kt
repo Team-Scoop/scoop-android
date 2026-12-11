@@ -1,0 +1,35 @@
+package com.hachiware.scoop.feature.edit.impl.contract
+
+import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
+
+internal sealed interface EditEvent {
+    data object RequestEdit : EditEvent
+    data class EditLoaded(val title: String) : EditEvent
+    data class BackgroundGradientLoaded(val gradient: PhotoGradient) : EditEvent
+    data class TitleChanged(val title: String) : EditEvent
+    data object NextClicked : EditEvent
+    data object BackClicked : EditEvent
+    data object ExitPopupDismissed : EditEvent
+    data object ExitConfirmed : EditEvent
+    data object StickerToolClicked : EditEvent
+    data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
+    data class StickerAdded(val stickerKey: String) : EditEvent
+    data class StickerGestureStarted(val id: Long) : EditEvent
+    data class StickerTransformCommitted(val id: Long, val transform: StickerTransform) : EditEvent
+    data class StickerDuplicateClicked(val id: Long) : EditEvent
+    data class StickerDeleted(val id: Long) : EditEvent
+    data object CanvasTapped : EditEvent
+    data object UndoClicked : EditEvent
+    data object RedoClicked : EditEvent
+    data object SaveClicked : EditEvent
+    data class SaveSucceeded(val imageUri: String) : EditEvent
+    data object SaveFailed : EditEvent
+    data object SaveResultDismissed : EditEvent
+    data object OpenSavedImageClicked : EditEvent
+    data class InstagramShareClicked(val isInstagramInstalled: Boolean) : EditEvent
+    data class ShareImageReady(val imageUri: String) : EditEvent
+    data object ShareFailed : EditEvent
+    data object InstagramPopupDismissed : EditEvent
+    data object PlayStoreClicked : EditEvent
+}

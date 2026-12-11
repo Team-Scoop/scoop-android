@@ -1,0 +1,226 @@
+package com.hachiware.scoop.feature.edit.impl.contract
+
+import com.hachiware.scoop.core.common.mvi.Reducer
+import com.hachiware.scoop.core.common.mvi.ReducerResult
+import com.hachiware.scoop.domain.edit.model.EditHistory
+
+internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
+    override fun reduce(
+        currentState: EditUiState,
+        event: EditEvent,
+    ): ReducerResult<EditUiState, EditSideEffect> = when (event) {
+        is EditEvent.RequestEdit -> ReducerResult(
+            newState = currentState,
+            sideEffects = listOf(
+                EditSideEffect.LoadEdit,
+                EditSideEffect.LoadBackgroundGradient(imageUri = currentState.imageUri),
+            ),
+        )
+
+        is EditEvent.EditLoaded -> ReducerResult(
+            newState = currentState.copy(title = event.title),
+        )
+
+        is EditEvent.BackgroundGradientLoaded -> ReducerResult(
+            newState = currentState.copy(backgroundGradient = event.gradient),
+        )
+
+        is EditEvent.TitleChanged -> ReducerResult(
+            newState = currentState.copy(title = event.title),
+        )
+
+        is EditEvent.NextClicked -> ReducerResult(
+            newState = currentState.copy(mode = EditMode.Sharing, selectedStickerId = null),
+        )
+
+        is EditEvent.StickerToolClicked -> ReducerResult(
+            newState = currentState.copy(mode = EditMode.Sticker),
+        )
+
+        is EditEvent.StickerCategoryClicked -> ReducerResult(
+            newState = currentState.copy(stickerCategory = event.category),
+        )
+
+        is EditEvent.StickerAdded -> {
+            val document = currentState.history.present
+            ReducerResult(
+                newState = currentState.copy(
+                    history = currentState.history.commit(next = document.addSticker(stickerKey = event.stickerKey)),
+                    selectedStickerId = document.nextStickerId,
+                ),
+            )
+        }
+
+        is EditEvent.StickerDuplicateClicked -> {
+            val document = currentState.history.present
+            if (!document.contains(id = event.id)) {
+                ReducerResult(newState = currentState)
+            } else {
+                ReducerResult(
+                    newState = currentState.copy(
+                        history = currentState.history.commit(next = document.duplicateSticker(id = event.id)),
+                        selectedStickerId = document.nextStickerId,
+                    ),
+                )
+            }
+        }
+
+        is EditEvent.StickerGestureStarted -> ReducerResult(
+            newState = currentState.copy(selectedStickerId = event.id),
+        )
+
+        is EditEvent.StickerTransformCommitted -> ReducerResult(
+            newState = currentState.copy(
+                history = currentState.history.commit(
+                    next = currentState.history.present.updateTransform(
+                        id = event.id,
+                        transform = event.transform
+                    ),
+                ),
+            ),
+        )
+
+        is EditEvent.StickerDeleted -> ReducerResult(
+            newState = currentState.withHistory(
+                history = currentState.history.commit(
+                    next = currentState.history.present.removeSticker(id = event.id),
+                ),
+            ),
+        )
+
+        is EditEvent.CanvasTapped -> ReducerResult(
+            newState = currentState.copy(
+                mode = if (currentState.mode == EditMode.Sticker) EditMode.Editing else currentState.mode,
+                selectedStickerId = null,
+            ),
+        )
+
+        is EditEvent.UndoClicked -> ReducerResult(
+            newState = currentState.withHistory(history = currentState.history.undo()),
+        )
+
+        is EditEvent.RedoClicked -> ReducerResult(
+            newState = currentState.withHistory(history = currentState.history.redo()),
+        )
+
+        is EditEvent.BackClicked -> if (currentState.isProcessing) {
+            ReducerResult(newState = currentState)
+        } else {
+            when (currentState.mode) {
+                EditMode.Sharing, EditMode.Sticker -> ReducerResult(
+                    newState = currentState.copy(mode = EditMode.Editing),
+                )
+
+                EditMode.Editing -> if (currentState.hasEditHistory) {
+                    ReducerResult(newState = currentState.copy(isExitPopupVisible = true))
+                } else {
+                    ReducerResult(
+                        newState = currentState,
+                        sideEffects = listOf(element = EditSideEffect.NavigateBack),
+                    )
+                }
+            }
+        }
+
+        // 연달아 눌러도 한 번만 저장한다.
+        is EditEvent.SaveClicked -> if (currentState.isProcessing || currentState.mode != EditMode.Sharing) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(
+                newState = currentState.copy(isSaving = true, saveResult = null),
+                sideEffects = listOf(
+                    element = EditSideEffect.SaveImage(
+                        imageUri = currentState.imageUri,
+                        stickers = currentState.stickers,
+                    ),
+                ),
+            )
+        }
+
+        is EditEvent.SaveSucceeded -> ReducerResult(
+            newState = currentState.copy(
+                isSaving = false,
+                saveResult = SaveResult.Success(imageUri = event.imageUri),
+            ),
+        )
+
+        is EditEvent.SaveFailed -> ReducerResult(
+            newState = currentState.copy(isSaving = false, saveResult = SaveResult.Failure),
+        )
+
+        is EditEvent.SaveResultDismissed -> ReducerResult(
+            newState = currentState.copy(saveResult = null),
+        )
+
+        // 결과를 닫으므로 연달아 눌러도 한 번만 연다.
+        is EditEvent.OpenSavedImageClicked -> when (val result = currentState.saveResult) {
+            is SaveResult.Success -> ReducerResult(
+                newState = currentState.copy(saveResult = null),
+                sideEffects = listOf(element = EditSideEffect.OpenImage(imageUri = result.imageUri)),
+            )
+
+            SaveResult.Failure, SaveResult.ShareFailure, null -> ReducerResult(newState = currentState)
+        }
+
+        is EditEvent.InstagramShareClicked -> when {
+            currentState.isProcessing || currentState.mode != EditMode.Sharing ->
+                ReducerResult(newState = currentState)
+
+            !event.isInstagramInstalled -> ReducerResult(
+                newState = currentState.copy(isInstagramPopupVisible = true),
+            )
+
+            else -> ReducerResult(
+                newState = currentState.copy(isSharing = true, saveResult = null),
+                sideEffects = listOf(
+                    element = EditSideEffect.CreateStoryImage(
+                        imageUri = currentState.imageUri,
+                        stickers = currentState.stickers,
+                    ),
+                ),
+            )
+        }
+
+        is EditEvent.ShareImageReady -> ReducerResult(
+            newState = currentState.copy(isSharing = false),
+            sideEffects = listOf(element = EditSideEffect.OpenInstagramStory(imageUri = event.imageUri)),
+        )
+
+        is EditEvent.ShareFailed -> ReducerResult(
+            newState = currentState.copy(isSharing = false, saveResult = SaveResult.ShareFailure),
+        )
+
+        is EditEvent.InstagramPopupDismissed -> ReducerResult(
+            newState = currentState.copy(isInstagramPopupVisible = false),
+        )
+
+        // 팝업을 닫으므로 연달아 눌러도 한 번만 이동한다.
+        is EditEvent.PlayStoreClicked -> if (currentState.isInstagramPopupVisible) {
+            ReducerResult(
+                newState = currentState.copy(isInstagramPopupVisible = false),
+                sideEffects = listOf(element = EditSideEffect.OpenPlayStore),
+            )
+        } else {
+            ReducerResult(newState = currentState)
+        }
+
+        is EditEvent.ExitPopupDismissed -> ReducerResult(
+            newState = currentState.copy(isExitPopupVisible = false),
+        )
+
+        // 나가기를 연달아 눌러도 화면은 한 번만 벗어난다.
+        is EditEvent.ExitConfirmed -> if (currentState.isExitPopupVisible) {
+            ReducerResult(
+                newState = currentState.copy(isExitPopupVisible = false),
+                sideEffects = listOf(element = EditSideEffect.NavigateBack),
+            )
+        } else {
+            ReducerResult(newState = currentState)
+        }
+    }
+
+    private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
+        history = history,
+        selectedStickerId = selectedStickerId?.takeIf { id -> history.present.contains(id = id) },
+    )
+}

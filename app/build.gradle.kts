@@ -20,6 +20,8 @@ android {
 dependencies {
     implementation(project(":domain:sample"))
     implementation(project(":data:sample"))
+    implementation(project(":domain:edit"))
+    implementation(project(":data:edit"))
 
     // Baseline Profile
     baselineProfile(project(":baselineprofile"))
@@ -34,6 +36,8 @@ dependencies {
     // Feature navigation
     implementation(project(":feature:sample:api"))
     implementation(project(":feature:sample:impl"))
+    implementation(project(":feature:edit:api"))
+    implementation(project(":feature:edit:impl"))
     implementation(project(":feature:splash:api"))
     implementation(project(":feature:splash:impl"))
     implementation(project(":feature:sticker:api"))
@@ -48,6 +52,5 @@ dependencies {
     implementation(libs.lifecycle.navigation3)
 
     // Image loading
-    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 }
