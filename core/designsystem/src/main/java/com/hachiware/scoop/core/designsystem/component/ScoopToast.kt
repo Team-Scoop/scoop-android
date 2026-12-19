@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.hachiware.scoop.core.designsystem.color.PrimitiveColor
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
@@ -36,7 +37,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
-private val ToastContainerColor = Color(color = 0xFF454545)
+private val ToastContainerColor = PrimitiveColor.Gray700
 
 enum class ScoopToastType(
     @DrawableRes val iconRes: Int,
@@ -118,7 +119,7 @@ private fun ToastActionChip(action: ScoopToastAction) {
     }
 }
 
-@Preview(name = "ScoopToast", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ScoopToast", showBackground = true, backgroundColor = 0xFF090A0C)
 @Composable
 private fun ScoopToastPreview() {
     Column(

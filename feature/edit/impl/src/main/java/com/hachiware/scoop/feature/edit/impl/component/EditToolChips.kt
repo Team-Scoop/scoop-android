@@ -36,7 +36,7 @@ internal fun StickerChip(
     )
 }
 
-@Preview(name = "EditToolChips", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "EditToolChips", showBackground = true, backgroundColor = 0xFF090A0C)
 @Composable
 private fun EditToolChipsPreview() {
     Row(

@@ -142,7 +142,7 @@ private fun SaveResultToast(
 @Preview(
     name = "EditSaveResultArea",
     showBackground = true,
-    backgroundColor = 0xFF111111,
+    backgroundColor = 0xFF090A0C,
     widthDp = 360,
     heightDp = 640
 )
