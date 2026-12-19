@@ -22,6 +22,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 
 private const val DeleteAreaTransitionMillis = 300
@@ -68,7 +70,7 @@ internal data class DraggedStickerPlacement(
 
 /** 제스처 도중에만 쓰는 화면 상태라 ViewModel에 올리지 않는다. */
 @Stable
-internal class StickerDeleteState {
+internal class StickerDeleteState(animationScope: CoroutineScope) {
     var draggedSticker by mutableStateOf<DraggedSticker?>(value = null)
         private set
 
@@ -83,6 +85,8 @@ internal class StickerDeleteState {
     val isActive: Boolean get() = draggedSticker != null
 
     val progress = Animatable(initialValue = 0f)
+
+    val alignment = StickerAlignmentState(scope = animationScope)
 
     // 아래 두 값은 배치 단계에서만 갱신하고 제스처 중에만 읽으므로 관찰하지 않는다.
     private var areaCoordinates: LayoutCoordinates? = null
@@ -129,6 +133,8 @@ internal class StickerDeleteState {
     ): Boolean {
         if (isActive) return false
         val placement = placementOf(layer = layer, transform = transform) ?: return false
+        val area = attachedArea() ?: return false
+        alignment.layerOrigin = area.localPositionOf(sourceCoordinates = layer, relativeToSource = Offset.Zero)
         this.placement = placement
         isOverTarget = false
         draggedSticker = sticker
@@ -176,12 +182,14 @@ internal class StickerDeleteState {
     fun release() {
         draggedSticker = null
         isOverTarget = false
+        alignment.end()
     }
 }
 
 @Composable
 internal fun rememberStickerDeleteState(): StickerDeleteState {
-    val state = remember { StickerDeleteState() }
+    val animationScope = rememberCoroutineScope()
+    val state = remember { StickerDeleteState(animationScope = animationScope) }
     LaunchedEffect(key1 = state) {
         snapshotFlow { state.isActive }.collectLatest { active ->
             state.progress.animateTo(
@@ -240,6 +248,11 @@ private fun StickerDeleteOverlay(
             modifier = Modifier.align(alignment = Alignment.BottomCenter),
         )
         state.draggedSticker?.let { sticker ->
+            // 하단의 딤과 흐림에 가려지지 않고 옮기는 스티커보다는 아래에 오도록 여기서 그린다.
+            StickerAlignmentGuides(
+                state = state.alignment,
+                modifier = Modifier.matchParentSize(),
+            )
             StickerSelectionFrame(
                 selected = true,
                 onDuplicateClick = {},
@@ -248,7 +261,7 @@ private fun StickerDeleteOverlay(
                 modifier = Modifier
                     .stickerPlacement(
                         side = { state.placement.sidePx },
-                        center = { state.placement.center },
+                        center = { state.placement.center + state.alignment.visualOffset },
                     )
                     .graphicsLayer { rotationZ = state.placement.rotationDegrees },
             ) {
