@@ -3,13 +3,16 @@ package com.hachiware.scoop.core.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -18,34 +21,49 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
-import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
 /**
- * 플로팅 [ScoopBottomBar]의 배치 및 여백 계산에 사용하는 기본 치수.
+ * 하단 고정 [ScoopBottomBar]의 배치·치수·색상 기본값.
+ * 스타일이나 간격 변경 시 이 객체의 토큰만 수정해 일괄 반영할 수 있다.
  */
 object ScoopBottomBarDefaults {
-    /** 시스템 내비게이션 바 위로 띄우는 하단 여백. */
-    val BottomMargin: Dp = ScoopSpacing.spacing16
+    /** 바텀 바 배경색. */
+    val ContainerColor: Color = ScoopColors.bgBase
 
-    /** 기본 폰트 스케일 기준 바 자체의 높이. */
-    val BarHeight: Dp = 69.dp
+    /** 선택된 탭의 아이콘·텍스트 색상. */
+    val SelectedContentColor: Color = Color.White
 
-    /** 플로팅 바텀 바가 차지하는 하단 총 여유 공간(바 높이 + 하단 여백). */
-    val ReservedBottomSpace: Dp = BarHeight + BottomMargin
+    /** 미선택 탭의 아이콘·텍스트 색상. */
+    val UnselectedContentColor: Color = ScoopColors.textTertiary
+
+    /** 시스템 내비게이션 바 인셋을 제외한 바 자체의 높이. */
+    val BarHeight: Dp = 64.dp
+
+    /** 가운데 탭 기준 좌우 탭 사이의 가로 간격. */
+    val TabSpacing: Dp = 18.dp
+
+    /** 개별 탭의 최소 가로 너비. */
+    val TabMinWidth: Dp = 67.dp
+
+    /** 아이콘과 라벨 사이 세로 간격. */
+    val IconLabelSpacing: Dp = ScoopSpacing.spacing4
+
+    /** 스크롤 콘텐츠 하단에 확보할 바텀 바 여유 공간. */
+    val ReservedBottomSpace: Dp = BarHeight
 }
 
 /**
- * 플로팅 하단 내비게이션 바의 개별 탭 항목 모델.
+ * 하단 내비게이션 바의 개별 탭 항목 모델.
  *
  * @param key 탭을 식별하는 키.
  * @param label 탭 하단에 표시할 텍스트.
@@ -60,7 +78,9 @@ data class ScoopBottomBarItem<T>(
 )
 
 /**
- * 화면 하단에 플로팅 알약 형태로 표시되는 공용 커스텀 Bottom Navigation Bar.
+ * 기기 내비게이션 바 바로 위에 가로 전체 폭으로 고정되는 공용 Bottom Navigation Bar.
+ *
+ * 가운데 탭을 중심으로 좌우 탭을 [tabSpacing] 간격으로 배치하고 남은 좌우 영역은 빈 공간으로 채운다.
  */
 @Composable
 fun <T> ScoopBottomBar(
@@ -68,18 +88,23 @@ fun <T> ScoopBottomBar(
     selectedKey: T,
     onItemClick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = ScoopBottomBarDefaults.ContainerColor,
+    selectedContentColor: Color = ScoopBottomBarDefaults.SelectedContentColor,
+    unselectedContentColor: Color = ScoopBottomBarDefaults.UnselectedContentColor,
+    tabSpacing: Dp = ScoopBottomBarDefaults.TabSpacing,
 ) {
     Row(
         modifier = modifier
-            .shadow(
-                elevation = 8.dp,
-                shape = ScoopShapes.full,
-            )
-            .clip(shape = ScoopShapes.full)
-            .background(color = ScoopColors.bgFill.copy(alpha = 0.7f))
-            .padding(
-                horizontal = ScoopSpacing.spacing16
-            ),
+            .fillMaxWidth()
+            .background(color = containerColor)
+            // 바텀 바의 빈 영역 터치가 뒤 콘텐츠로 통과하지 않도록 차단한다.
+            .pointerInput(key1 = Unit) { detectTapGestures {} }
+            .navigationBarsPadding()
+            .height(height = ScoopBottomBarDefaults.BarHeight),
+        horizontalArrangement = Arrangement.spacedBy(
+            space = tabSpacing,
+            alignment = Alignment.CenterHorizontally,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { item ->
@@ -87,6 +112,8 @@ fun <T> ScoopBottomBar(
             ScoopBottomBarTab(
                 item = item,
                 selected = selected,
+                selectedContentColor = selectedContentColor,
+                unselectedContentColor = unselectedContentColor,
                 onClick = { onItemClick(item.key) },
             )
         }
@@ -97,17 +124,18 @@ fun <T> ScoopBottomBar(
 private fun <T> ScoopBottomBarTab(
     item: ScoopBottomBarItem<T>,
     selected: Boolean,
+    selectedContentColor: Color,
+    unselectedContentColor: Color,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (selected) ScoopColors.brandDefault else ScoopColors.textTertiary
+    val contentColor = if (selected) selectedContentColor else unselectedContentColor
     val labelStyle = if (selected) ScoopTypography.caption1Medium else ScoopTypography.caption1Regular
     val iconRes = if (selected) item.selectedIconRes else item.iconRes
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(
         modifier = Modifier
-            .defaultMinSize(minWidth = 67.dp)
-            .clip(shape = ScoopShapes.full)
+            .defaultMinSize(minWidth = ScoopBottomBarDefaults.TabMinWidth)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -116,7 +144,7 @@ private fun <T> ScoopBottomBarTab(
             )
             .padding(
                 horizontal = ScoopSpacing.spacing12,
-                vertical = 9.dp,
+                vertical = ScoopSpacing.spacing8,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -127,7 +155,7 @@ private fun <T> ScoopBottomBarTab(
             modifier = Modifier.size(size = ScoopIconSize.size24),
             tint = contentColor,
         )
-        //Spacer(modifier = Modifier.height(height = ScoopSpacing.spacing4))
+        Spacer(modifier = Modifier.height(height = ScoopBottomBarDefaults.IconLabelSpacing))
         Text(
             text = item.label,
             color = contentColor,

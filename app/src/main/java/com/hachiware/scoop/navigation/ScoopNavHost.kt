@@ -7,8 +7,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -19,7 +17,6 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultTransitionSpec
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
-import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
@@ -41,16 +38,16 @@ import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 
 private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
     ScoopBottomBarItem(
-        key = HomeKey,
-        label = "홈",
-        iconRes = ResourceR.drawable.ic_home,
-        selectedIconRes = ResourceR.drawable.ic_home_fill,
-    ),
-    ScoopBottomBarItem(
         key = StickerKey,
         label = "스티커",
         iconRes = ResourceR.drawable.ic_sticker_tab,
         selectedIconRes = ResourceR.drawable.ic_sticker_tab_fill,
+    ),
+    ScoopBottomBarItem(
+        key = HomeKey,
+        label = "홈",
+        iconRes = ResourceR.drawable.ic_home,
+        selectedIconRes = ResourceR.drawable.ic_home_fill,
     ),
     ScoopBottomBarItem(
         key = ArchiveKey,
@@ -165,10 +162,7 @@ internal fun ScoopNavHost() {
                 items = bottomBarItems,
                 selectedKey = navigationState.activeRootRoute,
                 onItemClick = { targetKey -> navigationState.navigate(route = targetKey) },
-                modifier = Modifier
-                    .align(alignment = Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = ScoopBottomBarDefaults.BottomMargin),
+                modifier = Modifier.align(alignment = Alignment.BottomCenter),
             )
         }
     }
