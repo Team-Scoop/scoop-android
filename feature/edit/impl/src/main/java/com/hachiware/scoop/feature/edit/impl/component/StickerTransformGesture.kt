@@ -24,8 +24,9 @@ internal class StickerGesture(
     /** 모서리를 움직이지 않고 떼면 호출한다. */
     val onTap: (() -> Unit)?,
     val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-    val onDragStart: () -> Boolean,
-    val onDrag: (pan: Offset, pointer: Offset) -> Unit,
+    /** 시각은 손가락이 닿은 때와 끌기를 알아챈 때다. 끄는 속도를 재는 데 쓴다. */
+    val onDragStart: (downUptimeMillis: Long, uptimeMillis: Long) -> Boolean,
+    val onDrag: (pan: Offset, pointer: Offset, uptimeMillis: Long) -> Unit,
     val onDragCancel: () -> Unit,
     val onEnd: (released: Boolean) -> Unit,
 )
@@ -67,9 +68,10 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
     val pointers = downEvent.changes
         .filter { change -> change.id == gesture.pointerId || change.changedToDown() }
         .mapTo(destination = mutableSetOf()) { change -> change.id }
-    val start = downEvent.changes
+    val down = downEvent.changes
         .firstOrNull { change -> change.id == gesture.pointerId }
-        ?.position ?: return false
+        ?: return false
+    val start = down.position
     var phase = GesturePhase.Pressing
 
     // 다른 요소가 반응하지 않도록 Initial에서 먼저 받아 소비한다.
@@ -132,16 +134,19 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
     }
 
     var dragged = false
+    var draggedUptimeMillis = down.uptimeMillis
     while (resizeCenter == null && phase == GesturePhase.Pressing && !dragged) {
         val changes = awaitChanges()
         phase = apply(changes = changes)
         if (pointers.size > 1) break
-        val position = changes.firstOrNull { change -> change.id == gesture.pointerId }?.position
-        dragged = position != null &&
-                (position - start).getDistance() > viewConfiguration.touchSlop
+        val change = changes.firstOrNull { change -> change.id == gesture.pointerId } ?: continue
+        dragged = (change.position - start).getDistance() > viewConfiguration.touchSlop
+        draggedUptimeMillis = change.uptimeMillis
     }
     // 한 손가락으로 끌기 시작했을 때만 삭제 UI를 띄운다.
-    if (dragged && phase == GesturePhase.Pressing && gesture.onDragStart()) {
+    if (dragged && phase == GesturePhase.Pressing &&
+        gesture.onDragStart(down.uptimeMillis, draggedUptimeMillis)
+    ) {
         while (phase == GesturePhase.Pressing) {
             val changes = awaitChanges()
             if (changes.size > 1) {
@@ -156,7 +161,11 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
                 if (!change.pressed) {
                     phase = GesturePhase.Released
                 } else if (change.position != change.previousPosition) {
-                    gesture.onDrag(change.position - change.previousPosition, change.position)
+                    gesture.onDrag(
+                        change.position - change.previousPosition,
+                        change.position,
+                        change.uptimeMillis,
+                    )
                 }
                 change.consume()
             }

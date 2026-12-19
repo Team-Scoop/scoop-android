@@ -307,20 +307,20 @@ private fun StickerDeleteOverlay(
     val navigationBarInset = WindowInsets.navigationBars.getBottom(density = density)
 
     Box(modifier = modifier) {
+        // 삭제 위치에 들어오면 아이콘 중심으로 모이며 작아지고, 벗어나면 손가락 위치로 돌아온다.
+        val captureProgress = animateFloatAsState(
+            targetValue = if (state.isOverTarget) 1f else 0f,
+            animationSpec = tween(durationMillis = DeleteCaptureMillis),
+            label = "StickerDeleteCaptureProgress",
+        )
+        // 옮기는 스티커보다 아래에 오도록 여기서 그린다. 손을 뗀 뒤에도 사라지는 모습이 보이도록 남겨 둔다.
+        StickerAlignmentGuides(
+            state = state.alignment,
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = 1f - captureProgress.value },
+        )
         state.draggedSticker?.let { sticker ->
-            // 삭제 위치에 들어오면 아이콘 중심으로 모이며 작아지고, 벗어나면 손가락 위치로 돌아온다.
-            val captureProgress = animateFloatAsState(
-                targetValue = if (state.isOverTarget) 1f else 0f,
-                animationSpec = tween(durationMillis = DeleteCaptureMillis),
-                label = "StickerDeleteCaptureProgress",
-            )
-            // 옮기는 스티커보다 아래에 오도록 여기서 그린다.
-            StickerAlignmentGuides(
-                state = state.alignment,
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = 1f - captureProgress.value },
-            )
             // 삭제 위치에서는 원래 크기와 상관없이 삭제 액션만 한 크기가 된다. 이미 더 작은 스티커는 키우지 않는다.
             val capturedSidePx = with(receiver = density) { DeleteCaptureSize.toPx() }
             val displayedSidePx = {
