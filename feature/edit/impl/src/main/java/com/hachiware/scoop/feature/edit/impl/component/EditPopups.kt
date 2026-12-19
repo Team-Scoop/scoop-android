@@ -41,7 +41,7 @@ internal fun InstagramNotInstalledPopup(
     )
 }
 
-@Preview(name = "EditPopups", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(name = "EditPopups", showBackground = true, backgroundColor = 0xFF222427)
 @Composable
 private fun EditPopupsPreview() {
     Column(

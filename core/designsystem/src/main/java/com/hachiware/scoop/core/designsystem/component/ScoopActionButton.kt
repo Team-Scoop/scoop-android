@@ -124,7 +124,7 @@ fun ScoopActionButton(
     }
 }
 
-@Preview(name = "ScoopActionButton", showBackground = true, backgroundColor = 0xFF191919)
+@Preview(name = "ScoopActionButton", showBackground = true, backgroundColor = 0xFF191B1D)
 @Composable
 private fun ScoopActionButtonPreview() {
     Column(

@@ -96,7 +96,7 @@ private fun ScoopStickerCardContent(
 @Preview(
     name = "ScoopStickerCard · Default / Pressed",
     showBackground = true,
-    backgroundColor = 0xFF232323
+    backgroundColor = 0xFF222427
 )
 @Composable
 private fun ScoopStickerCardPreview() {

@@ -61,7 +61,7 @@ internal fun ShareTextButton(
     }
 }
 
-@Preview(name = "ShareTextButton", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ShareTextButton", showBackground = true, backgroundColor = 0xFF090A0C)
 @Composable
 private fun ShareTextButtonPreview() {
     ShareTextButton(onClick = {})
