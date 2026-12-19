@@ -1,6 +1,6 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
-import androidx.compose.animation.Animatable as ColorAnimatable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -376,11 +377,14 @@ private fun AlignmentGuideLine(
     val visible by remember { derivedStateOf { guide() != null } }
     // 중앙선은 정렬됐을 때만 있으므로, 숨은 동안에도 정렬 색으로 둔다.
     val aligned by remember { derivedStateOf { guide()?.aligned ?: centerLine } }
-    val targetColor = if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp
     // 숨었다가 나타날 때는 색을 바꾸는 애니메이션 없이 그때의 색으로 시작한다.
-    val color = remember(key1 = visible) { ColorAnimatable(initialValue = targetColor) }
-    LaunchedEffect(key1 = color, key2 = targetColor) {
-        color.animateTo(targetValue = targetColor, animationSpec = tween(durationMillis = GuideColorMillis))
+    // `key`의 인자에 이름을 붙이면 Compose compiler가 실패하므로 이름 없이 넘긴다.
+    val color = key(visible) {
+        animateColorAsState(
+            targetValue = if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp,
+            animationSpec = tween(durationMillis = GuideColorMillis),
+            label = "AlignmentGuideColor",
+        )
     }
     val fade = remember { Animatable(initialValue = 0f) }
     LaunchedEffect(key1 = visible) {
