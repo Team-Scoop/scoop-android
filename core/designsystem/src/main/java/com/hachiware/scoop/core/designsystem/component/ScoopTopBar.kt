@@ -77,7 +77,7 @@ fun ScoopBrandTopBar(
     ScoopTopBar(
         title = {
             Image(
-                painter = painterResource(id = ResourceR.drawable.scoop_logo),
+                painter = painterResource(id = ResourceR.drawable.scoop_redesign_logo),
                 contentDescription = "scoop",
                 modifier = Modifier.size(width = BrandLogoWidth, height = BrandLogoHeight),
                 contentScale = ContentScale.Fit,

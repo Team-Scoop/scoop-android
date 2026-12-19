@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -88,6 +89,8 @@ fun ScoopActionButton(
     contentColor: Color,
     modifier: Modifier = Modifier,
     size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
+    shape: Shape = ScoopShapes.full,
+    enabled: Boolean = true,
     pressedContainerColor: Color =
         Color.Black.copy(alpha = PressedDimAlpha).compositeOver(background = containerColor),
     textStyle: TextStyle = when (size) {
@@ -100,10 +103,10 @@ fun ScoopActionButton(
     val isPressed = interactionSource.collectIsPressedAsState()
     val backgroundColor = remember(key1 = containerColor) { Animatable(initialValue = containerColor) }
 
-    LaunchedEffect(key1 = backgroundColor, key2 = pressedContainerColor) {
+    LaunchedEffect(key1 = backgroundColor, key2 = pressedContainerColor, key3 = enabled) {
         snapshotFlow { isPressed.value }.collectLatest { pressed ->
             backgroundColor.animateTo(
-                targetValue = if (pressed) pressedContainerColor else containerColor,
+                targetValue = if (enabled && pressed) pressedContainerColor else containerColor,
                 animationSpec = tween(durationMillis = PressColorTransitionMillis),
             )
         }
@@ -113,11 +116,12 @@ fun ScoopActionButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = size.minHeight)
-            .clip(shape = ScoopShapes.full)
-            .drawBackground(shape = ScoopShapes.full) { backgroundColor.value }
+            .clip(shape = shape)
+            .drawBackground(shape = shape) { backgroundColor.value }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )

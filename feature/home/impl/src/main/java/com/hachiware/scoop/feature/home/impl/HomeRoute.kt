@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.home.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -14,12 +15,16 @@ import kotlinx.coroutines.flow.Flow
 /** 본 앱과 데모 앱이 홈 탭 목적지를 등록한다. */
 fun EntryProviderScope<NavKey>.registerHomeScreen(
     onSearchClick: () -> Unit = {},
+    onSwipeUpTrigger: (() -> Unit)? = null,
+    onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
     entry<HomeKey> {
         val viewModel = hiltViewModel<HomeViewModel>()
         HomeRoute(
             viewModel = viewModel,
             onSearchClick = onSearchClick,
+            onSwipeUpTrigger = onSwipeUpTrigger,
+            onBottomBarVisibilityChange = onBottomBarVisibilityChange,
         )
     }
 }
@@ -29,13 +34,33 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
 internal fun HomeRoute(
     viewModel: HomeViewModel,
     onSearchClick: () -> Unit,
+    onSwipeUpTrigger: (() -> Unit)? = null,
+    onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(key1 = uiState.isTemplateSelectorVisible) {
+        onBottomBarVisibilityChange(!uiState.isTemplateSelectorVisible)
+    }
+    DisposableEffect(key1 = Unit) {
+        onDispose {
+            onBottomBarVisibilityChange(true)
+        }
+    }
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     HomeScreen(
         uiState = uiState,
         onSearchClick = onSearchClick,
+        onSwipeUpTrigger = {
+            viewModel.onMoveToNextSection()
+            onSwipeUpTrigger?.invoke()
+        },
+        onSwipeDownTrigger = viewModel::onMoveToPreviousSection,
+        onTemplateLabelClick = viewModel::onOpenTemplateSelector,
+        onDismissTemplateSelector = viewModel::onDismissTemplateSelector,
+        onToggleTemplateSelectorSection = viewModel::onToggleTemplateSelectorSection,
+        onConfirmTemplateSelection = viewModel::onConfirmTemplateSelection,
     )
 }
 

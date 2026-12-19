@@ -8,7 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
@@ -84,12 +87,15 @@ internal fun ScoopNavHost() {
         homeRoute = HomeKey,
         topLevelRoutes = topLevelDestinations,
     )
+    var isHomeBottomBarVisible by remember { mutableStateOf(value = true) }
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
         registerSplashScreen(
             onFinished = { navigationState.navigateClearingStart(route = HomeKey) },
         )
-        registerHomeScreen()
+        registerHomeScreen(
+            onBottomBarVisibilityChange = { visible -> isHomeBottomBarVisible = visible },
+        )
         registerStickerScreen(
             onCategoryClick = { keyword ->
                 navigationState.navigate(route = StickerTabListKey(keyword = keyword))
@@ -134,7 +140,8 @@ internal fun ScoopNavHost() {
         registerEditScreen(onBackClick = navigationState::goBack)
     }
     val currentDestination = navigationState.currentDestination
-    val isBottomBarVisible = navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey
+    val isBottomBarVisible = (navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey) &&
+        !(currentDestination is HomeKey && !isHomeBottomBarVisible)
     val overlaySceneStrategy = remember { OverlayInPaneSceneStrategy<NavKey>() }
     val defaultTransition = remember { defaultTransitionSpec<NavKey>() }
 
