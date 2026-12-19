@@ -186,7 +186,8 @@ internal fun EditScreen(
                         imageUri = uiState.imageUri,
                         stickers = uiState.stickers,
                         selectedStickerId = uiState.selectedStickerId,
-                        stickerInteractive = uiState.mode != EditMode.Sharing,
+                        // 스티커 패널이 열려 있으면 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
+                        stickerInteractive = uiState.mode == EditMode.Editing,
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
                         movableArea = { canvasAreaCoordinates.value },
