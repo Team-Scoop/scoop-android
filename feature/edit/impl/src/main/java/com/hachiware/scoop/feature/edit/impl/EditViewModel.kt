@@ -221,6 +221,10 @@ private fun EditKey.toInitialDocument(): EditDocument =
         if (position == null) {
             document.addSticker(stickerKey = stickerKey)
         } else {
-            document.addStickerAt(stickerKey = stickerKey, centerX = position.x, centerY = position.y)
+            document.addStickerAt(
+                stickerKey = stickerKey,
+                centerX = position.x,
+                centerY = position.y
+            )
         }
     }

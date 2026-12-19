@@ -12,17 +12,22 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
-
-private const val StickerHoldMillis = 200L
+import kotlin.math.PI
+import kotlin.math.atan2
 
 /** 스티커가 잡은 제스처다. 이동량과 포인터 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
 internal class StickerGesture(
     val stickerId: Long,
     val pointerId: PointerId,
+    /** null이 아니면 모서리를 잡은 것이라, 한 손가락은 이 점을 중심으로 크기와 회전을 바꾼다. */
+    val resizeCenter: (() -> Offset?)?,
+    /** 모서리를 움직이지 않고 떼면 호출한다. */
+    val onTap: (() -> Unit)?,
     val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-    val onHold: () -> Boolean,
-    val onHeldDrag: (pan: Offset, pointer: Offset) -> Unit,
-    val onHoldCancel: () -> Unit,
+    /** 시각은 손가락이 닿은 때와 끌기를 알아챈 때다. 끄는 속도를 재는 데 쓴다. */
+    val onDragStart: (downUptimeMillis: Long, uptimeMillis: Long) -> Boolean,
+    val onDrag: (pan: Offset, pointer: Offset, uptimeMillis: Long) -> Unit,
+    val onDragCancel: () -> Unit,
     val onEnd: (released: Boolean) -> Unit,
 )
 
@@ -63,9 +68,10 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
     val pointers = downEvent.changes
         .filter { change -> change.id == gesture.pointerId || change.changedToDown() }
         .mapTo(destination = mutableSetOf()) { change -> change.id }
-    val start = downEvent.changes
+    val down = downEvent.changes
         .firstOrNull { change -> change.id == gesture.pointerId }
-        ?.position ?: return false
+        ?: return false
+    val start = down.position
     var phase = GesturePhase.Pressing
 
     // 다른 요소가 반응하지 않도록 Initial에서 먼저 받아 소비한다.
@@ -96,23 +102,55 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         return if (pointers.isEmpty()) GesturePhase.Released else GesturePhase.Pressing
     }
 
-    val leftHold = withTimeoutOrNull(timeMillis = StickerHoldMillis) {
-        while (phase == GesturePhase.Pressing) {
+    val resizeCenter = gesture.resizeCenter
+    if (resizeCenter != null) {
+        // touch slop을 넘긴 뒤부터 반영한다. 두 번째 손가락이 닿으면 아래의 두 손가락 조작으로 넘어간다.
+        var previous = start
+        var moved = false
+        while (phase == GesturePhase.Pressing && pointers.size == 1) {
             val changes = awaitChanges()
-            phase = apply(changes = changes)
-            val position = changes.firstOrNull { change -> change.id == gesture.pointerId }?.position
-            val moved = position == null ||
-                    (position - start).getDistance() > viewConfiguration.touchSlop
-            if (pointers.size > 1 || moved) break
+            if (changes.size > 1) {
+                phase = apply(changes = changes)
+                break
+            }
+            val change = changes.single()
+            if (state.gesture !== gesture || change.isConsumed) {
+                phase = GesturePhase.Cancelled
+                break
+            }
+            moved = moved || (change.position - start).getDistance() > viewConfiguration.touchSlop
+            if (!change.pressed) {
+                phase = GesturePhase.Released
+                if (!moved) gesture.onTap?.invoke()
+            } else if (moved) {
+                val center = resizeCenter()
+                if (center != null) {
+                    gesture.resize(from = previous - center, to = change.position - center)
+                }
+                previous = change.position
+            }
+            change.consume()
         }
-        true
     }
-    // 대기 중에 스티커 쪽에서 제스처를 끝냈으면 들지 않는다. 들면 내려놓을 주체가 없다.
-    if (leftHold == null && state.gesture === gesture && pointers.size == 1 && gesture.onHold()) {
+
+    var dragged = false
+    var draggedUptimeMillis = down.uptimeMillis
+    while (resizeCenter == null && phase == GesturePhase.Pressing && !dragged) {
+        val changes = awaitChanges()
+        phase = apply(changes = changes)
+        if (pointers.size > 1) break
+        val change = changes.firstOrNull { change -> change.id == gesture.pointerId } ?: continue
+        dragged = (change.position - start).getDistance() > viewConfiguration.touchSlop
+        draggedUptimeMillis = change.uptimeMillis
+    }
+    // 한 손가락으로 끌기 시작했을 때만 삭제 UI를 띄운다.
+    if (dragged && phase == GesturePhase.Pressing &&
+        gesture.onDragStart(down.uptimeMillis, draggedUptimeMillis)
+    ) {
         while (phase == GesturePhase.Pressing) {
             val changes = awaitChanges()
             if (changes.size > 1) {
-                gesture.onHoldCancel()
+                gesture.onDragCancel()
                 phase = apply(changes = changes)
                 break
             }
@@ -123,7 +161,11 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
                 if (!change.pressed) {
                     phase = GesturePhase.Released
                 } else if (change.position != change.previousPosition) {
-                    gesture.onHeldDrag(change.position - change.previousPosition, change.position)
+                    gesture.onDrag(
+                        change.position - change.previousPosition,
+                        change.position,
+                        change.uptimeMillis,
+                    )
                 }
                 change.consume()
             }
@@ -133,4 +175,21 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         phase = apply(changes = awaitChanges())
     }
     return phase == GesturePhase.Released
+}
+
+/** 중심에 너무 가까우면 배율이 튀므로 계산하지 않는다. */
+private const val MinResizeDistancePx = 1f
+
+private fun StickerGesture.resize(from: Offset, to: Offset) {
+    val distance = from.getDistance()
+    if (distance <= MinResizeDistancePx) return
+    onTransform(Offset.Zero, to.getDistance() / distance, angleBetween(from = from, to = to))
+}
+
+private fun angleBetween(from: Offset, to: Offset): Float {
+    val radians = atan2(y = to.y, x = to.x) - atan2(y = from.y, x = from.x)
+    var degrees = radians * 180f / PI.toFloat()
+    if (degrees > 180f) degrees -= 360f
+    if (degrees < -180f) degrees += 360f
+    return degrees
 }

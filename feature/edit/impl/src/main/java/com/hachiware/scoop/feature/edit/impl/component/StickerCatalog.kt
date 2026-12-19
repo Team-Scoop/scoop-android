@@ -1,8 +1,8 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
 import androidx.annotation.DrawableRes
-import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 private val StickerCategory.imageResIds: List<Int>
     get() = when (this) {
@@ -56,10 +56,13 @@ internal val StickerCategory.stickerKeys: List<String>
 private const val ResourceStickerKeyPrefix = "res:"
 
 /** 스티커 리소스의 키. 리소스 ID는 빌드마다 바뀔 수 있어 앱 밖에 저장하지 않는다. */
-internal fun resourceStickerKey(@DrawableRes imageResId: Int): String = "$ResourceStickerKeyPrefix$imageResId"
+internal fun resourceStickerKey(@DrawableRes imageResId: Int): String =
+    "$ResourceStickerKeyPrefix$imageResId"
 
 @DrawableRes
 internal fun stickerDrawableRes(stickerKey: String): Int =
-    requireNotNull(value = stickerKey.removePrefix(prefix = ResourceStickerKeyPrefix).toIntOrNull()) {
+    requireNotNull(
+        value = stickerKey.removePrefix(prefix = ResourceStickerKeyPrefix).toIntOrNull()
+    ) {
         "리소스 스티커 키가 아니다: $stickerKey"
     }

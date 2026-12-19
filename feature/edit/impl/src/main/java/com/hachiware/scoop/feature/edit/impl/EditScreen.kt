@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -78,6 +79,7 @@ import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteArea
+import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteDim
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
@@ -186,13 +188,18 @@ internal fun EditScreen(
                         imageUri = uiState.imageUri,
                         stickers = uiState.stickers,
                         selectedStickerId = uiState.selectedStickerId,
-                        stickerInteractive = uiState.mode != EditMode.Sharing,
+                        // 스티커 패널이 열려 있으면 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
+                        stickerInteractive = uiState.mode == EditMode.Editing,
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
                             .horizontalPadding { canvasHorizontalPadding.value },
+                    )
+                    StickerDeleteDim(
+                        state = deleteState,
+                        modifier = Modifier.matchParentSize(),
                     )
                     ScoopBackButton(
                         onClick = onBackClick,
@@ -207,7 +214,9 @@ internal fun EditScreen(
                         canRedo = uiState.history.canRedo,
                         onUndoClick = onUndoClick,
                         onRedoClick = onRedoClick,
-                        modifier = Modifier.align(alignment = Alignment.BottomStart),
+                        modifier = Modifier
+                            .align(alignment = Alignment.BottomStart)
+                            .graphicsLayer { alpha = deleteState.controlsAlpha },
                     )
                 }
                 AnimatedContent(
@@ -225,6 +234,11 @@ internal fun EditScreen(
                             onTemplateClick = onTemplateClick,
                             onStickerClick = onStickerClick,
                             onNextClick = onNextClick,
+                            modifier = Modifier
+                                .onPlaced { coordinates ->
+                                    deleteState.onBottomBarPlaced(coordinates = coordinates)
+                                }
+                                .graphicsLayer { alpha = deleteState.controlsAlpha },
                         )
 
                         EditMode.Sharing -> EditSharePanel(
