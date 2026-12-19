@@ -6,7 +6,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
-import com.hachiware.scoop.core.designsystem.component.ScoopStickerFrameInset
 import kotlin.math.roundToInt
 
 /** 제스처 중 포인터 위치와 캔버스 크기를 얻기 위해 배치 정보를 리컴포지션 없이 보관한다. */
@@ -21,7 +20,7 @@ internal fun Modifier.stickerPlacement(
 ): Modifier =
     layout { measurable, constraints ->
         val area = IntSize(width = constraints.maxWidth, height = constraints.maxHeight)
-        val framedSide = side(area).roundToInt() + ScoopStickerFrameInset.roundToPx() * 2
+        val framedSide = side(area).roundToInt() + StickerFrameInset.roundToPx() * 2
         val placeable = measurable.measure(
             constraints = Constraints.fixed(
                 width = framedSide,

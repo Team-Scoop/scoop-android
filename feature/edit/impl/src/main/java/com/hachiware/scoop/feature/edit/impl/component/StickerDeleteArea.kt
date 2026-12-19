@@ -36,7 +36,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
-import com.hachiware.scoop.core.designsystem.component.ScoopStickerSelectionFrame
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
@@ -234,7 +233,7 @@ private fun StickerDeleteOverlay(
             modifier = Modifier.align(alignment = Alignment.BottomCenter),
         )
         state.draggedSticker?.let { sticker ->
-            ScoopStickerSelectionFrame(
+            StickerSelectionFrame(
                 selected = true,
                 onDuplicateClick = {},
                 modifier = Modifier

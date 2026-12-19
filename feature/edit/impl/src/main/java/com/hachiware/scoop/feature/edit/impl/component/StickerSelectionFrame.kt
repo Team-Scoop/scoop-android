@@ -1,4 +1,4 @@
-package com.hachiware.scoop.core.designsystem.component
+package com.hachiware.scoop.feature.edit.impl.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -29,11 +29,11 @@ import com.hachiware.scoop.core.resource.R
 
 private val HandleSize = ScoopIconSize.size28
 
-val ScoopStickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
+internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 
 /** 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다. */
 @Composable
-fun ScoopStickerSelectionFrame(
+internal fun StickerSelectionFrame(
     selected: Boolean,
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,18 +101,18 @@ private fun StickerHandle(
 }
 
 @Preview(
-    name = "ScoopStickerSelectionFrame · Selected / Default",
+    name = "StickerSelectionFrame · Selected / Default",
     showBackground = true,
     backgroundColor = 0xFF222427
 )
 @Composable
-private fun ScoopStickerSelectionFramePreview() {
+private fun StickerSelectionFramePreview() {
     Column(
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing40),
     ) {
         listOf(true, false).forEach { selected ->
-            ScoopStickerSelectionFrame(
+            StickerSelectionFrame(
                 selected = selected,
                 onDuplicateClick = {},
             ) {

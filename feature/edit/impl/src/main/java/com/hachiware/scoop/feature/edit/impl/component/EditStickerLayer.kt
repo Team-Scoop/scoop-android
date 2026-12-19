@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
-import com.hachiware.scoop.core.designsystem.component.ScoopStickerSelectionFrame
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlin.math.PI
@@ -218,7 +217,7 @@ private fun PlacedStickerItem(
         commitLive()
     }
 
-    ScoopStickerSelectionFrame(
+    StickerSelectionFrame(
         selected = selected,
         onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
         modifier = modifier
