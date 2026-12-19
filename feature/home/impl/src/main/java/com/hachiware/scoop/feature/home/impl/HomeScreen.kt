@@ -163,6 +163,7 @@ internal fun HomeScreen(
     onDismissTemplateSelector: () -> Unit = {},
     onToggleTemplateSelectorSection: (Int) -> Unit = {},
     onConfirmTemplateSelection: () -> Unit = {},
+    onBannerClick: (String, Int) -> Unit = { _, _ -> },
 ) {
     BackHandler(
         enabled = uiState.isTemplateSelectorVisible,
@@ -459,6 +460,10 @@ internal fun HomeScreen(
                                 HomeBanner(
                                     pagerState = pagerStates[sectionIndex],
                                     banners = bannersForSection(sectionIndex = sectionIndex),
+                                    onBannerClick = { imageResId ->
+                                        val sectionKeyword = uiState.templateSections[sectionIndex].title
+                                        onBannerClick(sectionKeyword, imageResId)
+                                    },
                                 )
 
                                 if (showSwipeUpGuide) {
@@ -523,6 +528,7 @@ private fun calculateSignedDampedPullOffset(
 private fun HomeBanner(
     pagerState: PagerState,
     banners: List<HomeBannerItem>,
+    onBannerClick: (Int) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -548,6 +554,7 @@ private fun HomeBanner(
                     stop = BannerInactiveHeight,
                     fraction = pageOffset,
                 )
+                val bannerInteractionSource = remember { MutableInteractionSource() }
 
                 Box(
                     modifier = Modifier
@@ -559,7 +566,13 @@ private fun HomeBanner(
                         modifier = Modifier
                             .width(width = BannerWidth)
                             .height(height = cardHeight)
-                            .clip(shape = ScoopShapes.card),
+                            .clip(shape = ScoopShapes.card)
+                            .clickable(
+                                interactionSource = bannerInteractionSource,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onBannerClick(banners[page].imageResId) },
+                            ),
                     ) {
                         Image(
                             painter = painterResource(id = banners[page].imageResId),

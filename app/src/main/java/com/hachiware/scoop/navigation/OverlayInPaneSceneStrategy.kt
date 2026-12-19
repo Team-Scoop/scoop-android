@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
@@ -37,6 +38,19 @@ internal data class OverlayInPaneScene<T : Any>(
             ) {
                 backgroundEntry.Content()
             }
+            // 오버레이가 소비하지 않은 탭·드래그 등 모든 포인터 이벤트가 뒤 화면으로 통과하지 않게 차단한다.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(key1 = Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { change -> change.consume() }
+                            }
+                        }
+                    },
+            )
             overlayEntry.Content()
         }
     }
