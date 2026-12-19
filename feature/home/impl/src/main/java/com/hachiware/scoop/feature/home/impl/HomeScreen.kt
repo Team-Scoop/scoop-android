@@ -51,15 +51,12 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp as colorLerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -84,7 +81,6 @@ import com.hachiware.scoop.feature.home.impl.component.templateLabelAccentPalett
 import com.hachiware.scoop.feature.home.impl.contract.HomeUiState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.floor
 
 private val BannerWidth = 296.dp
 private val BannerActiveHeight = 360.dp
@@ -98,12 +94,10 @@ private val IndicatorToSwipeGuideGap = 36.dp
 private val SwipeGuideArrowStep = 8.dp
 private val SwipeGuideArrowSlideOffset = 6.dp
 private val SwipeGuideArrowsAreaHeight = ScoopIconSize.size24 + SwipeGuideArrowStep * 2
-private val BannerGradientSize = 300.dp
 private val CurrentTemplateTopGap = 16.dp
 private val CurrentTemplateBottomGap = 30.dp
 private val CurrentTemplateFallbackHeight = 44.dp
 private val ScrollFadeOffsetBelowLabelBottom = 12.dp
-private const val BannerGradientAlpha = 0.30f
 
 private val PullTriggerThreshold = 96.dp
 private val MaxRawPullDistance = 180.dp
@@ -121,26 +115,12 @@ private const val TemplateSelectorOverlayFadeMillis = 200
 
 private data class HomeBannerItem(
     val imageResId: Int,
-    val gradientStartColor: Color,
-    val gradientEndColor: Color,
 )
 
 private val HomeBanners: List<HomeBannerItem> = listOf(
-    HomeBannerItem(
-        imageResId = ResourceR.drawable.banner_christmas,
-        gradientStartColor = Color(color = 0xFF93A8FF),
-        gradientEndColor = Color(color = 0xFFD3E1D7),
-    ),
-    HomeBannerItem(
-        imageResId = ResourceR.drawable.banner_goodbye,
-        gradientStartColor = Color(color = 0xFFFE7C79),
-        gradientEndColor = Color(color = 0xFFD3E1D7),
-    ),
-    HomeBannerItem(
-        imageResId = ResourceR.drawable.banner_newyear,
-        gradientStartColor = Color(color = 0xFF58C3FD),
-        gradientEndColor = Color(color = 0xFFD3E1D7),
-    ),
+    HomeBannerItem(imageResId = ResourceR.drawable.banner_christmas),
+    HomeBannerItem(imageResId = ResourceR.drawable.banner_goodbye),
+    HomeBannerItem(imageResId = ResourceR.drawable.banner_newyear),
 )
 
 private val ReversedHomeBanners: List<HomeBannerItem> = HomeBanners.reversed()
@@ -174,8 +154,6 @@ internal fun HomeScreen(
     val pagerStates = List(size = sectionCount) {
         rememberPagerState(pageCount = { HomeBanners.size })
     }
-    val activePagerState = pagerStates[uiState.currentSectionIndex]
-    val activeBanners = bannersForSection(sectionIndex = uiState.currentSectionIndex)
 
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -234,50 +212,6 @@ internal fun HomeScreen(
             .fillMaxSize()
             .background(color = ScoopColors.bgBase),
     ) {
-        Box(
-            modifier = Modifier
-                .align(alignment = Alignment.TopEnd)
-                .size(size = BannerGradientSize)
-                .graphicsLayer {
-                    translationY = -visualPullOffsetPx.coerceAtLeast(minimumValue = 0f)
-                }
-                .drawBehind {
-                    val pagePosition =
-                        (activePagerState.currentPage + activePagerState.currentPageOffsetFraction)
-                            .coerceIn(
-                                minimumValue = 0f,
-                                maximumValue = (activeBanners.size - 1).toFloat(),
-                            )
-                    val lowerIndex = floor(x = pagePosition).toInt()
-                    val upperIndex =
-                        (lowerIndex + 1).coerceAtMost(maximumValue = activeBanners.lastIndex)
-                    val fraction = pagePosition - lowerIndex
-
-                    val startColor = colorLerp(
-                        start = activeBanners[lowerIndex].gradientStartColor,
-                        stop = activeBanners[upperIndex].gradientStartColor,
-                        fraction = fraction,
-                    )
-                    val endColor = colorLerp(
-                        start = activeBanners[lowerIndex].gradientEndColor,
-                        stop = activeBanners[upperIndex].gradientEndColor,
-                        fraction = fraction,
-                    )
-
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colorStops = arrayOf(
-                                0.0f to startColor.copy(alpha = BannerGradientAlpha),
-                                0.45f to endColor.copy(alpha = BannerGradientAlpha * 0.5f),
-                                1.0f to Color.Transparent,
-                            ),
-                            center = Offset(x = size.width, y = 0f),
-                            radius = size.minDimension,
-                        ),
-                    )
-                },
-        )
-
         Scaffold(
             topBar = {
                 ScoopBrandTopBar(
