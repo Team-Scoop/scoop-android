@@ -12,11 +12,17 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.PI
+import kotlin.math.atan2
 
 /** 스티커가 잡은 제스처다. 이동량과 포인터 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
 internal class StickerGesture(
     val stickerId: Long,
     val pointerId: PointerId,
+    /** null이 아니면 모서리를 잡은 것이라, 한 손가락은 이 점을 중심으로 크기와 회전을 바꾼다. */
+    val resizeCenter: (() -> Offset?)?,
+    /** 모서리를 움직이지 않고 떼면 호출한다. */
+    val onTap: (() -> Unit)?,
     val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
     val onDragStart: () -> Boolean,
     val onDrag: (pan: Offset, pointer: Offset) -> Unit,
@@ -94,8 +100,39 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         return if (pointers.isEmpty()) GesturePhase.Released else GesturePhase.Pressing
     }
 
+    val resizeCenter = gesture.resizeCenter
+    if (resizeCenter != null) {
+        // touch slop을 넘긴 뒤부터 반영한다. 두 번째 손가락이 닿으면 아래의 두 손가락 조작으로 넘어간다.
+        var previous = start
+        var moved = false
+        while (phase == GesturePhase.Pressing && pointers.size == 1) {
+            val changes = awaitChanges()
+            if (changes.size > 1) {
+                phase = apply(changes = changes)
+                break
+            }
+            val change = changes.single()
+            if (state.gesture !== gesture || change.isConsumed) {
+                phase = GesturePhase.Cancelled
+                break
+            }
+            moved = moved || (change.position - start).getDistance() > viewConfiguration.touchSlop
+            if (!change.pressed) {
+                phase = GesturePhase.Released
+                if (!moved) gesture.onTap?.invoke()
+            } else if (moved) {
+                val center = resizeCenter()
+                if (center != null) {
+                    gesture.resize(from = previous - center, to = change.position - center)
+                }
+                previous = change.position
+            }
+            change.consume()
+        }
+    }
+
     var dragged = false
-    while (phase == GesturePhase.Pressing && !dragged) {
+    while (resizeCenter == null && phase == GesturePhase.Pressing && !dragged) {
         val changes = awaitChanges()
         phase = apply(changes = changes)
         if (pointers.size > 1) break
@@ -129,4 +166,21 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         phase = apply(changes = awaitChanges())
     }
     return phase == GesturePhase.Released
+}
+
+/** 중심에 너무 가까우면 배율이 튀므로 계산하지 않는다. */
+private const val MinResizeDistancePx = 1f
+
+private fun StickerGesture.resize(from: Offset, to: Offset) {
+    val distance = from.getDistance()
+    if (distance <= MinResizeDistancePx) return
+    onTransform(Offset.Zero, to.getDistance() / distance, angleBetween(from = from, to = to))
+}
+
+private fun angleBetween(from: Offset, to: Offset): Float {
+    val radians = atan2(y = to.y, x = to.x) - atan2(y = from.y, x = from.x)
+    var degrees = radians * 180f / PI.toFloat()
+    if (degrees > 180f) degrees -= 360f
+    if (degrees < -180f) degrees += 360f
+    return degrees
 }

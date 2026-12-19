@@ -51,7 +51,13 @@ private const val DeleteIndicatorActiveScale = 1.25f
 
 private val DeleteTargetPadding = 32.dp
 
-internal data class DraggedSticker(val id: Long, val stickerKey: String)
+internal data class DraggedSticker(
+    val id: Long,
+    val stickerKey: String,
+    /** 원래 스티커의 누름 애니메이션을 이어서 그린다. */
+    val pressProgress: () -> Float,
+    val radiusScale: () -> Float,
+)
 
 /** 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
 internal data class DraggedStickerPlacement(
@@ -147,7 +153,8 @@ internal class StickerDeleteState {
     private fun attachedArea(): LayoutCoordinates? =
         areaCoordinates?.takeIf { coordinates -> coordinates.isAttached }
 
-    private fun placementOf(
+    /** 배치 정보를 아직 얻지 못했으면 null이다. */
+    fun placementOf(
         layer: LayoutCoordinates,
         transform: StickerTransform
     ): DraggedStickerPlacement? {
@@ -236,6 +243,8 @@ private fun StickerDeleteOverlay(
             StickerSelectionFrame(
                 selected = true,
                 onDuplicateClick = {},
+                pressProgress = sticker.pressProgress,
+                radiusScale = sticker.radiusScale,
                 modifier = Modifier
                     .stickerPlacement(
                         side = { state.placement.sidePx },

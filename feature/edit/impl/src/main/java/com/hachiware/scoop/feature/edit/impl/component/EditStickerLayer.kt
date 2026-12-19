@@ -2,7 +2,9 @@ package com.hachiware.scoop.feature.edit.impl.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -23,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -32,10 +33,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
-import kotlin.math.PI
-import kotlin.math.atan2
 
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
@@ -122,7 +122,7 @@ private fun PlacedStickerItem(
     val currentCallbacks by rememberUpdatedState(newValue = callbacks)
     var liveTransform by remember { mutableStateOf<StickerTransform?>(value = null) }
     val transform = remember { { liveTransform ?: committedTransform } }
-    val handleCoordinates = remember { LayoutCoordinatesHolder() }
+    val radiusScale = remember { { transform().scale / EditDocument.DefaultStickerScale } }
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
@@ -131,6 +131,13 @@ private fun PlacedStickerItem(
 
     val appearScale =
         remember { Animatable(initialValue = if (animateAppearance) AppearStartScale else 1f) }
+
+    var isPressed by remember { mutableStateOf(value = false) }
+    val pressProgress = animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = tween(durationMillis = PressTransitionMillis),
+        label = "StickerPressProgress",
+    )
 
     LaunchedEffect(key1 = sticker.transform) { liveTransform = null }
     LaunchedEffect(key1 = Unit) {
@@ -188,7 +195,12 @@ private fun PlacedStickerItem(
     fun startDrag(): Boolean {
         val layer = layerCoordinates.value ?: return false
         return deleteState.startDrag(
-            sticker = DraggedSticker(id = stickerId, stickerKey = sticker.stickerKey),
+            sticker = DraggedSticker(
+                id = stickerId,
+                stickerKey = sticker.stickerKey,
+                pressProgress = { pressProgress.value },
+                radiusScale = radiusScale,
+            ),
             layer = layer,
             transform = transform(),
         )
@@ -208,6 +220,7 @@ private fun PlacedStickerItem(
     }
 
     fun endGesture(released: Boolean) {
+        isPressed = false
         if (deleteState.drop(id = stickerId, released = released)) {
             // 상태에서 빠지기 전까지 한 프레임 다시 보이지 않도록 숨겨 둔다.
             deleted = true
@@ -217,9 +230,46 @@ private fun PlacedStickerItem(
         commitLive()
     }
 
+    fun center(): Offset? {
+        val layer = layerCoordinates.value ?: return null
+        return deleteState.placementOf(layer = layer, transform = transform())?.center
+    }
+
+    // 누른 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
+    suspend fun PointerInputScope.claimStickerGesture(
+        resizeCenter: (() -> Offset?)? = null,
+        onTap: (() -> Unit)? = null,
+    ) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            val claimed = deleteState.beginGesture(
+                gesture = StickerGesture(
+                    stickerId = stickerId,
+                    pointerId = down.id,
+                    resizeCenter = resizeCenter,
+                    onTap = onTap,
+                    onTransform = { pan, zoom, rotation ->
+                        updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
+                    },
+                    onDragStart = ::startDrag,
+                    onDrag = ::drag,
+                    onDragCancel = ::cancelDrag,
+                    onEnd = ::endGesture,
+                ),
+            )
+            if (claimed) {
+                isPressed = true
+                currentCallbacks.onGestureStart(stickerId)
+            }
+        }
+    }
+
     StickerSelectionFrame(
         selected = selected,
         onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
+        pressProgress = { pressProgress.value },
+        radiusScale = radiusScale,
         modifier = modifier
             .stickerPlacement(
                 side = { area -> transform().scale * area.width },
@@ -235,30 +285,8 @@ private fun PlacedStickerItem(
             .then(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
-                        // 누른 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
                         try {
-                            awaitEachGesture {
-                                val down = awaitFirstDown()
-                                down.consume()
-                                val claimed = deleteState.beginGesture(
-                                    gesture = StickerGesture(
-                                        stickerId = stickerId,
-                                        pointerId = down.id,
-                                        onTransform = { pan, zoom, rotation ->
-                                            updateLive(
-                                                canvasPan = pan,
-                                                zoom = zoom,
-                                                rotation = rotation,
-                                            )
-                                        },
-                                        onDragStart = ::startDrag,
-                                        onDrag = ::drag,
-                                        onDragCancel = ::cancelDrag,
-                                        onEnd = ::endGesture,
-                                    ),
-                                )
-                                if (claimed) currentCallbacks.onGestureStart(stickerId)
-                            }
+                            claimStickerGesture()
                         } finally {
                             // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
                             deleteState.cancelGesture(stickerId = stickerId)
@@ -268,41 +296,15 @@ private fun PlacedStickerItem(
                     Modifier
                 },
             ),
-        resizeHandleModifier = Modifier
-            .onPlaced { coordinates -> handleCoordinates.value = coordinates }
-            .pointerInput(key1 = stickerId) {
-                detectResizeGestures(
-                    toLayerPosition = { position ->
-                        val layer = layerCoordinates.value
-                        val handle = handleCoordinates.value
-                        if (layer == null || handle == null || !layer.isAttached || !handle.isAttached) {
-                            null
-                        } else {
-                            layer.localPositionOf(
-                                sourceCoordinates = handle,
-                                relativeToSource = position
-                            )
-                        }
-                    },
-                    center = {
-                        val canvasSize = layerCoordinates.value?.size
-                        val current = transform()
-                        if (canvasSize == null) {
-                            null
-                        } else {
-                            Offset(
-                                x = current.centerX * canvasSize.width,
-                                y = current.centerY * canvasSize.height
-                            )
-                        }
-                    },
-                    onStart = { currentCallbacks.onGestureStart(stickerId) },
-                    onTransform = { zoom, rotation ->
-                        updateLive(canvasPan = Offset.Zero, zoom = zoom, rotation = rotation)
-                    },
-                    onEnd = ::commitLive,
-                )
-            },
+        duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
+            claimStickerGesture(
+                resizeCenter = ::center,
+                onTap = { currentCallbacks.onDuplicateClick(stickerId) },
+            )
+        },
+        resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
+            claimStickerGesture(resizeCenter = ::center)
+        },
     ) {
         Image(
             painter = painterResource(id = stickerDrawableRes(stickerKey = sticker.stickerKey)),
@@ -318,58 +320,7 @@ private fun PlacedStickerItem(
 }
 
 private const val AppearStartScale = 0.6f
-
-/** 스티커가 회전·확대되어도 흔들리지 않도록 포인터 위치를 레이어 좌표로 옮겨 계산한다. */
-private suspend fun PointerInputScope.detectResizeGestures(
-    toLayerPosition: (Offset) -> Offset?,
-    center: () -> Offset?,
-    onStart: () -> Unit,
-    onTransform: (zoom: Float, rotation: Float) -> Unit,
-    onEnd: () -> Unit,
-) {
-    awaitEachGesture {
-        val down = awaitFirstDown()
-        down.consume()
-        onStart()
-        var previous = toLayerPosition(down.position)
-        // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
-        try {
-            while (true) {
-                val change: PointerInputChange = awaitPointerEvent().changes
-                    .firstOrNull { change -> change.id == down.id } ?: break
-                if (!change.pressed) break
-                val current = toLayerPosition(change.position)
-                val origin = center()
-                if (previous != null && current != null && origin != null) {
-                    val previousVector = previous - origin
-                    val currentVector = current - origin
-                    val previousDistance = previousVector.getDistance()
-                    if (previousDistance > MinResizeDistancePx) {
-                        onTransform(
-                            currentVector.getDistance() / previousDistance,
-                            angleBetween(from = previousVector, to = currentVector),
-                        )
-                    }
-                }
-                previous = current
-                change.consume()
-            }
-        } finally {
-            onEnd()
-        }
-    }
-}
-
-/** 중심에 너무 가까우면 배율이 튀므로 계산하지 않는다. */
-private const val MinResizeDistancePx = 1f
-
-private fun angleBetween(from: Offset, to: Offset): Float {
-    val radians = atan2(y = to.y, x = to.x) - atan2(y = from.y, x = from.x)
-    var degrees = radians * 180f / PI.toFloat()
-    if (degrees > 180f) degrees -= 360f
-    if (degrees < -180f) degrees += 360f
-    return degrees
-}
+private const val PressTransitionMillis = 150
 
 @Preview(name = "EditStickerLayer", showBackground = true, widthDp = 320, heightDp = 400)
 @Composable
