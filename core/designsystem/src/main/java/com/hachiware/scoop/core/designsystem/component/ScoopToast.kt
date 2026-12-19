@@ -38,6 +38,7 @@ import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
 private val ToastContainerColor = PrimitiveColor.Gray700
+private val ToastMinHeight = 56.dp
 
 enum class ScoopToastType(
     @DrawableRes val iconRes: Int,
@@ -59,12 +60,10 @@ fun ScoopToast(
     type: ScoopToastType = ScoopToastType.Success,
     action: ScoopToastAction? = null,
 ) {
-    val minHeight = if (action != null) 56.dp else 48.dp
-
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight)
+            .heightIn(min = ToastMinHeight)
             .background(
                 color = ToastContainerColor,
                 shape = RoundedCornerShape(size = ScoopRadius.radius16)
