@@ -29,6 +29,30 @@ internal class HomeViewModel @Inject constructor(
         loadStickerRecommendImages()
     }
 
+    fun onMoveToNextSection() {
+        sendEvent(event = HomeEvent.MoveToNextSection)
+    }
+
+    fun onMoveToPreviousSection() {
+        sendEvent(event = HomeEvent.MoveToPreviousSection)
+    }
+
+    fun onOpenTemplateSelector() {
+        sendEvent(event = HomeEvent.OpenTemplateSelector)
+    }
+
+    fun onDismissTemplateSelector() {
+        sendEvent(event = HomeEvent.DismissTemplateSelector)
+    }
+
+    fun onToggleTemplateSelectorSection(sectionIndex: Int) {
+        sendEvent(event = HomeEvent.ToggleTemplateSelectorSection(sectionIndex = sectionIndex))
+    }
+
+    fun onConfirmTemplateSelection() {
+        sendEvent(event = HomeEvent.ConfirmTemplateSelection)
+    }
+
     private fun loadTodayScoopCategories() {
         viewModelScope.launch {
             val categories = getTodayScoopCategoriesUseCase()
