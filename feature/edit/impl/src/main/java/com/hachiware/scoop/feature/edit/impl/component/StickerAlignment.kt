@@ -1,6 +1,6 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Animatable as ColorAnimatable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,7 +79,8 @@ private class AlignmentAxis(
     private val hold: Float,
     start: Float,
 ) {
-    private val targets = listOf(middle, min + inset + startExtent, max - inset - endExtent)
+    private val targets =
+        listOf(elements = arrayOf(middle, min + inset + startExtent, max - inset - endExtent))
     private var pointer = start
     private var snapped =
         targets.firstOrNull { target -> abs(x = target - start) <= AlignmentTolerancePx }
@@ -140,10 +140,12 @@ private class AlignmentAxis(
 
     /** 순서는 중앙, 시작 가장자리, 끝 가장자리다. 보이지 않는 선은 null이다. */
     fun guides(): List<AlignmentGuide?> = listOf(
-        AlignmentGuide(position = middle, aligned = true)
-            .takeIf { abs(x = center - middle) <= AlignmentTolerancePx },
-        edgeGuide(distance = center - startExtent - min, position = min + inset),
-        edgeGuide(distance = max - center - endExtent, position = max - inset),
+        elements = arrayOf(
+            AlignmentGuide(position = middle, aligned = true)
+                .takeIf { abs(x = center - middle) <= AlignmentTolerancePx },
+            edgeGuide(distance = center - startExtent - min, position = min + inset),
+            edgeGuide(distance = max - center - endExtent, position = max - inset),
+        ),
     )
 
     private fun edgeGuide(distance: Float, position: Float): AlignmentGuide? {
@@ -374,13 +376,11 @@ private fun AlignmentGuideLine(
     val visible by remember { derivedStateOf { guide() != null } }
     // 중앙선은 정렬됐을 때만 있으므로, 숨은 동안에도 정렬 색으로 둔다.
     val aligned by remember { derivedStateOf { guide()?.aligned ?: centerLine } }
+    val targetColor = if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp
     // 숨었다가 나타날 때는 색을 바꾸는 애니메이션 없이 그때의 색으로 시작한다.
-    val color = key(visible) {
-        animateColorAsState(
-            targetValue = if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp,
-            animationSpec = tween(durationMillis = GuideColorMillis),
-            label = "AlignmentGuideColor",
-        )
+    val color = remember(key1 = visible) { ColorAnimatable(initialValue = targetColor) }
+    LaunchedEffect(key1 = color, key2 = targetColor) {
+        color.animateTo(targetValue = targetColor, animationSpec = tween(durationMillis = GuideColorMillis))
     }
     val fade = remember { Animatable(initialValue = 0f) }
     LaunchedEffect(key1 = visible) {

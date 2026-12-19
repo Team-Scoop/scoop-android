@@ -35,10 +35,12 @@ internal class StickerOutline(private val points: List<Offset>) {
         /** 이미지를 읽기 전에 쓰는 정사각 영역 전체다. */
         val Square = StickerOutline(
             points = listOf(
-                Offset(x = -0.5f, y = -0.5f),
-                Offset(x = 0.5f, y = -0.5f),
-                Offset(x = 0.5f, y = 0.5f),
-                Offset(x = -0.5f, y = 0.5f),
+                elements = arrayOf(
+                    Offset(x = -0.5f, y = -0.5f),
+                    Offset(x = 0.5f, y = -0.5f),
+                    Offset(x = 0.5f, y = 0.5f),
+                    Offset(x = -0.5f, y = 0.5f),
+                ),
             ),
         )
     }

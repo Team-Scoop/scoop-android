@@ -105,7 +105,9 @@ internal fun StickerSelectionFrame(
                     }
                     .then(other = duplicateHandleModifier),
             )
-            listOf(Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd).forEach { corner ->
+            listOf(
+                elements = arrayOf(Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd),
+            ).forEach { corner ->
                 Box(
                     modifier = Modifier
                         .align(alignment = corner)
@@ -165,7 +167,7 @@ private fun StickerSelectionFramePreview() {
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing40),
     ) {
-        listOf(true to 0f, true to 1f, false to 0f).forEach { (selected, progress) ->
+        listOf(elements = arrayOf(true to 0f, true to 1f, false to 0f)).forEach { (selected, progress) ->
             StickerSelectionFrame(
                 selected = selected,
                 onDuplicateClick = {},
