@@ -40,7 +40,7 @@ object ScoopTypography {
 
     /** 화면 제목 */
     val title2: TextStyle = style(
-        weight = FontWeight.Bold,
+        weight = FontWeight.SemiBold,
         size = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = letterSpacingDefault,
@@ -72,7 +72,7 @@ object ScoopTypography {
         letterSpacing = letterSpacingDefault,
     )
 
-    /** 작은 섹션 제목, 강조 문구 */
+    /** 작은 섹션 제목, 강조 문구, L 버튼 */
     val headline2: TextStyle = style(
         weight = FontWeight.SemiBold,
         size = 16.sp,
@@ -113,8 +113,16 @@ object ScoopTypography {
         letterSpacing = letterSpacingDefault,
     )
 
+    /** 팝업 설명, 보조 문구 */
+    val body3: TextStyle = style(
+        weight = FontWeight.Normal,
+        size = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = letterSpacingDefault,
+    )
+
     // Label
-    /** 기본 버튼, 칩 */
+    /** 기본 버튼(M), 알약형 버튼 */
     val label1Medium: TextStyle = style(
         weight = FontWeight.Medium,
         size = 14.sp,
@@ -122,7 +130,7 @@ object ScoopTypography {
         letterSpacing = letterSpacingDefault,
     )
 
-    /** 주요 버튼, 선택된 칩 */
+    /** 주요 버튼(M) */
     val label1SemiBold: TextStyle = style(
         weight = FontWeight.SemiBold,
         size = 14.sp,
@@ -130,7 +138,7 @@ object ScoopTypography {
         letterSpacing = letterSpacingDefault,
     )
 
-    /** 툴바, 작은 버튼 */
+    /** 칩, 카드 이름, 툴바 라벨, S 버튼 */
     val label2Medium: TextStyle = style(
         weight = FontWeight.Medium,
         size = 13.sp,
@@ -138,11 +146,19 @@ object ScoopTypography {
         letterSpacing = letterSpacingSmall,
     )
 
-    /** 선택된 탭·툴 */
+    /** 선택된 칩·툴, S 버튼 */
     val label2SemiBold: TextStyle = style(
         weight = FontWeight.SemiBold,
         size = 13.sp,
         lineHeight = 18.sp,
+        letterSpacing = letterSpacingSmall,
+    )
+
+    /** 탭 바 이름 */
+    val label3: TextStyle = style(
+        weight = FontWeight.Medium,
+        size = 11.sp,
+        lineHeight = 14.sp,
         letterSpacing = letterSpacingSmall,
     )
 
