@@ -29,4 +29,5 @@ include(
     ":feature:home:api", ":feature:home:impl",
     ":feature:archive:api", ":feature:archive:impl",
     ":feature:sticker:api", ":feature:sticker:impl", ":feature:sticker:demo",
+    ":feature:intake:api", ":feature:intake:impl", ":feature:intake:demo",
 )
