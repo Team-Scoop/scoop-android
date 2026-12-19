@@ -29,6 +29,7 @@ import com.hachiware.scoop.feature.edit.api.EditKeySticker
 import com.hachiware.scoop.feature.edit.api.EditStickerPosition
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import com.hachiware.scoop.feature.home.api.HomeKey
+import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.registerHomeScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
@@ -95,6 +96,24 @@ internal fun ScoopNavHost() {
         )
         registerHomeScreen(
             onBottomBarVisibilityChange = { visible -> isHomeBottomBarVisible = visible },
+            onBannerClick = { keyword, previewImageResId ->
+                navigationState.navigate(
+                    route = HomeTabTemplateDetailKey(
+                        keyword = keyword,
+                        previewImageResId = previewImageResId,
+                    ),
+                )
+            },
+            onBackClick = navigationState::goBack,
+            onUseInTemplateClick = { imageUri, imageResIds ->
+                navigationState.navigate(
+                    route = EditKey(
+                        imageUri = imageUri,
+                        stickers = createNonOverlappingStickers(imageResIds = imageResIds),
+                    ),
+                )
+            },
+            detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         registerStickerScreen(
             onCategoryClick = { keyword ->
