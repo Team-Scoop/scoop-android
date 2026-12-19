@@ -1,7 +1,12 @@
 package com.hachiware.scoop.feature.intake.impl
 
 import android.graphics.Bitmap
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,12 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,6 +67,9 @@ import com.hachiware.scoop.feature.intake.impl.contract.IntakeUiState
 private val ObjectThumbnailSize = 96.dp
 private val LassoWidth = 3.dp
 private val LassoDash = 8.dp
+private val LassoShadowRadius = 4.dp
+private val LassoShadowColor = Color.Black.copy(alpha = 0.35f)
+private const val MorphDurationMillis = 600
 
 // 이보다 좁게 그린 올가미는 실수로 보고 무시한다(이미지 크기에 대한 비율).
 private const val MinLassoSpan = 0.03f
@@ -155,6 +167,23 @@ private fun ImageContent(
     var drawing by remember(key1 = image) {
         mutableStateOf(value = emptyList<ImagePoint>())
     }
+    val outline = uiState.outline
+    val morphs = remember(key1 = image, key2 = outline) {
+        outline?.let {
+            lassoMorphs(outline = it, imageWidth = image.width, imageHeight = image.height)
+        }.orEmpty()
+    }
+    // 새로 그리는 동안에도 유지해, 그리다 만 올가미 때문에 애니메이션이 다시 시작하지 않게 한다.
+    val morphProgress = remember(key1 = outline) { Animatable(initialValue = 0f) }
+    LaunchedEffect(key1 = morphProgress) {
+        morphProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = MorphDurationMillis,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
 
     Column(
         modifier = modifier,
@@ -183,9 +212,25 @@ private fun ImageContent(
                     contentDescription = "선택한 사진",
                     modifier = Modifier.fillMaxSize(),
                 )
-                val lasso = uiState.extractingLasso ?: drawing
-                if (lasso.isNotEmpty()) {
-                    LassoOutline(points = lasso, modifier = Modifier.fillMaxSize())
+                val extractingLasso = uiState.extractingLasso
+                when {
+                    extractingLasso != null -> LassoOutline(
+                        points = extractingLasso,
+                        isClosed = true,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    drawing.isNotEmpty() -> LassoOutline(
+                        points = drawing,
+                        isClosed = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    else -> MorphOutline(
+                        morphs = morphs,
+                        progress = { morphProgress.value },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
@@ -252,34 +297,83 @@ private suspend fun PointerInputScope.detectLasso(
     )
 }
 
-/** 그린 경로는 실선으로, 끝점에서 시작점으로 닫는 직선은 점선으로 그린다. */
+/**
+ * 그린 경로를 그린다. 끝점에서 시작점으로 닫는 직선은 그리는 중에는 점선, [isClosed]이면 실선이다.
+ */
 @Composable
 private fun LassoOutline(
     points: List<ImagePoint>,
+    isClosed: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val color = ScoopColors.brandDefault
-
     Canvas(modifier = modifier) {
-        val offsets = points.map { Offset(x = it.x * size.width, y = it.y * size.height) }
-        val path = Path()
-        path.moveTo(x = offsets.first().x, y = offsets.first().y)
-        offsets.drop(n = 1).forEach { path.lineTo(x = it.x, y = it.y) }
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(width = LassoWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        drawLine(
-            color = color,
-            start = offsets.last(),
-            end = offsets.first(),
-            strokeWidth = LassoWidth.toPx(),
-            pathEffect = PathEffect.dashPathEffect(
-                intervals = floatArrayOf(LassoDash.toPx(), LassoDash.toPx()),
-            ),
-        )
+        val offsets = points.map { toOffset(x = it.x, y = it.y) }
+        val path = Path().apply { addLines(points = offsets) }
+        if (isClosed) {
+            path.close()
+        } else {
+            // 점선의 그림자가 그린 선을 덮지 않도록 먼저 그린다.
+            drawLassoPath(
+                path = Path().apply { addLines(points = listOf(offsets.last(), offsets.first())) },
+                dash = DashPathEffect(floatArrayOf(LassoDash.toPx(), LassoDash.toPx()), 0f),
+            )
+        }
+        drawLassoPath(path = path)
     }
+}
+
+/** 올가미가 객체의 테두리로 바뀌는 모습을 그린다. [progress]는 그릴 때 읽는다. */
+@Composable
+private fun MorphOutline(
+    morphs: List<LassoMorph>,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val fraction = progress()
+        // 조각마다 따로 그리면 겹친 동안 그림자가 진해지므로 하나의 경로로 모은다.
+        val path = Path()
+        morphs.forEach { morph ->
+            path.addLines(
+                points = morph.from.indices.map { index ->
+                    val from = morph.from[index]
+                    val to = morph.to[index]
+                    lerp(
+                        start = toOffset(x = from.x, y = from.y),
+                        stop = toOffset(x = to.x, y = to.y),
+                        fraction = fraction,
+                    )
+                },
+            )
+            path.close()
+        }
+        drawLassoPath(path = path)
+    }
+}
+
+/** 이미지 비율 좌표를 그리는 영역의 좌표로 바꾼다. */
+private fun DrawScope.toOffset(x: Float, y: Float): Offset =
+    Offset(x = x * size.width, y = y * size.height)
+
+/** [points]를 차례로 잇는 선을 새 조각으로 더한다. */
+private fun Path.addLines(points: List<Offset>) {
+    moveTo(x = points.first().x, y = points.first().y)
+    points.drop(n = 1).forEach { lineTo(x = it.x, y = it.y) }
+}
+
+/** 밝은 사진에서도 보이도록 옅은 그림자를 두른 흰 선으로 그린다. */
+private fun DrawScope.drawLassoPath(path: Path, dash: DashPathEffect? = null) {
+    // Compose의 그리기 함수에는 선 그림자가 없어 Android Paint를 쓴다.
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = ScoopColors.textOnPhoto.toArgb()
+        strokeWidth = LassoWidth.toPx()
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        pathEffect = dash
+        setShadowLayer(LassoShadowRadius.toPx(), 0f, 0f, LassoShadowColor.toArgb())
+    }
+    drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
 }
 
 @Composable

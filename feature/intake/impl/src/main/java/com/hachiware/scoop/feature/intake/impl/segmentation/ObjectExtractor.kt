@@ -23,6 +23,7 @@ import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val ModelAssetPath = "interactive_segmentation.task"
@@ -35,6 +36,15 @@ private const val EdgeEnd = 0.6f
 
 // 올가미 선을 이 간격(이미지 픽셀) 이하의 점으로 나눠 모델에 넘긴다.
 private const val LassoPointSpacing = 8f
+
+// 테두리는 객체 영역의 긴 변을 이 개수 이하의 칸으로 나눠 구한다.
+private const val OutlineGridSize = 512
+
+/** 배경을 지운 객체 [bitmap]과, 원본 사진에서 객체 조각마다를 두르는 테두리 [contours]. */
+internal class ExtractedObject(
+    val bitmap: Bitmap,
+    val contours: List<List<ImagePoint>>,
+)
 
 /** 사진을 읽고, 올가미로 두른 객체를 MediaPipe Interactive Segmenter로 잘라낸다. */
 internal class ObjectExtractor @Inject constructor(
@@ -73,7 +83,7 @@ internal class ObjectExtractor @Inject constructor(
      * @param lasso 그린 순서대로 잇고, 끝점에서 시작점까지 직선으로 닫은 영역
      * @return 객체를 찾지 못하면 null
      */
-    suspend fun extract(image: Bitmap, lasso: List<ImagePoint>): Bitmap? =
+    suspend fun extract(image: Bitmap, lasso: List<ImagePoint>): ExtractedObject? =
         withContext(context = dispatcher) {
             val segmenter = segmenter ?: createSegmenter().also { segmenter = it }
             if (segmentedImage !== image) {
@@ -128,7 +138,7 @@ internal class ObjectExtractor @Inject constructor(
 }
 
 /** 마스크의 확신도를 알파로 옮기고 객체를 감싸는 영역만 남긴다. */
-private fun cutOut(image: Bitmap, mask: MPImage): Bitmap? {
+private fun cutOut(image: Bitmap, mask: MPImage): ExtractedObject? {
     val width = image.width
     val height = image.height
     check(value = mask.width == width && mask.height == height) { "마스크와 이미지 크기가 다르다." }
@@ -162,5 +172,24 @@ private fun cutOut(image: Bitmap, mask: MPImage): Bitmap? {
             pixels[index] = (pixels[index] and 0x00FFFFFF) or (alpha shl 24)
         }
     }
-    return Bitmap.createBitmap(pixels, cropWidth, cropHeight, Bitmap.Config.ARGB_8888)
+    val step = ceil(x = max(a = cropWidth, b = cropHeight).toFloat() / OutlineGridSize).toInt()
+    val contours = traceContours(
+        columns = (cropWidth + step - 1) / step,
+        rows = (cropHeight + step - 1) / step,
+    ) { x, y ->
+        val pixelX = left + min(a = x * step + step / 2, b = cropWidth - 1)
+        val pixelY = top + min(a = y * step + step / 2, b = cropHeight - 1)
+        confidence.get(pixelY * width + pixelX) >= ObjectThreshold
+    }
+    return ExtractedObject(
+        bitmap = Bitmap.createBitmap(pixels, cropWidth, cropHeight, Bitmap.Config.ARGB_8888),
+        contours = contours.map { contour ->
+            contour.map { point ->
+                ImagePoint(
+                    x = (left + min(a = point.x * step, b = cropWidth.toFloat())) / width,
+                    y = (top + min(a = point.y * step, b = cropHeight.toFloat())) / height,
+                )
+            }
+        },
+    )
 }

@@ -39,7 +39,11 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
                 reducerResult(newState = currentState)
             } else {
                 reducerResult(
-                    newState = currentState.copy(extractingLasso = event.points, error = null),
+                    newState = currentState.copy(
+                        extractingLasso = event.points,
+                        outline = null,
+                        error = null,
+                    ),
                     sideEffect = IntakeSideEffect.ExtractObject(image = image, lasso = event.points),
                 )
             }
@@ -48,6 +52,9 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
         is IntakeEvent.ObjectExtracted -> reducerResult(
             newState = currentState.copy(
                 extractingLasso = null,
+                outline = currentState.extractingLasso?.let { lasso ->
+                    ObjectOutline(lasso = lasso, contours = event.contours)
+                },
                 objects = listOf(element = event.extracted) + currentState.objects,
             ),
         )
