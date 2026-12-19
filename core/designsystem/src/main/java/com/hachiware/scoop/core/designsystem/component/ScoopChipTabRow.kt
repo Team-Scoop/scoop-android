@@ -88,7 +88,7 @@ private fun ScoopChipTab(
     )
 }
 
-@Preview(name = "ScoopChipTabRow", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(name = "ScoopChipTabRow", showBackground = true, backgroundColor = 0xFF222427)
 @Composable
 private fun ScoopChipTabRowPreview() {
     var selectedIndex by remember { mutableIntStateOf(value = 0) }

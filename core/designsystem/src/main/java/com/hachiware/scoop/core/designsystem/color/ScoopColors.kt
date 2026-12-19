@@ -9,13 +9,13 @@ import androidx.compose.ui.graphics.Color
 object ScoopColors {
     // Brand
     /** 주요 버튼, 강조 요소 */
-    val brandDefault: Color = PrimitiveColor.Yellow200
+    val brandDefault: Color = PrimitiveColor.Blue400
 
     /** 주요 버튼 누름 상태 */
-    val brandPressed: Color = PrimitiveColor.Yellow400
+    val brandPressed: Color = PrimitiveColor.Blue500
 
     /** Todo - Figma Design System 내 설명 추가 필요 */
-    val brandLowTemp: Color = PrimitiveColor.Yellow50
+    val brandLowTemp: Color = PrimitiveColor.Blue50
 
     // Text
     /** 제목, 본문 */
@@ -24,13 +24,13 @@ object ScoopColors {
     /** 보조 본문 */
     val textSecondary: Color = PrimitiveColor.Gray200
 
-    /** 캡션, 메타 정보 */
+    /** 캡션, 메타 정보, 선택 안 된 칩 글자 */
     val textTertiary: Color = PrimitiveColor.Gray400
 
     /** 비활성 텍스트 */
     val textDisabled: Color = PrimitiveColor.Gray600
 
-    /** 노란 배경 위 텍스트 */
+    /** 파란 배경 위 텍스트. 흰 글자는 대비가 2.3:1이라 쓰지 않는다. */
     val textOnBrand: Color = PrimitiveColor.Gray950
 
     /** 사진 위 텍스트 */
@@ -44,7 +44,7 @@ object ScoopColors {
     val bgBase: Color = PrimitiveColor.Gray950
 
     /** 카드, 바텀시트 */
-    val bgSurface: Color = PrimitiveColor.WarmGray850
+    val bgSurface: Color = PrimitiveColor.Gray900
 
     /** 카드 위 요소, 팝업 */
     val bgRaised: Color = PrimitiveColor.Gray850
@@ -70,10 +70,24 @@ object ScoopColors {
 
     // State
     /** 선택된 칩·카드 배경 */
-    val stateSelected: Color = PrimitiveColor.Yellow900
+    val stateSelected: Color = PrimitiveColor.Blue900
 
     /** 키보드 포커스 외곽선 2px */
-    val stateFocus: Color = PrimitiveColor.Yellow400
+    val stateFocus: Color = PrimitiveColor.Blue400
+
+    // Accent
+    // 선택된 주제 칩·라벨 배경은 `accent*`, 메모지처럼 접힌 모서리는 `accent*Fold`를 쓴다.
+    val accentBlue: Color = PrimitiveColor.Blue400
+    val accentBlueFold: Color = PrimitiveColor.Blue200
+    val accentPurple: Color = PrimitiveColor.Purple
+    val accentPurpleFold: Color = PrimitiveColor.PurpleFold
+    val accentPink: Color = PrimitiveColor.Pink
+    val accentPinkFold: Color = PrimitiveColor.PinkFold
+    val accentOrange: Color = PrimitiveColor.Orange
+    val accentOrangeFold: Color = PrimitiveColor.OrangeFold
+
+    /** 선택 안 된 주제 칩 배경. 모든 주제가 공통으로 쓴다. */
+    val accentInactive: Color = PrimitiveColor.Gray800
 
     // Overlay
     /** 모달 뒤 배경 */
@@ -82,13 +96,19 @@ object ScoopColors {
     /** 사진 위 가벼운 딤 */
     val overlayDimLight: Color = PrimitiveColor.Black40
 
-    /** 노란 하이라이트 배경 */
-    val overlayBrand: Color = PrimitiveColor.Yellow16
+    /** 전체 화면 팝업 뒤 강한 딤 */
+    val overlayDimStrong: Color = PrimitiveColor.Gray950.copy(alpha = 0.85f)
+
+    /** 파란 하이라이트 배경 */
+    val overlayBrand: Color = PrimitiveColor.Blue16
+
+    /** 회색 반투명 레이어 (현재 미사용) */
+    val overlayGray: Color = Color(color = 0xFF787878).copy(alpha = 0.3f)
 
     // Status
     /** 오류 메시지, 경고 */
     val statusError: Color = PrimitiveColor.Red400
 
-    /** 완료, 성공 */
+    /** 완료, 복사됨 */
     val statusSuccess: Color = PrimitiveColor.Green400
 }

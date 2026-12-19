@@ -307,7 +307,7 @@ private fun StickerCategoryChip(
         modifier = Modifier.width(width = labelAreaWidth),
         contentAlignment = Alignment.CenterStart,
     ) {
-        // 비선택 상태에서는 어두운 알약 칩을 그리고, 가운데에 가까워질수록 투명해져 뒤의 노란 바가 드러난다.
+        // 비선택 상태에서는 어두운 알약 칩을 그리고, 가운데에 가까워질수록 투명해져 뒤의 파란 바가 드러난다.
         Box(
             modifier = Modifier
                 .drawBehind {

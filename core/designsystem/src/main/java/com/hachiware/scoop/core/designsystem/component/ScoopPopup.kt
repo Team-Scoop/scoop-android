@@ -72,7 +72,7 @@ fun ScoopPopup(
             Text(
                 text = description,
                 color = ScoopColors.textSecondary,
-                style = ScoopTypography.body2Regular,
+                style = ScoopTypography.body3,
                 textAlign = TextAlign.Center,
             )
         }
@@ -101,7 +101,7 @@ fun ScoopPopup(
     }
 }
 
-@Preview(name = "ScoopPopup", showBackground = true, backgroundColor = 0xFF232323)
+@Preview(name = "ScoopPopup", showBackground = true, backgroundColor = 0xFF222427)
 @Composable
 private fun ScoopPopupPreview() {
     Column(

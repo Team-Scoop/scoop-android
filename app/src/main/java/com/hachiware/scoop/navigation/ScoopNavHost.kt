@@ -41,16 +41,16 @@ import com.hachiware.scoop.feature.sticker.impl.registerStickerScreen
 
 private val bottomBarItems: List<ScoopBottomBarItem<NavKey>> = listOf(
     ScoopBottomBarItem(
-        key = HomeKey,
-        label = "홈",
-        iconRes = ResourceR.drawable.ic_home,
-        selectedIconRes = ResourceR.drawable.ic_home_fill,
-    ),
-    ScoopBottomBarItem(
         key = StickerKey,
         label = "스티커",
         iconRes = ResourceR.drawable.ic_sticker_tab,
         selectedIconRes = ResourceR.drawable.ic_sticker_tab_fill,
+    ),
+    ScoopBottomBarItem(
+        key = HomeKey,
+        label = "홈",
+        iconRes = ResourceR.drawable.ic_home,
+        selectedIconRes = ResourceR.drawable.ic_home_fill,
     ),
     ScoopBottomBarItem(
         key = ArchiveKey,

@@ -11,6 +11,7 @@ object ScoopRadius {
     val radius8: Dp = 8.dp
     val radius12: Dp = 12.dp
     val radius16: Dp = 16.dp
+    val radius20: Dp = 20.dp
     val radius24: Dp = 24.dp
     val radius32: Dp = 32.dp
     val radius40: Dp = 40.dp

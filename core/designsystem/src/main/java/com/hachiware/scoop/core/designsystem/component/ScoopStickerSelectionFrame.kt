@@ -104,7 +104,7 @@ private fun StickerHandle(
 @Preview(
     name = "ScoopStickerSelectionFrame · Selected / Default",
     showBackground = true,
-    backgroundColor = 0xFF232323
+    backgroundColor = 0xFF222427
 )
 @Composable
 private fun ScoopStickerSelectionFramePreview() {

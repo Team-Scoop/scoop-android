@@ -136,7 +136,7 @@ private fun ScoopCircleButtonOnPhotoPreview() {
     }
 }
 
-@Preview(name = "ScoopNextButton", showBackground = true, backgroundColor = 0xFF111111)
+@Preview(name = "ScoopNextButton", showBackground = true, backgroundColor = 0xFF090A0C)
 @Composable
 private fun ScoopNextButtonPreview() {
     ScoopNextButton(

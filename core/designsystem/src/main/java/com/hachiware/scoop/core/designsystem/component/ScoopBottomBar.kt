@@ -99,8 +99,7 @@ private fun <T> ScoopBottomBarTab(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (selected) ScoopColors.brandDefault else ScoopColors.textTertiary
-    val labelStyle = if (selected) ScoopTypography.caption1Medium else ScoopTypography.caption1Regular
+    val contentColor = if (selected) ScoopColors.textPrimary else ScoopColors.textTertiary
     val iconRes = if (selected) item.selectedIconRes else item.iconRes
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -131,7 +130,7 @@ private fun <T> ScoopBottomBarTab(
         Text(
             text = item.label,
             color = contentColor,
-            style = labelStyle,
+            style = ScoopTypography.label3,
         )
     }
 }
