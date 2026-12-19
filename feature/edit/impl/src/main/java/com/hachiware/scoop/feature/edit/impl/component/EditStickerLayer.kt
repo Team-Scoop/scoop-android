@@ -238,7 +238,12 @@ private fun PlacedStickerItem(
             transform = origin,
             layer = layer.size,
             canvas = canvasArea
-                ?.let { area -> layer.localBoundingBoxOf(sourceCoordinates = area, clipBounds = false) }
+                ?.let { area ->
+                    layer.localBoundingBoxOf(
+                        sourceCoordinates = area,
+                        clipBounds = false
+                    )
+                }
                 ?: layer.size.toSize().toRect(),
             outline = outline,
             density = density,

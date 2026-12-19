@@ -104,7 +104,8 @@ private class AlignmentAxis(
     fun move(delta: Float, magnet: Boolean, fast: Boolean): Boolean {
         val previous = pointer
         pointer += delta
-        missed = magnet && abs(x = pointer - middle) <= hold && (missed || fast && snapped != middle)
+        missed =
+            magnet && abs(x = pointer - middle) <= hold && (missed || fast && snapped != middle)
         val held = snapped?.takeIf { target -> abs(x = pointer - target) <= hold }
         val next = when {
             !magnet -> null
@@ -112,7 +113,10 @@ private class AlignmentAxis(
             missed && !fast -> middle
             else -> targets.firstOrNull { target ->
                 (!fast || target != middle) &&
-                        target in minOf(a = previous, b = pointer)..maxOf(a = previous, b = pointer) &&
+                        target in minOf(a = previous, b = pointer)..maxOf(
+                    a = previous,
+                    b = pointer
+                ) &&
                         abs(x = pointer - target) <= hold
             }
         }
@@ -270,8 +274,10 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
         val y = yAxis ?: return null
         settleJob?.cancel()
         val velocity = recentVelocity(delta = delta, uptimeMillis = uptimeMillis)
-        val snappedX = x.move(delta = delta.x, magnet = magnet, fast = abs(x = velocity.x) > maxSpeed)
-        val snappedY = y.move(delta = delta.y, magnet = magnet, fast = abs(x = velocity.y) > maxSpeed)
+        val snappedX =
+            x.move(delta = delta.x, magnet = magnet, fast = abs(x = velocity.x) > maxSpeed)
+        val snappedY =
+            y.move(delta = delta.y, magnet = magnet, fast = abs(x = velocity.y) > maxSpeed)
         updateGuides()
         // 멈추면 이벤트가 오지 않으므로, 놓친 중앙이 있으면 잠시 뒤에 다시 확인한다.
         if (x.missed || y.missed) {
@@ -391,7 +397,10 @@ private fun AlignmentGuideLine(
         val target = if (visible) 1f else 0f
         val gradual = if (visible) aligned else centerLine
         if (gradual) {
-            fade.animateTo(targetValue = target, animationSpec = tween(durationMillis = GuideFadeMillis))
+            fade.animateTo(
+                targetValue = target,
+                animationSpec = tween(durationMillis = GuideFadeMillis)
+            )
         } else {
             fade.snapTo(targetValue = target)
         }
@@ -409,8 +418,14 @@ private fun AlignmentGuideLine(
         translate(left = origin.x, top = origin.y) {
             drawLine(
                 color = color.value,
-                start = if (vertical) Offset(x = position, y = bounds.top) else Offset(x = bounds.left, y = position),
-                end = if (vertical) Offset(x = position, y = bounds.bottom) else Offset(x = bounds.right, y = position),
+                start = if (vertical) Offset(
+                    x = position,
+                    y = bounds.top
+                ) else Offset(x = bounds.left, y = position),
+                end = if (vertical) Offset(
+                    x = position,
+                    y = bounds.bottom
+                ) else Offset(x = bounds.right, y = position),
                 strokeWidth = ScoopStroke.stroke2.toPx(),
                 alpha = alpha,
             )

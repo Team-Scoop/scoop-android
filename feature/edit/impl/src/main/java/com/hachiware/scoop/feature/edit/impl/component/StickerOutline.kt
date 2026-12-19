@@ -79,7 +79,8 @@ private fun loadStickerOutline(resources: Resources, @DrawableRes imageResId: In
     val corners = buildList {
         for (y in 0 until height) {
             val row = y * width
-            val first = (0 until width).firstOrNull { x -> pixels[row + x] ushr 24 != 0 } ?: continue
+            val first =
+                (0 until width).firstOrNull { x -> pixels[row + x] ushr 24 != 0 } ?: continue
             val last = (width - 1 downTo first).first { x -> pixels[row + x] ushr 24 != 0 }
             for (cornerY in y..y + 1) {
                 add(element = Offset(x = first.toFloat(), y = cornerY.toFloat()))
@@ -107,7 +108,12 @@ private fun convexHull(points: List<Offset>): List<Offset> {
     fun half(source: List<Offset>): List<Offset> {
         val hull = mutableListOf<Offset>()
         source.forEach { point ->
-            while (hull.size >= 2 && turn(from = hull[hull.lastIndex - 1], via = hull.last(), to = point) <= 0f) {
+            while (hull.size >= 2 && turn(
+                    from = hull[hull.lastIndex - 1],
+                    via = hull.last(),
+                    to = point
+                ) <= 0f
+            ) {
                 hull.removeAt(index = hull.lastIndex)
             }
             hull.add(element = point)

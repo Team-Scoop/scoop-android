@@ -13,11 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.api.EditKeySticker
 import com.hachiware.scoop.feature.edit.api.EditStickerPosition
 import kotlinx.serialization.Serializable
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 @Serializable
 internal data object PhotoPickKey : NavKey
@@ -49,7 +49,10 @@ private val cornerDemoStickers = listOf(
 internal fun PhotoPickScreen(onPhotoPicked: (EditKey) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(space = 12.dp, alignment = Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(
+            space = 12.dp,
+            alignment = Alignment.CenterVertically
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PhotoPickButton(

@@ -173,7 +173,8 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
         if (isActive) return false
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         val area = attachedArea() ?: return false
-        alignment.layerOrigin = area.localPositionOf(sourceCoordinates = layer, relativeToSource = Offset.Zero)
+        alignment.layerOrigin =
+            area.localPositionOf(sourceCoordinates = layer, relativeToSource = Offset.Zero)
         // 하단 버튼은 전환 애니메이션 중에 위치가 바뀌므로 끌기를 시작할 때 읽는다.
         bottomBarCoordinates?.takeIf { coordinates -> coordinates.isAttached }?.let { bar ->
             actionArea = area.localBoundingBoxOf(sourceCoordinates = bar, clipBounds = false)
