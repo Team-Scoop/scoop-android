@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -29,8 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -43,15 +45,24 @@ import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.roundToInt
 
 private const val DeleteAreaTransitionMillis = 300
 
-private const val DeleteAreaHeightFraction = 0.35f
+private val DeleteIndicatorIconSize = 32.dp
+private const val DeleteIndicatorActiveScale = 1.15f
 
-private val DeleteIndicatorIconSize = 40.dp
-private const val DeleteIndicatorActiveScale = 1.25f
+/** 아이콘과 라벨을 합친 높이 정도다. */
+private val DeleteCaptureSize = 64.dp
+private const val DeleteCaptureMillis = 200
+
+/** 삭제 위치에서 스티커가 아이콘 중심으로부터 손가락 쪽으로 따라가는 비율이다. */
+private const val DeleteFollowFraction = 0.15f
 
 private val DeleteTargetPadding = 32.dp
+
+private const val DeleteDimHeightFraction = 0.2f
+private val DeleteDimColor = Color.Black.copy(alpha = 0.6f)
 
 internal data class DraggedSticker(
     val id: Long,
@@ -82,9 +93,27 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     var isOverTarget by mutableStateOf(value = false)
         private set
 
+    /** 끌고 있는 손가락의 위치다. */
+    var pointer by mutableStateOf(value = Offset.Zero)
+        private set
+
     val isActive: Boolean get() = draggedSticker != null
 
     val progress = Animatable(initialValue = 0f)
+
+    // 하단 버튼이 사라진 뒤에 삭제 액션이 나타나도록 [progress]를 앞뒤 절반으로 나눠 쓴다.
+    val controlsAlpha: Float
+        get() = 1f - (progress.value * 2f).coerceIn(minimumValue = 0f, maximumValue = 1f)
+    val actionAlpha: Float
+        get() = (progress.value * 2f - 1f).coerceIn(minimumValue = 0f, maximumValue = 1f)
+
+    /** 삭제 액션이 대신 놓이는 하단 버튼 영역이다. */
+    var actionArea by mutableStateOf(value = Rect.Zero)
+        private set
+
+    /** 확대된 인디케이터에서 아이콘의 중심이다. */
+    var iconCenter by mutableStateOf(value = Offset.Zero)
+        private set
 
     val alignment = StickerAlignmentState(scope = animationScope)
 
@@ -92,6 +121,8 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     private var areaCoordinates: LayoutCoordinates? = null
 
     private var targetBounds: Rect = Rect.Zero
+
+    private var bottomBarCoordinates: LayoutCoordinates? = null
 
     /** 감지기만 읽으므로 관찰하지 않는다. */
     var gesture: StickerGesture? = null
@@ -119,11 +150,19 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
         areaCoordinates = coordinates
     }
 
-    fun onIndicatorPlaced(coordinates: LayoutCoordinates, padding: Float) {
+    fun onBottomBarPlaced(coordinates: LayoutCoordinates) {
+        bottomBarCoordinates = coordinates
+    }
+
+    fun onIndicatorPlaced(coordinates: LayoutCoordinates, padding: Float, iconSize: Float) {
         val area = attachedArea() ?: return
-        targetBounds = area
-            .localBoundingBoxOf(sourceCoordinates = coordinates, clipBounds = false)
-            .inflate(delta = padding)
+        val bounds = area.localBoundingBoxOf(sourceCoordinates = coordinates, clipBounds = false)
+        targetBounds = bounds.inflate(delta = padding)
+        // 인디케이터는 자기 중심을 기준으로 커지므로, 위쪽에 있는 아이콘의 중심도 함께 밀려난다.
+        iconCenter = Offset(
+            x = bounds.center.x,
+            y = bounds.center.y - (bounds.height - iconSize) / 2 * DeleteIndicatorActiveScale,
+        )
     }
 
     fun startDrag(
@@ -135,14 +174,23 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         val area = attachedArea() ?: return false
         alignment.layerOrigin = area.localPositionOf(sourceCoordinates = layer, relativeToSource = Offset.Zero)
+        // 하단 버튼은 전환 애니메이션 중에 위치가 바뀌므로 끌기를 시작할 때 읽는다.
+        bottomBarCoordinates?.takeIf { coordinates -> coordinates.isAttached }?.let { bar ->
+            actionArea = area.localBoundingBoxOf(sourceCoordinates = bar, clipBounds = false)
+        }
         this.placement = placement
         isOverTarget = false
         draggedSticker = sticker
         return true
     }
 
-    fun move(layer: LayoutCoordinates, transform: StickerTransform, pointer: Offset): Boolean {
-        placement = placementOf(layer = layer, transform = transform) ?: return false
+    fun move(layer: LayoutCoordinates, transform: StickerTransform) {
+        placement = placementOf(layer = layer, transform = transform) ?: return
+    }
+
+    /** 삭제 위치에 새로 들어왔으면 true를 반환한다. */
+    fun updateTarget(pointer: Offset): Boolean {
+        this.pointer = pointer
         val over = targetBounds.contains(offset = pointer)
         val entered = over && !isOverTarget
         isOverTarget = over
@@ -201,10 +249,7 @@ internal fun rememberStickerDeleteState(): StickerDeleteState {
     return state
 }
 
-/**
- * 확대된 인디케이터가 가려지지 않도록 인디케이터를 스티커 위에 그린다.
- * 흐림은 Android 13(API 33) 이상에서만 적용된다.
- */
+/** 확대된 인디케이터가 가려지지 않도록 인디케이터를 스티커 위에 그린다. */
 @Composable
 internal fun StickerDeleteArea(
     state: StickerDeleteState,
@@ -216,16 +261,34 @@ internal fun StickerDeleteArea(
             .onPlaced { coordinates -> state.onAreaPlaced(coordinates = coordinates) }
             .stickerTransformGestures(state = state),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .bottomGradientBlur(heightFraction = DeleteAreaHeightFraction) { state.progress.value },
-        ) {
-            content()
-        }
+        content()
         StickerDeleteOverlay(
             state = state,
             modifier = Modifier.matchParentSize(),
+        )
+    }
+}
+
+/** 놓으면 삭제되는 위치에 있는 동안 [modifier] 영역의 하단을 어둡게 한다. */
+@Composable
+internal fun StickerDeleteDim(
+    state: StickerDeleteState,
+    modifier: Modifier = Modifier,
+) {
+    val progress = animateFloatAsState(
+        targetValue = if (state.isOverTarget) 1f else 0f,
+        animationSpec = tween(durationMillis = DeleteAreaTransitionMillis),
+        label = "StickerDeleteDimProgress",
+    )
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        BottomDimGradient(
+            heightFraction = DeleteDimHeightFraction,
+            progress = { progress.value },
+            color = DeleteDimColor,
         )
     }
 }
@@ -238,30 +301,50 @@ private fun StickerDeleteOverlay(
     val visible by remember(key1 = state) { derivedStateOf { state.isActive || state.progress.value > 0f } }
     if (!visible) return
 
-    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val targetPadding = with(receiver = LocalDensity.current) { DeleteTargetPadding.toPx() }
+    val density = LocalDensity.current
+    val targetPadding = with(receiver = density) { DeleteTargetPadding.toPx() }
+    val iconSize = with(receiver = density) { DeleteIndicatorIconSize.toPx() }
+    val navigationBarInset = WindowInsets.navigationBars.getBottom(density = density)
 
     Box(modifier = modifier) {
-        BottomDimGradient(
-            heightFraction = DeleteAreaHeightFraction,
-            progress = { state.progress.value },
-            modifier = Modifier.align(alignment = Alignment.BottomCenter),
-        )
         state.draggedSticker?.let { sticker ->
-            // 하단의 딤과 흐림에 가려지지 않고 옮기는 스티커보다는 아래에 오도록 여기서 그린다.
+            // 삭제 위치에 들어오면 아이콘 중심으로 모이며 작아지고, 벗어나면 손가락 위치로 돌아온다.
+            val captureProgress = animateFloatAsState(
+                targetValue = if (state.isOverTarget) 1f else 0f,
+                animationSpec = tween(durationMillis = DeleteCaptureMillis),
+                label = "StickerDeleteCaptureProgress",
+            )
+            // 옮기는 스티커보다 아래에 오도록 여기서 그린다.
             StickerAlignmentGuides(
                 state = state.alignment,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = 1f - captureProgress.value },
             )
+            // 삭제 위치에서는 원래 크기와 상관없이 삭제 액션만 한 크기가 된다. 이미 더 작은 스티커는 키우지 않는다.
+            val capturedSidePx = with(receiver = density) { DeleteCaptureSize.toPx() }
+            val displayedSidePx = {
+                val side = state.placement.sidePx
+                side + (minOf(a = side, b = capturedSidePx) - side) * captureProgress.value
+            }
             StickerSelectionFrame(
                 selected = true,
                 onDuplicateClick = {},
                 pressProgress = sticker.pressProgress,
-                radiusScale = sticker.radiusScale,
+                // 테두리 둥글기는 줄어든 크기에 비례한다.
+                radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
+                decorationAlpha = { 1f - captureProgress.value },
                 modifier = Modifier
                     .stickerPlacement(
-                        side = { state.placement.sidePx },
-                        center = { state.placement.center + state.alignment.visualOffset },
+                        side = { displayedSidePx() },
+                        center = {
+                            lerp(
+                                start = state.placement.center + state.alignment.visualOffset,
+                                stop = state.iconCenter +
+                                        (state.pointer - state.iconCenter) * DeleteFollowFraction,
+                                fraction = captureProgress.value,
+                            )
+                        },
                     )
                     .graphicsLayer { rotationZ = state.placement.rotationDegrees },
             ) {
@@ -275,11 +358,26 @@ private fun StickerDeleteOverlay(
         StickerDeleteIndicator(
             active = state.isOverTarget,
             modifier = Modifier
-                .align(alignment = Alignment.BottomCenter)
-                .padding(bottom = maxOf(a = navigationBarInset, b = ScoopSpacing.spacing40))
-                .graphicsLayer { alpha = state.progress.value }
+                .align(alignment = Alignment.TopCenter)
+                // 하단 버튼이 있던 영역의 가운데에 두되, 내비게이션 바와는 겹치지 않게 한다.
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints = constraints)
+                    val area = state.actionArea
+                    val top = minOf(
+                        a = area.center.y - placeable.height / 2f,
+                        b = area.bottom - navigationBarInset - placeable.height,
+                    )
+                    layout(width = placeable.width, height = placeable.height) {
+                        placeable.place(x = 0, y = top.roundToInt())
+                    }
+                }
+                .graphicsLayer { alpha = state.actionAlpha }
                 .onPlaced { coordinates ->
-                    state.onIndicatorPlaced(coordinates = coordinates, padding = targetPadding)
+                    state.onIndicatorPlaced(
+                        coordinates = coordinates,
+                        padding = targetPadding,
+                        iconSize = iconSize,
+                    )
                 },
         )
     }

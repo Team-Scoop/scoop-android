@@ -81,15 +81,19 @@ private class AlignmentAxis(
     var releasedBy = 0f
         private set
 
-    /** 새로 붙었으면 true를 반환한다. */
-    fun move(delta: Float): Boolean {
+    /** 새로 붙었으면 true를 반환한다. [magnet]이 false면 붙지 않고, 붙어 있었으면 떨어진다. */
+    fun move(delta: Float, magnet: Boolean): Boolean {
         val previous = pointer
         pointer += delta
-        val next = snapped?.takeIf { target -> abs(x = pointer - target) <= hold }
-            ?: targets.firstOrNull { target ->
-                target in minOf(a = previous, b = pointer)..maxOf(a = previous, b = pointer) &&
-                        abs(x = pointer - target) <= hold
-            }
+        val next = if (!magnet) {
+            null
+        } else {
+            snapped?.takeIf { target -> abs(x = pointer - target) <= hold }
+                ?: targets.firstOrNull { target ->
+                    target in minOf(a = previous, b = pointer)..maxOf(a = previous, b = pointer) &&
+                            abs(x = pointer - target) <= hold
+                }
+        }
         val entered = next != null && next != snapped
         val left = snapped?.takeIf { target -> target != next }
         releasedBy = if (left == null) 0f else left - (next ?: pointer)
@@ -191,11 +195,11 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
     }
 
     /** 손가락이 [delta]만큼 움직인 뒤의 중심을 반환한다. 시작하지 않았으면 null이다. */
-    fun move(delta: Offset): AlignedMove? {
+    fun move(delta: Offset, magnet: Boolean): AlignedMove? {
         val x = xAxis ?: return null
         val y = yAxis ?: return null
-        val snappedX = x.move(delta = delta.x)
-        val snappedY = y.move(delta = delta.y)
+        val snappedX = x.move(delta = delta.x, magnet = magnet)
+        val snappedY = y.move(delta = delta.y, magnet = magnet)
         updateGuides()
         return AlignedMove(
             center = Offset(x = x.center, y = y.center),

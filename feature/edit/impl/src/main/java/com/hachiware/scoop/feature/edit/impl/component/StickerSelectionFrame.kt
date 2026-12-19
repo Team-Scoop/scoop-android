@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,7 +51,8 @@ internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 /**
  * 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다.
  * 네 모서리는 핸들 크기의 터치 영역이며, 왼쪽 위만 복제 버튼이 보인다.
- * 누름 진행률 [pressProgress](0~1)와 처음 크기 대비 배율 [radiusScale]은 그리기 단계에서만 읽는다.
+ * 누름 진행률 [pressProgress](0~1), 처음 크기 대비 배율 [radiusScale], 테두리·복제 버튼의 불투명도 [decorationAlpha]는
+ * 그리기 단계에서만 읽는다.
  */
 @Composable
 internal fun StickerSelectionFrame(
@@ -61,6 +63,7 @@ internal fun StickerSelectionFrame(
     resizeHandleModifier: Modifier = Modifier,
     pressProgress: () -> Float = { 0f },
     radiusScale: () -> Float = { 1f },
+    decorationAlpha: () -> Float = { 1f },
     content: @Composable () -> Unit,
 ) {
     Box(modifier = modifier) {
@@ -73,6 +76,7 @@ internal fun StickerSelectionFrame(
                             drawFrameBorder(
                                 progress = pressProgress(),
                                 frameRadius = FrameRadius * radiusScale(),
+                                alpha = decorationAlpha(),
                             )
                         }
                     } else {
@@ -89,6 +93,7 @@ internal fun StickerSelectionFrame(
             DuplicateHandle(
                 modifier = Modifier
                     .align(alignment = Alignment.TopStart)
+                    .graphicsLayer { alpha = decorationAlpha() }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
                         onClick(
@@ -137,7 +142,7 @@ private fun Density.frameLineInset(progress: Float): Float =
 private fun Density.frameLineRadius(frameRadius: Dp): Float =
     (frameRadius + PressExpansion).toPx() - LineWidth.toPx() / 2
 
-private fun DrawScope.drawFrameBorder(progress: Float, frameRadius: Dp) {
+private fun DrawScope.drawFrameBorder(progress: Float, frameRadius: Dp, alpha: Float) {
     val inset = frameLineInset(progress = progress)
     drawRoundRect(
         color = ScoopColors.borderInverse,
@@ -145,6 +150,7 @@ private fun DrawScope.drawFrameBorder(progress: Float, frameRadius: Dp) {
         size = Size(width = size.width - inset * 2, height = size.height - inset * 2),
         cornerRadius = CornerRadius(x = frameLineRadius(frameRadius = frameRadius)),
         style = Stroke(width = LineWidth.toPx()),
+        alpha = alpha,
     )
 }
 

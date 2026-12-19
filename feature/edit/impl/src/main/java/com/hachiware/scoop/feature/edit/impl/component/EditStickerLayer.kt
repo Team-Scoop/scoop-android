@@ -194,7 +194,8 @@ private fun PlacedStickerItem(
     // 끄는 동안의 위치는 안내선에 붙을 수 있어, 손가락 이동량을 [StickerAlignmentState]에 넘겨 받는다.
     fun moveAligned(pan: Offset): AlignedMove? {
         val canvasSize = layerCoordinates.value?.size ?: return null
-        val moved = deleteState.alignment.move(delta = pan) ?: return null
+        // 삭제 위치에서는 정렬에 붙지 않아 햅틱도 울리지 않는다.
+        val moved = deleteState.alignment.move(delta = pan, magnet = !deleteState.isOverTarget) ?: return null
         liveTransform = transform().copy(
             centerX = moved.center.x / canvasSize.width,
             centerY = moved.center.y / canvasSize.height,
@@ -252,14 +253,16 @@ private fun PlacedStickerItem(
     }
 
     fun drag(pan: Offset, pointer: Offset) {
+        // magnet을 끌지 정해야 하므로 삭제 위치인지부터 갱신한다.
+        if (deleteState.updateTarget(pointer = pointer)) {
+            hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.LongPress)
+        }
         // 끌기를 시작할 때는 누른 채 움직인 위치가 이미 보이므로, 끄는 도중에 떨어질 때만 애니메이션한다.
         moveAligned(pan = pan)?.let { moved ->
             deleteState.alignment.animateRelease(released = moved.released)
         }
         val layer = layerCoordinates.value ?: return
-        if (deleteState.move(layer = layer, transform = transform(), pointer = pointer)) {
-            hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.LongPress)
-        }
+        deleteState.move(layer = layer, transform = transform())
     }
 
     fun endGesture(released: Boolean) {
