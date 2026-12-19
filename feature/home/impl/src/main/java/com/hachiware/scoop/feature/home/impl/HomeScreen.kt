@@ -99,9 +99,10 @@ private val CurrentTemplateBottomGap = 30.dp
 private val CurrentTemplateFallbackHeight = 44.dp
 private val ScrollFadeOffsetBelowLabelBottom = 12.dp
 
-private val PullTriggerThreshold = 96.dp
-private val MaxRawPullDistance = 180.dp
-private val MaxVisualPullOffset = 64.dp
+private val PullUpTriggerThreshold = 120.dp
+private val PullDownTriggerThreshold = 96.dp
+private val MaxRawPullDistance = 220.dp
+private val MaxVisualPullOffset = 96.dp
 private val BoundaryMaxVisualPullOffset = 20.dp
 private const val PullDampingMultiplier = 1.4f
 private const val BoundaryPullDampingMultiplier = 2.4f
@@ -162,7 +163,8 @@ internal fun HomeScreen(
     val currentOnSwipeUpTrigger by rememberUpdatedState(newValue = onSwipeUpTrigger)
     val currentOnSwipeDownTrigger by rememberUpdatedState(newValue = onSwipeDownTrigger)
 
-    val pullTriggerThresholdPx = with(receiver = density) { PullTriggerThreshold.toPx() }
+    val pullUpTriggerThresholdPx = with(receiver = density) { PullUpTriggerThreshold.toPx() }
+    val pullDownTriggerThresholdPx = with(receiver = density) { PullDownTriggerThreshold.toPx() }
     val maxRawPullDistancePx = with(receiver = density) { MaxRawPullDistance.toPx() }
     val maxVisualPullOffsetPx = with(receiver = density) { MaxVisualPullOffset.toPx() }
     val boundaryMaxVisualPullOffsetPx = with(receiver = density) { BoundaryMaxVisualPullOffset.toPx() }
@@ -172,7 +174,7 @@ internal fun HomeScreen(
     var dragAccumulatorPx by remember { mutableFloatStateOf(value = 0f) }
 
     val pullUpProgress = if (uiState.hasNextSection) {
-        (rawPullDistancePx.value / pullTriggerThresholdPx)
+        (rawPullDistancePx.value / pullUpTriggerThresholdPx)
             .coerceIn(minimumValue = 0f, maximumValue = 1f)
     } else {
         0f
@@ -189,10 +191,15 @@ internal fun HomeScreen(
     } else {
         PullDampingMultiplier
     }
+    val activeTriggerThresholdPx = if (rawPullDistancePx.value >= 0f) {
+        pullUpTriggerThresholdPx
+    } else {
+        pullDownTriggerThresholdPx
+    }
     val visualPullOffsetPx = calculateSignedDampedPullOffset(
         rawDistancePx = rawPullDistancePx.value,
         maxVisualOffsetPx = activeMaxVisualPullOffsetPx,
-        dampingReferencePx = pullTriggerThresholdPx * activeDampingMultiplier,
+        dampingReferencePx = activeTriggerThresholdPx * activeDampingMultiplier,
     )
 
     val targetPalette = templateLabelAccentPaletteFor(sectionIndex = uiState.currentSectionIndex)
@@ -247,10 +254,7 @@ internal fun HomeScreen(
                         .fillMaxSize()
                         .padding(bottom = ScoopBottomBarDefaults.ReservedBottomSpace)
                         .then(other = contentBlurModifier)
-                        .pointerInput(
-                            key1 = pullTriggerThresholdPx,
-                            key2 = maxRawPullDistancePx,
-                        ) {
+                        .pointerInput(key1 = density) {
                             detectVerticalDragGestures(
                                 onDragStart = {
                                     dragAccumulatorPx = rawPullDistancePx.value
@@ -271,9 +275,9 @@ internal fun HomeScreen(
                                     val pulledDistance = dragAccumulatorPx
                                     dragAccumulatorPx = 0f
 
-                                    val triggerNext = pulledDistance >= pullTriggerThresholdPx &&
+                                    val triggerNext = pulledDistance >= pullUpTriggerThresholdPx &&
                                         currentHasNextSection
-                                    val triggerPrevious = pulledDistance <= -pullTriggerThresholdPx &&
+                                    val triggerPrevious = pulledDistance <= -pullDownTriggerThresholdPx &&
                                         currentHasPreviousSection
 
                                     if (triggerNext) {
