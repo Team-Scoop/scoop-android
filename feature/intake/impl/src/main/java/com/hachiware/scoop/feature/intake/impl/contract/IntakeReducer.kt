@@ -13,5 +13,57 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
             newState = currentState,
             sideEffect = IntakeSideEffect.NavigateToBack,
         )
+
+        is IntakeEvent.ImagePicked -> if (currentState.isBusy) {
+            reducerResult(newState = currentState)
+        } else {
+            reducerResult(
+                newState = currentState.copy(isLoadingImage = true, error = null),
+                sideEffect = IntakeSideEffect.LoadImage(imageUri = event.imageUri),
+            )
+        }
+
+        // 새 사진을 열면 이전 사진에서 추출한 객체는 비운다.
+        is IntakeEvent.ImageLoaded -> reducerResult(newState = IntakeUiState(image = event.image))
+
+        IntakeEvent.ImageLoadFailed -> reducerResult(
+            newState = currentState.copy(
+                isLoadingImage = false,
+                error = IntakeError.ImageLoadFailed,
+            ),
+        )
+
+        is IntakeEvent.LassoDrawn -> {
+            val image = currentState.image
+            if (image == null || currentState.isBusy) {
+                reducerResult(newState = currentState)
+            } else {
+                reducerResult(
+                    newState = currentState.copy(extractingLasso = event.points, error = null),
+                    sideEffect = IntakeSideEffect.ExtractObject(image = image, lasso = event.points),
+                )
+            }
+        }
+
+        is IntakeEvent.ObjectExtracted -> reducerResult(
+            newState = currentState.copy(
+                extractingLasso = null,
+                objects = listOf(element = event.extracted) + currentState.objects,
+            ),
+        )
+
+        IntakeEvent.ObjectNotFound -> reducerResult(
+            newState = currentState.copy(
+                extractingLasso = null,
+                error = IntakeError.ObjectNotFound,
+            ),
+        )
+
+        IntakeEvent.ExtractionFailed -> reducerResult(
+            newState = currentState.copy(
+                extractingLasso = null,
+                error = IntakeError.ExtractionFailed,
+            ),
+        )
     }
 }

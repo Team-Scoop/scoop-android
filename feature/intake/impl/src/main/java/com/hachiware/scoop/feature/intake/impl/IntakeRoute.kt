@@ -1,13 +1,20 @@
 package com.hachiware.scoop.feature.intake.impl
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.feature.intake.api.IntakeKey
+import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
+import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeSideEffect
 import kotlinx.coroutines.flow.Flow
 
@@ -26,23 +33,47 @@ internal fun IntakeRoute(
     onBackClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            uri?.let { viewModel.sendEvent(event = IntakeEvent.ImagePicked(imageUri = it.toString())) }
+        },
+    )
 
     TrackSideEffect(
         sideEffect = viewModel.sideEffect,
         navigateToBack = onBackClick,
+        loadImage = viewModel::loadImage,
+        extractObject = viewModel::extractObject,
     )
-    IntakeScreen(uiState = uiState, sendEvent = viewModel::sendEvent)
+    IntakeScreen(
+        uiState = uiState,
+        sendEvent = viewModel::sendEvent,
+        onPickImageClick = {
+            photoPicker.launch(
+                input = PickVisualMediaRequest(
+                    mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
+                ),
+            )
+        },
+    )
 }
 
 @Composable
 private fun TrackSideEffect(
     sideEffect: Flow<IntakeSideEffect>,
     navigateToBack: () -> Unit,
+    loadImage: (imageUri: String) -> Unit,
+    extractObject: (image: Bitmap, lasso: List<ImagePoint>) -> Unit,
 ) {
-    LaunchedEffect(key1 = sideEffect, key2 = navigateToBack) {
+    val currentNavigateToBack by rememberUpdatedState(newValue = navigateToBack)
+
+    LaunchedEffect(key1 = sideEffect) {
         sideEffect.collect { effect ->
             when (effect) {
-                IntakeSideEffect.NavigateToBack -> navigateToBack()
+                IntakeSideEffect.NavigateToBack -> currentNavigateToBack()
+                is IntakeSideEffect.LoadImage -> loadImage(effect.imageUri)
+                is IntakeSideEffect.ExtractObject -> extractObject(effect.image, effect.lasso)
             }
         }
     }
