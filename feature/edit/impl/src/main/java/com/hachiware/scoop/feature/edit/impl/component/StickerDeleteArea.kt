@@ -52,10 +52,10 @@ private const val DeleteIndicatorActiveScale = 1.25f
 
 private val DeleteTargetPadding = 32.dp
 
-internal data class HeldSticker(val id: Long, val stickerKey: String)
+internal data class DraggedSticker(val id: Long, val stickerKey: String)
 
 /** 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
-internal data class HeldStickerPlacement(
+internal data class DraggedStickerPlacement(
     val center: Offset,
     val sidePx: Float,
     val rotationDegrees: Float,
@@ -64,18 +64,18 @@ internal data class HeldStickerPlacement(
 /** 제스처 도중에만 쓰는 화면 상태라 ViewModel에 올리지 않는다. */
 @Stable
 internal class StickerDeleteState {
-    var heldSticker by mutableStateOf<HeldSticker?>(value = null)
+    var draggedSticker by mutableStateOf<DraggedSticker?>(value = null)
         private set
 
     var placement by mutableStateOf(
-        value = HeldStickerPlacement(center = Offset.Zero, sidePx = 0f, rotationDegrees = 0f),
+        value = DraggedStickerPlacement(center = Offset.Zero, sidePx = 0f, rotationDegrees = 0f),
     )
         private set
 
     var isOverTarget by mutableStateOf(value = false)
         private set
 
-    val isActive: Boolean get() = heldSticker != null
+    val isActive: Boolean get() = draggedSticker != null
 
     val progress = Animatable(initialValue = 0f)
 
@@ -117,8 +117,8 @@ internal class StickerDeleteState {
             .inflate(delta = padding)
     }
 
-    fun hold(
-        sticker: HeldSticker,
+    fun startDrag(
+        sticker: DraggedSticker,
         layer: LayoutCoordinates,
         transform: StickerTransform,
     ): Boolean {
@@ -126,7 +126,7 @@ internal class StickerDeleteState {
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         this.placement = placement
         isOverTarget = false
-        heldSticker = sticker
+        draggedSticker = sticker
         return true
     }
 
@@ -139,7 +139,7 @@ internal class StickerDeleteState {
     }
 
     fun drop(id: Long, released: Boolean): Boolean {
-        if (heldSticker?.id != id) return false
+        if (draggedSticker?.id != id) return false
         val delete = released && isOverTarget
         release()
         return delete
@@ -151,10 +151,10 @@ internal class StickerDeleteState {
     private fun placementOf(
         layer: LayoutCoordinates,
         transform: StickerTransform
-    ): HeldStickerPlacement? {
+    ): DraggedStickerPlacement? {
         val area = attachedArea() ?: return null
         if (!layer.isAttached) return null
-        return HeldStickerPlacement(
+        return DraggedStickerPlacement(
             center = area.localPositionOf(
                 sourceCoordinates = layer,
                 relativeToSource = Offset(
@@ -168,7 +168,7 @@ internal class StickerDeleteState {
     }
 
     fun release() {
-        heldSticker = null
+        draggedSticker = null
         isOverTarget = false
     }
 }
@@ -233,10 +233,9 @@ private fun StickerDeleteOverlay(
             progress = { state.progress.value },
             modifier = Modifier.align(alignment = Alignment.BottomCenter),
         )
-        state.heldSticker?.let { sticker ->
+        state.draggedSticker?.let { sticker ->
             ScoopStickerSelectionFrame(
                 selected = true,
-                handlesVisible = false,
                 onDuplicateClick = {},
                 modifier = Modifier
                     .stickerPlacement(

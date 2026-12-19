@@ -13,16 +13,14 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 
-private const val StickerHoldMillis = 200L
-
 /** 스티커가 잡은 제스처다. 이동량과 포인터 좌표는 [StickerDeleteArea] 기준 픽셀이다. */
 internal class StickerGesture(
     val stickerId: Long,
     val pointerId: PointerId,
     val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-    val onHold: () -> Boolean,
-    val onHeldDrag: (pan: Offset, pointer: Offset) -> Unit,
-    val onHoldCancel: () -> Unit,
+    val onDragStart: () -> Boolean,
+    val onDrag: (pan: Offset, pointer: Offset) -> Unit,
+    val onDragCancel: () -> Unit,
     val onEnd: (released: Boolean) -> Unit,
 )
 
@@ -96,23 +94,21 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         return if (pointers.isEmpty()) GesturePhase.Released else GesturePhase.Pressing
     }
 
-    val leftHold = withTimeoutOrNull(timeMillis = StickerHoldMillis) {
-        while (phase == GesturePhase.Pressing) {
-            val changes = awaitChanges()
-            phase = apply(changes = changes)
-            val position = changes.firstOrNull { change -> change.id == gesture.pointerId }?.position
-            val moved = position == null ||
-                    (position - start).getDistance() > viewConfiguration.touchSlop
-            if (pointers.size > 1 || moved) break
-        }
-        true
+    var dragged = false
+    while (phase == GesturePhase.Pressing && !dragged) {
+        val changes = awaitChanges()
+        phase = apply(changes = changes)
+        if (pointers.size > 1) break
+        val position = changes.firstOrNull { change -> change.id == gesture.pointerId }?.position
+        dragged = position != null &&
+                (position - start).getDistance() > viewConfiguration.touchSlop
     }
-    // 대기 중에 스티커 쪽에서 제스처를 끝냈으면 들지 않는다. 들면 내려놓을 주체가 없다.
-    if (leftHold == null && state.gesture === gesture && pointers.size == 1 && gesture.onHold()) {
+    // 한 손가락으로 끌기 시작했을 때만 삭제 UI를 띄운다.
+    if (dragged && phase == GesturePhase.Pressing && gesture.onDragStart()) {
         while (phase == GesturePhase.Pressing) {
             val changes = awaitChanges()
             if (changes.size > 1) {
-                gesture.onHoldCancel()
+                gesture.onDragCancel()
                 phase = apply(changes = changes)
                 break
             }
@@ -123,7 +119,7 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
                 if (!change.pressed) {
                     phase = GesturePhase.Released
                 } else if (change.position != change.previousPosition) {
-                    gesture.onHeldDrag(change.position - change.previousPosition, change.position)
+                    gesture.onDrag(change.position - change.previousPosition, change.position)
                 }
                 change.consume()
             }

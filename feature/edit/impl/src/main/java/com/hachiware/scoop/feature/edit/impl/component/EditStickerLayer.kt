@@ -105,7 +105,7 @@ internal fun EditStickerLayer(
     }
 }
 
-/** 삭제 모드에서는 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴 채 입력만 받는다. */
+/** 끌고 있는 동안에는 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴 채 입력만 받는다. */
 @Composable
 private fun PlacedStickerItem(
     sticker: PlacedSticker,
@@ -128,7 +128,7 @@ private fun PlacedStickerItem(
     val hapticFeedback = LocalHapticFeedback.current
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
     var deleted by remember { mutableStateOf(value = false) }
-    val isHeld by remember { derivedStateOf { deleteState.heldSticker?.id == stickerId } }
+    val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
     val appearScale =
         remember { Animatable(initialValue = if (animateAppearance) AppearStartScale else 1f) }
@@ -186,21 +186,21 @@ private fun PlacedStickerItem(
         }
     }
 
-    fun hold(): Boolean {
+    fun startDrag(): Boolean {
         val layer = layerCoordinates.value ?: return false
-        return deleteState.hold(
-            sticker = HeldSticker(id = stickerId, stickerKey = sticker.stickerKey),
+        return deleteState.startDrag(
+            sticker = DraggedSticker(id = stickerId, stickerKey = sticker.stickerKey),
             layer = layer,
             transform = transform(),
         )
     }
 
-    fun cancelHold() {
+    fun cancelDrag() {
         deleteState.release()
         liveTransform = liveTransform?.keptInMovableArea()
     }
 
-    fun dragHeld(pan: Offset, pointer: Offset) {
+    fun drag(pan: Offset, pointer: Offset) {
         updateLive(canvasPan = pan, zoom = 1f, rotation = 0f, bounded = false)
         val layer = layerCoordinates.value ?: return
         if (deleteState.move(layer = layer, transform = transform(), pointer = pointer)) {
@@ -220,7 +220,6 @@ private fun PlacedStickerItem(
 
     ScoopStickerSelectionFrame(
         selected = selected,
-        handlesVisible = !isHeld,
         onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
         modifier = modifier
             .stickerPlacement(
@@ -232,12 +231,12 @@ private fun PlacedStickerItem(
             )
             .graphicsLayer {
                 rotationZ = transform().rotationDegrees
-                alpha = if (deleted || isHeld) 0f else 1f
+                alpha = if (deleted || isDragged) 0f else 1f
             }
             .then(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
-                        // 잡은 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
+                        // 누른 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
                         try {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -253,9 +252,9 @@ private fun PlacedStickerItem(
                                                 rotation = rotation,
                                             )
                                         },
-                                        onHold = ::hold,
-                                        onHeldDrag = ::dragHeld,
-                                        onHoldCancel = ::cancelHold,
+                                        onDragStart = ::startDrag,
+                                        onDrag = ::drag,
+                                        onDragCancel = ::cancelDrag,
                                         onEnd = ::endGesture,
                                     ),
                                 )

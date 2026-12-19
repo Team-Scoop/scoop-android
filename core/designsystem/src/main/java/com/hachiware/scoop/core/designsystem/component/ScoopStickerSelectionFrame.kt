@@ -38,7 +38,6 @@ fun ScoopStickerSelectionFrame(
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
     resizeHandleModifier: Modifier = Modifier,
-    handlesVisible: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Box(modifier = modifier) {
@@ -60,7 +59,7 @@ fun ScoopStickerSelectionFrame(
             content()
         }
 
-        if (selected && handlesVisible) {
+        if (selected) {
             StickerHandle(
                 iconRes = R.drawable.ic_copy_fill,
                 contentDescription = "스티커 복제",
