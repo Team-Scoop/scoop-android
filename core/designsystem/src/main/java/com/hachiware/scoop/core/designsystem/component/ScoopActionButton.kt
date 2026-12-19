@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -57,6 +58,10 @@ fun ScoopPrimaryActionButton(
         containerColor = ScoopColors.brandDefault,
         contentColor = ScoopColors.textOnBrand,
         pressedContainerColor = ScoopColors.brandPressed,
+        textStyle = when (size) {
+            ScoopActionButtonSize.Large -> ScoopTypography.headline2
+            ScoopActionButtonSize.Medium -> ScoopTypography.label1SemiBold
+        },
     )
 }
 
@@ -70,8 +75,8 @@ fun ScoopSecondaryActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
-        containerColor = ScoopColors.bgInverseSecondary,
-        contentColor = ScoopColors.textOnInverse,
+        containerColor = ScoopColors.bgFill,
+        contentColor = ScoopColors.textPrimary,
     )
 }
 
@@ -85,6 +90,10 @@ fun ScoopActionButton(
     size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
     pressedContainerColor: Color =
         Color.Black.copy(alpha = PressedDimAlpha).compositeOver(background = containerColor),
+    textStyle: TextStyle = when (size) {
+        ScoopActionButtonSize.Large -> ScoopTypography.headline2
+        ScoopActionButtonSize.Medium -> ScoopTypography.label1Medium
+    },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     // 누름 상태와 배경색은 composition 밖에서 읽어, 누를 때 리컴포지션이 일어나지 않게 한다.
@@ -118,7 +127,7 @@ fun ScoopActionButton(
         Text(
             text = text,
             color = contentColor,
-            style = ScoopTypography.label1Medium,
+            style = textStyle,
             textAlign = TextAlign.Center,
         )
     }

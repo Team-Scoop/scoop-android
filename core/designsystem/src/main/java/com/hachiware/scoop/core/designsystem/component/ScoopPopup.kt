@@ -72,7 +72,7 @@ fun ScoopPopup(
             Text(
                 text = description,
                 color = ScoopColors.textSecondary,
-                style = ScoopTypography.body2Regular,
+                style = ScoopTypography.body3,
                 textAlign = TextAlign.Center,
             )
         }
