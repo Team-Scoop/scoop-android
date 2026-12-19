@@ -35,7 +35,7 @@ fun ScoopToolChip(
     Row(
         modifier = modifier
             .height(height = 40.dp)
-            .clip(shape = ScoopShapes.full)
+            .clip(shape = ScoopShapes.chip)
             .background(color = ScoopColors.bgFill)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = ScoopSpacing.spacing20),

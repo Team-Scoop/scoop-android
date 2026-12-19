@@ -71,7 +71,7 @@ private fun ScoopChipTab(
     BasicText(
         text = label,
         modifier = modifier
-            .drawBackground(shape = ScoopShapes.full) { containerColor.value }
+            .drawBackground(shape = ScoopShapes.chip) { containerColor.value }
             .selectable(
                 selected = selected,
                 interactionSource = null,
@@ -80,7 +80,7 @@ private fun ScoopChipTab(
                 onClick = onClick,
             )
             .padding(
-                horizontal = ScoopSpacing.spacing12,
+                horizontal = ScoopSpacing.spacing10,
                 vertical = ScoopSpacing.spacing8,
             ),
         style = LocalTextStyle.current.merge(other = ScoopTypography.headline2),
