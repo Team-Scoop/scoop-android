@@ -32,18 +32,6 @@ import com.hachiware.scoop.core.resource.R
 
 private const val PressColorTransitionMillis = 150
 
-@Composable
-fun ScoopStickerCard(
-    @DrawableRes stickerRes: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ScoopStickerCard(onClick = onClick, modifier = modifier) {
-        StickerImage(stickerRes = stickerRes, contentDescription = contentDescription)
-    }
-}
-
 /** 스티커 카드 배경의 가운데에 [content]를 놓는다. */
 @Composable
 fun ScoopStickerCard(
@@ -96,7 +84,7 @@ private fun ScoopStickerCardContainer(
     content: @Composable () -> Unit,
 ) {
     val containerColor = animateColorAsState(
-        targetValue = if (isPressed) ScoopColors.bgFill else ScoopColors.bgSurface,
+        targetValue = if (isPressed) ScoopColors.bgFill else ScoopColors.bgFill.copy(alpha = 0f),
         animationSpec = tween(durationMillis = PressColorTransitionMillis),
         label = "ScoopStickerCardContainerColor",
     )
@@ -122,11 +110,9 @@ private fun ScoopStickerCardPreview() {
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),
     ) {
-        ScoopStickerCard(
-            stickerRes = R.drawable.ic_sparkle_fill,
-            contentDescription = "반짝이 스티커",
-            onClick = {},
-        )
+        ScoopStickerCard(onClick = {}) {
+            StickerImage(stickerRes = R.drawable.ic_sparkle_fill, contentDescription = "반짝이 스티커")
+        }
         ScoopStickerCardContainer(isPressed = true) {
             StickerImage(stickerRes = R.drawable.ic_sparkle_fill, contentDescription = "반짝이 스티커")
         }
