@@ -3,7 +3,7 @@ package com.hachiware.scoop.feature.intake.impl
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
-import com.hachiware.scoop.feature.intake.impl.contract.ObjectOutline
+import com.hachiware.scoop.feature.intake.impl.contract.ObjectSelection
 
 // 올가미와 테두리를 같은 개수의 점으로 다시 나눠 하나씩 짝짓는다.
 private const val MorphPointCount = 256
@@ -20,15 +20,15 @@ internal class LassoMorph(
  * 비율 좌표는 가로세로 길이가 달라, 거리는 사진의 픽셀 좌표에서 잰다.
  */
 internal fun lassoMorphs(
-    outline: ObjectOutline,
+    selection: ObjectSelection,
     imageWidth: Int,
     imageHeight: Int,
 ): List<LassoMorph> {
     fun List<ImagePoint>.toPixels() = map { Offset(x = it.x * imageWidth, y = it.y * imageHeight) }
     fun List<Offset>.toRatios() = map { ImagePoint(x = it.x / imageWidth, y = it.y / imageHeight) }
 
-    val from = resampleClosed(points = outline.lasso.toPixels(), count = MorphPointCount)
-    return outline.contours.map { contour ->
+    val from = resampleClosed(points = selection.lasso.toPixels(), count = MorphPointCount)
+    return selection.contours.map { contour ->
         val to = resampleClosed(points = contour.toPixels(), count = MorphPointCount)
         LassoMorph(from = from.toRatios(), to = align(from = from, to = to).toRatios())
     }

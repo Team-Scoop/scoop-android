@@ -9,9 +9,10 @@ internal sealed interface IntakeEvent {
     data class ImageLoaded(val image: Bitmap) : IntakeEvent
     data object ImageLoadFailed : IntakeEvent
     data object GuideFinished : IntakeEvent
+    data object ResetClicked : IntakeEvent
     data class LassoDrawn(val points: List<ImagePoint>) : IntakeEvent
     data class ObjectExtracted(
-        val extracted: Bitmap,
+        val cutout: Cutout,
         val contours: List<List<ImagePoint>>,
     ) : IntakeEvent
     data object ObjectNotFound : IntakeEvent

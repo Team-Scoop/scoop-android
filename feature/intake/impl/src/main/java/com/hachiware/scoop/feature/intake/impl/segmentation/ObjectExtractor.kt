@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.net.toUri
+import com.hachiware.scoop.feature.intake.impl.contract.Cutout
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.ByteBufferExtractor
@@ -40,9 +41,9 @@ private const val LassoPointSpacing = 8f
 // 테두리는 객체 영역의 긴 변을 이 개수 이하의 칸으로 나눠 구한다.
 private const val OutlineGridSize = 512
 
-/** 배경을 지운 객체 [bitmap]과, 원본 사진에서 객체 조각마다를 두르는 테두리 [contours]. */
+/** 배경을 지운 객체 [cutout]과, 원본 사진에서 객체 조각마다를 두르는 테두리 [contours]. */
 internal class ExtractedObject(
-    val bitmap: Bitmap,
+    val cutout: Cutout,
     val contours: List<List<ImagePoint>>,
 )
 
@@ -182,7 +183,11 @@ private fun cutOut(image: Bitmap, mask: MPImage): ExtractedObject? {
         confidence.get(pixelY * width + pixelX) >= ObjectThreshold
     }
     return ExtractedObject(
-        bitmap = Bitmap.createBitmap(pixels, cropWidth, cropHeight, Bitmap.Config.ARGB_8888),
+        cutout = Cutout(
+            bitmap = Bitmap.createBitmap(pixels, cropWidth, cropHeight, Bitmap.Config.ARGB_8888),
+            left = left,
+            top = top,
+        ),
         contours = contours.map { contour ->
             contour.map { point ->
                 ImagePoint(

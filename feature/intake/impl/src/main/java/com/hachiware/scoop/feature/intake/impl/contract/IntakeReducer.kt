@@ -23,13 +23,22 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
             )
         }
 
-        // 새 사진을 열면 이전 사진에서 추출한 객체는 비운다.
+        // 새 사진을 열면 이전 사진의 선택은 비운다.
         is IntakeEvent.ImageLoaded -> reducerResult(
             newState = IntakeUiState(image = event.image, isGuideVisible = true),
         )
 
         IntakeEvent.GuideFinished -> reducerResult(
             newState = currentState.copy(isGuideVisible = false),
+        )
+
+        // 추출 중에 초기화하면 늦게 온 결과가 다시 선택되므로 무시한다.
+        IntakeEvent.ResetClicked -> reducerResult(
+            newState = if (currentState.isBusy) {
+                currentState
+            } else {
+                currentState.copy(selection = null, error = null)
+            },
         )
 
         IntakeEvent.ImageLoadFailed -> reducerResult(
@@ -47,7 +56,7 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
                 reducerResult(
                     newState = currentState.copy(
                         extractingLasso = event.points,
-                        outline = null,
+                        selection = null,
                         error = null,
                     ),
                     sideEffect = IntakeSideEffect.ExtractObject(image = image, lasso = event.points),
@@ -58,10 +67,9 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
         is IntakeEvent.ObjectExtracted -> reducerResult(
             newState = currentState.copy(
                 extractingLasso = null,
-                outline = currentState.extractingLasso?.let { lasso ->
-                    ObjectOutline(lasso = lasso, contours = event.contours)
+                selection = currentState.extractingLasso?.let { lasso ->
+                    ObjectSelection(lasso = lasso, contours = event.contours, cutout = event.cutout)
                 },
-                objects = listOf(element = event.extracted) + currentState.objects,
             ),
         )
 

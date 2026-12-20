@@ -49,7 +49,7 @@ internal class IntakeViewModel @Inject constructor(
                     IntakeEvent.ObjectNotFound
                 } else {
                     IntakeEvent.ObjectExtracted(
-                        extracted = extracted.bitmap,
+                        cutout = extracted.cutout,
                         contours = extracted.contours,
                     )
                 }

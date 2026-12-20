@@ -9,25 +9,23 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,17 +36,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -58,26 +59,35 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
 import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
-import com.hachiware.scoop.core.designsystem.component.ScoopTopBar
-import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
+import com.hachiware.scoop.core.designsystem.effect.ScoopBlur
+import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+import com.hachiware.scoop.feature.intake.impl.component.DetailActionBar
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeError
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeUiState
+import com.hachiware.scoop.core.resource.R as ResourceR
 
-private val ObjectThumbnailSize = 96.dp
+private val TopBarHeight = 56.dp
+private val TopBarButtonSize = 48.dp
 private val LassoWidth = 3.dp
 private val LassoDash = 8.dp
 private val LassoShadowRadius = 4.dp
 private val LassoShadowColor = Color.Black.copy(alpha = 0.35f)
 private const val MorphDurationMillis = 600
+
+// 선택이 끝나면 객체를 뺀 사진을 흐린다.
+private const val BlurDurationMillis = 500
 
 // 이보다 좁게 그린 올가미는 실수로 보고 무시한다(이미지 크기에 대한 비율).
 private const val MinLassoSpan = 0.03f
@@ -111,23 +121,9 @@ internal fun IntakeScreen(
                 }
             },
             topBar = {
-                ScoopTopBar(
-                    title = {
-                        Text(
-                            text = "내 스티커 가져오기",
-                            color = ScoopColors.textPrimary,
-                            style = ScoopTypography.heading2,
-                        )
-                    },
-                    actions = {
-                        if (uiState.image != null) {
-                            TopBarTextButton(
-                                text = "다른 사진",
-                                enabled = !uiState.isBusy,
-                                onClick = onPickImageClick,
-                            )
-                        }
-                    },
+                IntakeTopBar(
+                    onBackClick = { sendEvent(IntakeEvent.BackClicked) },
+                    onCloseClick = { sendEvent(IntakeEvent.BackClicked) },
                 )
             },
             containerColor = ScoopColors.bgBase,
@@ -149,6 +145,7 @@ internal fun IntakeScreen(
                     onLassoDrawn = { points -> sendEvent(IntakeEvent.LassoDrawn(points = points)) },
                     onLassoStart = { isLassoStarted = true },
                     onImageAreaPlaced = { imageAreaBounds = it },
+                    onResetClick = { sendEvent(IntakeEvent.ResetClicked) },
                     modifier = contentModifier,
                 )
             }
@@ -163,6 +160,43 @@ internal fun IntakeScreen(
                     onFinished = { sendEvent(IntakeEvent.GuideFinished) },
                 )
             }
+        }
+    }
+}
+
+/** 왼쪽에 뒤로 가기, 오른쪽에 닫기를 둔 상단 바. */
+@Composable
+private fun IntakeTopBar(
+    onBackClick: () -> Unit,
+    onCloseClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(height = TopBarHeight)
+            .padding(horizontal = ScoopSpacing.spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        ScoopBackButton(onClick = onBackClick)
+        Box(
+            modifier = Modifier
+                .size(size = TopBarButtonSize)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onCloseClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = ResourceR.drawable.ic_close),
+                contentDescription = "닫기",
+                modifier = Modifier.size(size = ScoopIconSize.size24),
+                tint = ScoopColors.textOnPhoto,
+            )
         }
     }
 }
@@ -193,7 +227,7 @@ private fun EmptyContent(
     }
 }
 
-/** 고른 사진을 크게 보여 주고, 아래에 추출한 객체를 나열한다. */
+/** 고른 사진을 크게 보여 주고, 객체를 선택하면 나머지를 흐린다. */
 @Composable
 private fun ImageContent(
     image: Bitmap,
@@ -201,6 +235,7 @@ private fun ImageContent(
     onLassoDrawn: (List<ImagePoint>) -> Unit,
     onLassoStart: () -> Unit,
     onImageAreaPlaced: (Rect) -> Unit,
+    onResetClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val imageBitmap = remember(key1 = image) { image.asImageBitmap() }
@@ -210,21 +245,30 @@ private fun ImageContent(
     var drawing by remember(key1 = image) {
         mutableStateOf(value = emptyList<ImagePoint>())
     }
-    val outline = uiState.outline
-    val morphs = remember(key1 = image, key2 = outline) {
-        outline?.let {
-            lassoMorphs(outline = it, imageWidth = image.width, imageHeight = image.height)
+    val selection = uiState.selection
+    // 선택을 초기화하거나 추출이 끝나기 전에는 다시 그리지 않는다.
+    val canSelect = selection == null && uiState.extractingLasso == null
+    val cutoutBitmap = remember(key1 = selection) { selection?.cutout?.bitmap?.asImageBitmap() }
+    val morphs = remember(key1 = image, key2 = selection) {
+        selection?.let {
+            lassoMorphs(selection = it, imageWidth = image.width, imageHeight = image.height)
         }.orEmpty()
     }
-    // 새로 그리는 동안에도 유지해, 그리다 만 올가미 때문에 애니메이션이 다시 시작하지 않게 한다.
-    val morphProgress = remember(key1 = outline) { Animatable(initialValue = 0f) }
-    LaunchedEffect(key1 = morphProgress) {
+    val morphProgress = remember(key1 = selection) { Animatable(initialValue = 0f) }
+    val blurProgress = remember(key1 = selection) { Animatable(initialValue = 0f) }
+    LaunchedEffect(key1 = selection) {
+        if (selection == null) return@LaunchedEffect
+        // 올가미가 테두리로 바뀐 뒤에 주변을 흐린다.
         morphProgress.animateTo(
             targetValue = 1f,
             animationSpec = tween(
                 durationMillis = MorphDurationMillis,
                 easing = FastOutSlowInEasing,
             ),
+        )
+        blurProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = BlurDurationMillis),
         )
     }
 
@@ -244,7 +288,8 @@ private fun ImageContent(
             Box(
                 modifier = Modifier
                     .aspectRatio(ratio = image.width.toFloat() / image.height)
-                    .pointerInput(key1 = image) {
+                    .pointerInput(key1 = image, key2 = canSelect) {
+                        if (!canSelect) return@pointerInput
                         detectLasso(
                             onDraw = {
                                 drawing = it
@@ -257,8 +302,36 @@ private fun ImageContent(
                 Image(
                     bitmap = imageBitmap,
                     contentDescription = "선택한 사진",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 흐림 정도는 그릴 때 읽는다. Android 12 미만에서는 흐려지지 않는다.
+                        .graphicsLayer {
+                            val radius = ScoopBlur.blur10.toPx() * blurProgress.value
+                            renderEffect = if (radius > 0f) {
+                                BlurEffect(
+                                    radiusX = radius,
+                                    radiusY = radius,
+                                    edgeTreatment = TileMode.Decal,
+                                )
+                            } else {
+                                null
+                            }
+                        },
                 )
+                if (selection != null && cutoutBitmap != null) {
+                    // 흐려진 사진 위에 선택한 객체만 원래 위치에 또렷하게 덧그린다.
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        scale(scale = size.width / image.width, pivot = Offset.Zero) {
+                            drawImage(
+                                image = cutoutBitmap,
+                                topLeft = Offset(
+                                    x = selection.cutout.left.toFloat(),
+                                    y = selection.cutout.top.toFloat(),
+                                ),
+                            )
+                        }
+                    }
+                }
                 val extractingLasso = uiState.extractingLasso
                 when {
                     extractingLasso != null -> LassoOutline(
@@ -286,20 +359,20 @@ private fun ImageContent(
                 uiState.isLoadingImage -> "사진을 불러오고 있어요"
                 uiState.extractingLasso != null -> "객체를 추출하고 있어요"
                 uiState.error != null -> uiState.error.message()
-                else -> "가져올 객체를 둘러 그려 주세요"
+                else -> ""
             },
         )
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height = ObjectThumbnailSize),
-            contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
-            horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
-        ) {
-            items(items = uiState.objects) { extracted ->
-                ObjectThumbnail(extracted = extracted)
-            }
-        }
+        DetailActionBar(
+            iconResId = ResourceR.drawable.ic_reset,
+            iconContentDescription = "선택 초기화",
+            onIconClick = onResetClick,
+            actionText = if (selection == null) "내 사진으로 꾸미기" else "내 스티커로 저장하기",
+            onActionClick = {
+                // TODO: selection.cutout.bitmap을 스티커로 저장한다. API 모듈이 준비되기 전까지는 로컬에 임시 저장한다.
+            },
+            modifier = Modifier.padding(bottom = ScoopSpacing.spacing12),
+            isActionEnabled = selection != null,
+        )
     }
 }
 
@@ -421,39 +494,6 @@ private fun DrawScope.drawLassoPath(path: Path, dash: DashPathEffect? = null) {
         setShadowLayer(LassoShadowRadius.toPx(), 0f, 0f, LassoShadowColor.toArgb())
     }
     drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
-}
-
-@Composable
-private fun ObjectThumbnail(extracted: Bitmap) {
-    val imageBitmap = remember(key1 = extracted) { extracted.asImageBitmap() }
-
-    Image(
-        bitmap = imageBitmap,
-        contentDescription = "추출한 객체",
-        modifier = Modifier
-            .size(size = ObjectThumbnailSize)
-            .clip(shape = ScoopShapes.card)
-            .background(color = ScoopColors.bgFill)
-            .padding(all = ScoopSpacing.spacing8),
-    )
-}
-
-@Composable
-private fun TopBarTextButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = ScoopColors.brandDefault,
-            disabledContentColor = ScoopColors.textDisabled,
-        ),
-    ) {
-        Text(text = text, style = ScoopTypography.label1Medium)
-    }
 }
 
 @Composable
