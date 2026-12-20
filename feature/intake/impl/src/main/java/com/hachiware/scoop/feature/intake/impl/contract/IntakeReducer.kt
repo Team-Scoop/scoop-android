@@ -24,7 +24,13 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
         }
 
         // 새 사진을 열면 이전 사진에서 추출한 객체는 비운다.
-        is IntakeEvent.ImageLoaded -> reducerResult(newState = IntakeUiState(image = event.image))
+        is IntakeEvent.ImageLoaded -> reducerResult(
+            newState = IntakeUiState(image = event.image, isGuideVisible = true),
+        )
+
+        IntakeEvent.GuideFinished -> reducerResult(
+            newState = currentState.copy(isGuideVisible = false),
+        )
 
         IntakeEvent.ImageLoadFailed -> reducerResult(
             newState = currentState.copy(

@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,7 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -46,10 +49,15 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
@@ -83,46 +91,78 @@ internal fun IntakeScreen(
 ) {
     BackHandler { sendEvent(IntakeEvent.BackClicked) }
 
-    Scaffold(
-        topBar = {
-            ScoopTopBar(
-                title = {
-                    Text(
-                        text = "내 스티커 가져오기",
-                        color = ScoopColors.textPrimary,
-                        style = ScoopTypography.heading2,
-                    )
-                },
-                actions = {
-                    if (uiState.image != null) {
-                        TopBarTextButton(
-                            text = "다른 사진",
-                            enabled = !uiState.isBusy,
-                            onClick = onPickImageClick,
-                        )
-                    }
-                },
-            )
-        },
-        containerColor = ScoopColors.bgBase,
-    ) { innerPadding ->
-        val contentModifier = Modifier
+    val backdrop = rememberGraphicsLayer()
+    var screenOrigin by remember { mutableStateOf(value = Offset.Zero) }
+    var imageAreaBounds by remember { mutableStateOf(value = Rect.Zero) }
+    var isLassoStarted by remember(key1 = uiState.image) { mutableStateOf(value = false) }
+
+    Box(
+        modifier = Modifier
             .fillMaxSize()
-            .padding(paddingValues = innerPadding)
-        val image = uiState.image
-        if (image == null) {
-            EmptyContent(
-                uiState = uiState,
-                onPickImageClick = onPickImageClick,
-                modifier = contentModifier,
-            )
-        } else {
-            ImageContent(
-                image = image,
-                uiState = uiState,
-                onLassoDrawn = { points -> sendEvent(IntakeEvent.LassoDrawn(points = points)) },
-                modifier = contentModifier,
-            )
+            .onGloballyPositioned { screenOrigin = it.positionInRoot() },
+    ) {
+        Scaffold(
+            modifier = Modifier.drawWithContent {
+                if (uiState.isGuideVisible) {
+                    backdrop.record { this@drawWithContent.drawContent() }
+                    drawLayer(graphicsLayer = backdrop)
+                } else {
+                    drawContent()
+                }
+            },
+            topBar = {
+                ScoopTopBar(
+                    title = {
+                        Text(
+                            text = "내 스티커 가져오기",
+                            color = ScoopColors.textPrimary,
+                            style = ScoopTypography.heading2,
+                        )
+                    },
+                    actions = {
+                        if (uiState.image != null) {
+                            TopBarTextButton(
+                                text = "다른 사진",
+                                enabled = !uiState.isBusy,
+                                onClick = onPickImageClick,
+                            )
+                        }
+                    },
+                )
+            },
+            containerColor = ScoopColors.bgBase,
+        ) { innerPadding ->
+            val contentModifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues = innerPadding)
+            val image = uiState.image
+            if (image == null) {
+                EmptyContent(
+                    uiState = uiState,
+                    onPickImageClick = onPickImageClick,
+                    modifier = contentModifier,
+                )
+            } else {
+                ImageContent(
+                    image = image,
+                    uiState = uiState,
+                    onLassoDrawn = { points -> sendEvent(IntakeEvent.LassoDrawn(points = points)) },
+                    onLassoStart = { isLassoStarted = true },
+                    onImageAreaPlaced = { imageAreaBounds = it },
+                    modifier = contentModifier,
+                )
+            }
+        }
+        if (uiState.isGuideVisible) {
+            // 새 사진마다 안내를 처음부터 보여 준다.
+            key(uiState.image) {
+                SelectionGuide(
+                    backdrop = backdrop,
+                    areaBounds = imageAreaBounds.translate(offset = -screenOrigin),
+                    isDismissed = isLassoStarted,
+                    onFinished = { sendEvent(IntakeEvent.GuideFinished) },
+                )
+            }
         }
     }
 }
@@ -159,10 +199,13 @@ private fun ImageContent(
     image: Bitmap,
     uiState: IntakeUiState,
     onLassoDrawn: (List<ImagePoint>) -> Unit,
+    onLassoStart: () -> Unit,
+    onImageAreaPlaced: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val imageBitmap = remember(key1 = image) { image.asImageBitmap() }
     val currentOnLassoDrawn by rememberUpdatedState(newValue = onLassoDrawn)
+    val currentOnLassoStart by rememberUpdatedState(newValue = onLassoStart)
     // 손을 떼기 전까지 그리고 있는 올가미다.
     var drawing by remember(key1 = image) {
         mutableStateOf(value = emptyList<ImagePoint>())
@@ -193,7 +236,8 @@ private fun ImageContent(
         Box(
             modifier = Modifier
                 .weight(weight = 1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .onGloballyPositioned { onImageAreaPlaced(it.boundsInRoot()) },
             contentAlignment = Alignment.Center,
         ) {
             // 영역의 비율을 사진과 맞춰, 그린 위치를 그대로 사진 좌표 비율로 바꾼다.
@@ -202,7 +246,10 @@ private fun ImageContent(
                     .aspectRatio(ratio = image.width.toFloat() / image.height)
                     .pointerInput(key1 = image) {
                         detectLasso(
-                            onDraw = { drawing = it },
+                            onDraw = {
+                                drawing = it
+                                if (it.isNotEmpty()) currentOnLassoStart()
+                            },
                             onComplete = { currentOnLassoDrawn(it) },
                         )
                     },
