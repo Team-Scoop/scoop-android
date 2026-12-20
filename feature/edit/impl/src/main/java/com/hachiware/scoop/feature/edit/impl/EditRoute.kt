@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,12 +30,19 @@ import com.hachiware.scoop.feature.edit.impl.share.openInstagramInPlayStore
 import com.hachiware.scoop.feature.edit.impl.share.openShareSheet
 import kotlinx.coroutines.flow.Flow
 
-fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
+fun EntryProviderScope<NavKey>.registerEditScreen(
+    onBackClick: () -> Unit,
+    onStickerImagePicked: (imageUri: String) -> Unit,
+) {
     entry<EditKey> { key ->
         val viewModel = hiltViewModel<EditViewModel, EditViewModel.Factory> { factory ->
             factory.create(key = key)
         }
-        EditRoute(viewModel = viewModel, onBackClick = onBackClick)
+        EditRoute(
+            viewModel = viewModel,
+            onBackClick = onBackClick,
+            onStickerImagePicked = onStickerImagePicked,
+        )
     }
 }
 
@@ -42,6 +50,7 @@ fun EntryProviderScope<NavKey>.registerEditScreen(onBackClick: () -> Unit) {
 internal fun EditRoute(
     viewModel: EditViewModel,
     onBackClick: () -> Unit,
+    onStickerImagePicked: (imageUri: String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -50,9 +59,16 @@ internal fun EditRoute(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) {}
 
+    // 새 스티커를 만들 사진을 여기서 고르고, 누끼와 저장은 고른 사진을 받는 화면이 맡는다.
+    val stickerPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri -> uri?.let { onStickerImagePicked(it.toString()) } },
+    )
+
     TrackSideEffect(
         sideEffect = viewModel.sideEffect,
         loadEdit = viewModel::loadEdit,
+        observeMyStickers = viewModel::observeMyStickers,
         loadBackgroundGradient = viewModel::loadBackgroundGradient,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
@@ -92,6 +108,13 @@ internal fun EditRoute(
         onShareClick = viewModel::onShareClick,
         onStickerCategoryClick = viewModel::onStickerCategoryClick,
         onStickerSelect = viewModel::onStickerAdd,
+        onAddStickerClick = {
+            stickerPhotoPicker.launch(
+                input = PickVisualMediaRequest(
+                    mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
+                ),
+            )
+        },
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
             onTransformCommit = viewModel::onStickerTransformCommit,
@@ -106,6 +129,7 @@ internal fun EditRoute(
 private fun TrackSideEffect(
     sideEffect: Flow<EditSideEffect>,
     loadEdit: () -> Unit,
+    observeMyStickers: () -> Unit,
     loadBackgroundGradient: (imageUri: String) -> Unit,
     navigateBack: () -> Unit,
     saveImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
@@ -126,6 +150,7 @@ private fun TrackSideEffect(
         sideEffect.collect { effect ->
             when (effect) {
                 is EditSideEffect.LoadEdit -> loadEdit()
+                is EditSideEffect.ObserveMyStickers -> observeMyStickers()
                 is EditSideEffect.LoadBackgroundGradient -> loadBackgroundGradient(effect.imageUri)
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
                 is EditSideEffect.SaveImage -> saveImage(effect.imageUri, effect.stickers)

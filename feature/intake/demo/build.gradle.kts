@@ -16,6 +16,9 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:datastore"))
+    implementation(project(":domain:sticker"))
+    implementation(project(":data:sticker"))
     implementation(project(":feature:intake:api"))
     implementation(project(":feature:intake:impl"))
 

@@ -1,6 +1,7 @@
 package com.hachiware.scoop.navigation
 
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.togetherWith
@@ -8,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +24,7 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.core.ui.transition.LocalSharedTransitionScope
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.registerArchiveScreen
 import com.hachiware.scoop.feature.edit.api.EditKey
@@ -31,6 +34,8 @@ import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import com.hachiware.scoop.feature.home.api.HomeKey
 import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.registerHomeScreen
+import com.hachiware.scoop.feature.intake.api.IntakeKey
+import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
@@ -156,7 +161,19 @@ internal fun ScoopNavHost() {
         )
         registerArchiveScreen()
         registerSampleScreen(onClickBack = navigationState::goBack)
-        registerEditScreen(onBackClick = navigationState::goBack)
+        registerEditScreen(
+            onBackClick = navigationState::goBack,
+            // 연달아 눌러도 가져오기 화면은 하나만 연다.
+            onStickerImagePicked = { imageUri ->
+                if (navigationState.currentDestination !is IntakeKey) {
+                    navigationState.navigate(route = IntakeKey(imageUri = imageUri))
+                }
+            },
+        )
+        registerIntakeScreen(
+            onBackClick = navigationState::goBack,
+            onStickerSaved = navigationState::goBack,
+        )
     }
     val currentDestination = navigationState.currentDestination
     val isBottomBarVisible = (navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey) &&
@@ -169,19 +186,24 @@ internal fun ScoopNavHost() {
             .fillMaxSize()
             .background(color = ScoopColors.bgBase),
     ) {
-        NavDisplay(
-            entries = navigationState.toEntries(entryProvider = entryProvider),
-            modifier = Modifier.fillMaxSize(),
-            sceneStrategies = listOf(element = overlaySceneStrategy),
-            transitionSpec = {
-                if (currentDestination is EditKey) {
-                    fadeIn(animationSpec = tween(durationMillis = 180)) togetherWith ExitTransition.None
-                } else {
-                    defaultTransition()
-                }
-            },
-            onBack = navigationState::goBack,
-        )
+        // 가져오기에서 저장한 객체가 스티커 목록으로 옮겨 가도록 화면 사이의 요소 전환을 허용한다.
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(value = LocalSharedTransitionScope provides this) {
+                NavDisplay(
+                    entries = navigationState.toEntries(entryProvider = entryProvider),
+                    modifier = Modifier.fillMaxSize(),
+                    sceneStrategies = listOf(element = overlaySceneStrategy),
+                    transitionSpec = {
+                        if (currentDestination is EditKey) {
+                            fadeIn(animationSpec = tween(durationMillis = 180)) togetherWith ExitTransition.None
+                        } else {
+                            defaultTransition()
+                        }
+                    },
+                    onBack = navigationState::goBack,
+                )
+            }
+        }
 
         if (isBottomBarVisible) {
             ScoopBottomBar(

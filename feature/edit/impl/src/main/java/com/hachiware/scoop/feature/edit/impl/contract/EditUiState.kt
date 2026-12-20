@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 internal enum class EditMode {
@@ -11,6 +12,7 @@ internal enum class EditMode {
 }
 
 internal enum class StickerCategory(val label: String) {
+    MyStickers(label = "내 스티커"),
     YearEnd(label = "연말"),
     Travel(label = "여행"),
     Animal(label = "동물"),
@@ -35,6 +37,8 @@ internal data class EditUiState(
     val backgroundGradient: PhotoGradient? = null,
     val mode: EditMode = EditMode.Editing,
     val stickerCategory: StickerCategory = StickerCategory.YearEnd,
+    /** 사용자가 저장한 스티커. 최근 것이 앞에 온다. */
+    val myStickers: List<MySticker> = emptyList(),
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
     val isExitPopupVisible: Boolean = false,

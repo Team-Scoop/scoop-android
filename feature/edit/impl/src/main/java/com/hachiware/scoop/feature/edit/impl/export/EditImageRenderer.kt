@@ -20,7 +20,10 @@ import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.component.loadFileSticker
 import com.hachiware.scoop.feature.edit.impl.component.stickerDrawableRes
+import com.hachiware.scoop.feature.edit.impl.component.stickerFilePath
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -140,8 +143,28 @@ internal class EditImageRenderer @Inject constructor(
         )
     }
 
+    /** [drawSticker]와 같은 규칙으로, 긴 변이 스티커 크기가 되게 놓는다. */
+    private fun Canvas.drawFileSticker(path: String, transform: StickerTransform, size: ExportSize) {
+        val bitmap = checkNotNull(value = loadFileSticker(path = path)) { "스티커 파일이 없다: $path" }
+        val fit = transform.scale * size.width / max(a = bitmap.width, b = bitmap.height)
+        val width = bitmap.width * fit
+        val height = bitmap.height * fit
+
+        withSave {
+            translate(transform.centerX * size.width, transform.centerY * size.height)
+            rotate(transform.rotationDegrees)
+            val bounds = RectF(-width / 2f, -height / 2f, width / 2f, height / 2f)
+            drawBitmap(bitmap, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+    }
+
     /** 화면의 스티커 레이어와 같은 배치 규칙을 유지해야 한다. */
     private fun Canvas.drawSticker(sticker: PlacedSticker, size: ExportSize) {
+        val path = stickerFilePath(stickerKey = sticker.stickerKey)
+        if (path != null) {
+            drawFileSticker(path = path, transform = sticker.transform, size = size)
+            return
+        }
         val drawableRes = stickerDrawableRes(stickerKey = sticker.stickerKey)
         val drawable = checkNotNull(value = context.getDrawable(drawableRes))
         val transform = sticker.transform

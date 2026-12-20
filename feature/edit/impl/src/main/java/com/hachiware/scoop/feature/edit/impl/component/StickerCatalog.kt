@@ -6,6 +6,9 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 
 private val StickerCategory.imageResIds: List<Int>
     get() = when (this) {
+        // 사용자가 저장한 파일이라 앱에 담긴 리소스가 없다.
+        StickerCategory.MyStickers -> emptyList()
+
         StickerCategory.YearEnd -> listOf(
             ResourceR.drawable.holiday_santa_kitten_gift,
             ResourceR.drawable.holiday_cat_ornament,
@@ -58,6 +61,19 @@ private const val ResourceStickerKeyPrefix = "res:"
 /** 스티커 리소스의 키. 리소스 ID는 빌드마다 바뀔 수 있어 앱 밖에 저장하지 않는다. */
 internal fun resourceStickerKey(@DrawableRes imageResId: Int): String =
     "$ResourceStickerKeyPrefix$imageResId"
+
+private const val FileStickerKeyPrefix = "file:"
+
+/** 사용자가 저장한 스티커 파일의 키. */
+internal fun fileStickerKey(path: String): String = "$FileStickerKeyPrefix$path"
+
+/** 파일 스티커의 키면 그 경로, 리소스 스티커의 키면 null이다. */
+internal fun stickerFilePath(stickerKey: String): String? =
+    if (stickerKey.startsWith(prefix = FileStickerKeyPrefix)) {
+        stickerKey.removePrefix(prefix = FileStickerKeyPrefix)
+    } else {
+        null
+    }
 
 @DrawableRes
 internal fun stickerDrawableRes(stickerKey: String): Int =

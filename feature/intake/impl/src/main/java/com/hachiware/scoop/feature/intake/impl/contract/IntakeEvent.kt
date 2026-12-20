@@ -10,6 +10,9 @@ internal sealed interface IntakeEvent {
     data object ImageLoadFailed : IntakeEvent
     data object GuideFinished : IntakeEvent
     data object ResetClicked : IntakeEvent
+    data object SaveClicked : IntakeEvent
+    data object StickerSaved : IntakeEvent
+    data object SaveFailed : IntakeEvent
     data class LassoDrawn(val points: List<ImagePoint>) : IntakeEvent
     data class ObjectExtracted(
         val cutout: Cutout,

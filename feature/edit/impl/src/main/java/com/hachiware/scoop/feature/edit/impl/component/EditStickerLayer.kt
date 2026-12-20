@@ -32,7 +32,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
@@ -129,7 +128,7 @@ private fun PlacedStickerItem(
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val outline by rememberStickerOutline(imageResId = stickerDrawableRes(stickerKey = sticker.stickerKey))
+    val outline by rememberStickerOutline(stickerKey = sticker.stickerKey)
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
     var deleted by remember { mutableStateOf(value = false) }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
@@ -375,7 +374,7 @@ private fun PlacedStickerItem(
         },
     ) {
         Image(
-            painter = painterResource(id = stickerDrawableRes(stickerKey = sticker.stickerKey)),
+            painter = rememberStickerPainter(stickerKey = sticker.stickerKey),
             contentDescription = "캔버스 스티커",
             modifier = Modifier
                 .fillMaxSize()

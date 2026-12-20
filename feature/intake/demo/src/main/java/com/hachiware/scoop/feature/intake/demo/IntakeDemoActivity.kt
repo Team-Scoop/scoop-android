@@ -30,7 +30,7 @@ class IntakeDemoActivity : ComponentActivity() {
         )
         setContent {
             val backStack = rememberNavBackStack(
-                elements = listOf(element = IntakeKey).toTypedArray(),
+                elements = listOf(element = IntakeKey()).toTypedArray(),
             )
             NavDisplay(
                 backStack = backStack,
@@ -38,7 +38,10 @@ class IntakeDemoActivity : ComponentActivity() {
                     add(element = rememberSaveableStateHolderNavEntryDecorator())
                     add(element = rememberViewModelStoreNavEntryDecorator())
                 },
-                entryProvider = entryProvider { registerIntakeScreen(onBackClick = ::finish) },
+                // 데모에는 스티커 목록이 없어 저장하면 종료한다.
+                entryProvider = entryProvider {
+                    registerIntakeScreen(onBackClick = ::finish, onStickerSaved = ::finish)
+                },
             )
         }
     }

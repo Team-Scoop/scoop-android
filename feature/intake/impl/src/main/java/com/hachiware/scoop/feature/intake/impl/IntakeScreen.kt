@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
@@ -56,12 +55,15 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
@@ -71,12 +73,16 @@ import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
+import com.hachiware.scoop.core.ui.transition.navSharedBounds
 import com.hachiware.scoop.feature.intake.impl.component.DetailActionBar
+import com.hachiware.scoop.feature.intake.impl.contract.Cutout
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeError
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeUiState
 import com.hachiware.scoop.core.resource.R as ResourceR
+import kotlin.math.roundToInt
 
 private val TopBarHeight = 56.dp
 private val TopBarButtonSize = 48.dp
@@ -146,6 +152,7 @@ internal fun IntakeScreen(
                     onLassoStart = { isLassoStarted = true },
                     onImageAreaPlaced = { imageAreaBounds = it },
                     onResetClick = { sendEvent(IntakeEvent.ResetClicked) },
+                    onSaveClick = { sendEvent(IntakeEvent.SaveClicked) },
                     modifier = contentModifier,
                 )
             }
@@ -236,6 +243,7 @@ private fun ImageContent(
     onLassoStart: () -> Unit,
     onImageAreaPlaced: (Rect) -> Unit,
     onResetClick: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val imageBitmap = remember(key1 = image) { image.asImageBitmap() }
@@ -320,17 +328,15 @@ private fun ImageContent(
                 )
                 if (selection != null && cutoutBitmap != null) {
                     // 흐려진 사진 위에 선택한 객체만 원래 위치에 또렷하게 덧그린다.
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        scale(scale = size.width / image.width, pivot = Offset.Zero) {
-                            drawImage(
-                                image = cutoutBitmap,
-                                topLeft = Offset(
-                                    x = selection.cutout.left.toFloat(),
-                                    y = selection.cutout.top.toFloat(),
-                                ),
-                            )
-                        }
-                    }
+                    // 저장하면 이 객체가 스티커 목록의 칸으로 옮겨 가므로 객체 크기만 차지한다.
+                    Image(
+                        bitmap = cutoutBitmap,
+                        contentDescription = "선택한 객체",
+                        modifier = Modifier
+                            .placeInImage(cutout = selection.cutout, imageWidth = image.width)
+                            .navSharedBounds(key = myStickerSharedKey(stickerId = selection.cutout.id)),
+                        contentScale = ContentScale.FillBounds,
+                    )
                 }
                 val extractingLasso = uiState.extractingLasso
                 when {
@@ -367,14 +373,30 @@ private fun ImageContent(
             iconContentDescription = "선택 초기화",
             onIconClick = onResetClick,
             actionText = if (selection == null) "내 사진으로 꾸미기" else "내 스티커로 저장하기",
-            onActionClick = {
-                // TODO: selection.cutout.bitmap을 스티커로 저장한다. API 모듈이 준비되기 전까지는 로컬에 임시 저장한다.
-            },
+            onActionClick = onSaveClick,
             modifier = Modifier.padding(bottom = ScoopSpacing.spacing12),
             isActionEnabled = selection != null,
         )
     }
 }
+
+/** 사진 너비가 [imageWidth]픽셀인 영역을 채운 부모에서, [cutout]이 잘려 나온 자리에 놓는다. */
+private fun Modifier.placeInImage(cutout: Cutout, imageWidth: Int): Modifier =
+    layout { measurable, constraints ->
+        val scale = constraints.maxWidth.toFloat() / imageWidth
+        val placeable = measurable.measure(
+            constraints = Constraints.fixed(
+                width = (cutout.bitmap.width * scale).roundToInt(),
+                height = (cutout.bitmap.height * scale).roundToInt(),
+            ),
+        )
+        layout(width = constraints.maxWidth, height = constraints.maxHeight) {
+            placeable.place(
+                x = (cutout.left * scale).roundToInt(),
+                y = (cutout.top * scale).roundToInt(),
+            )
+        }
+    }
 
 private fun PointerInputScope.toImagePoint(offset: Offset): ImagePoint = ImagePoint(
     x = (offset.x / size.width).coerceIn(minimumValue = 0f, maximumValue = 1f),
@@ -509,6 +531,7 @@ private fun IntakeError.message(): String = when (this) {
     IntakeError.ImageLoadFailed -> "사진을 불러오지 못했어요"
     IntakeError.ObjectNotFound -> "객체를 찾지 못했어요. 다시 둘러 주세요"
     IntakeError.ExtractionFailed -> "객체를 추출하지 못했어요"
+    IntakeError.SaveFailed -> "스티커를 저장하지 못했어요"
 }
 
 @Preview(name = "IntakeScreen")

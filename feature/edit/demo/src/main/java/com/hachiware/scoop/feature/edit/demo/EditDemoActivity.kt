@@ -6,12 +6,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.hachiware.scoop.core.ui.transition.LocalSharedTransitionScope
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
+import com.hachiware.scoop.feature.intake.api.IntakeKey
+import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -31,21 +36,36 @@ class EditDemoActivity : ComponentActivity() {
         )
         setContent {
             val backStack = rememberNavBackStack(elements = arrayOf(PhotoPickKey))
-            NavDisplay(
-                backStack = backStack,
-                entryDecorators = buildList {
-                    add(element = rememberSaveableStateHolderNavEntryDecorator())
-                    add(element = rememberViewModelStoreNavEntryDecorator())
-                },
-                entryProvider = entryProvider {
-                    entry<PhotoPickKey> {
-                        PhotoPickScreen(
-                            onPhotoPicked = { editKey -> backStack.add(element = editKey) },
-                        )
-                    }
-                    registerEditScreen(onBackClick = { backStack.removeLastOrNull() })
-                },
-            )
+            SharedTransitionLayout {
+                CompositionLocalProvider(value = LocalSharedTransitionScope provides this) {
+                    NavDisplay(
+                        backStack = backStack,
+                        entryDecorators = buildList {
+                            add(element = rememberSaveableStateHolderNavEntryDecorator())
+                            add(element = rememberViewModelStoreNavEntryDecorator())
+                        },
+                        entryProvider = entryProvider {
+                            entry<PhotoPickKey> {
+                                PhotoPickScreen(
+                                    onPhotoPicked = { editKey -> backStack.add(element = editKey) },
+                                )
+                            }
+                            registerEditScreen(
+                                onBackClick = { backStack.removeLastOrNull() },
+                                onStickerImagePicked = { imageUri ->
+                                    if (backStack.lastOrNull() !is IntakeKey) {
+                                        backStack.add(element = IntakeKey(imageUri = imageUri))
+                                    }
+                                },
+                            )
+                            registerIntakeScreen(
+                                onBackClick = { backStack.removeLastOrNull() },
+                                onStickerSaved = { backStack.removeLastOrNull() },
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }

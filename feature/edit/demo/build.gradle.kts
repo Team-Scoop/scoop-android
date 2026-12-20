@@ -17,13 +17,19 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:datastore"))
     implementation(project(":core:resource"))
+    implementation(project(":core:ui"))
 
     implementation(project(":domain:edit"))
     implementation(project(":data:edit"))
+    implementation(project(":domain:sticker"))
+    implementation(project(":data:sticker"))
 
     implementation(project(":feature:edit:api"))
     implementation(project(":feature:edit:impl"))
+    implementation(project(":feature:intake:api"))
+    implementation(project(":feature:intake:impl"))
 
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)

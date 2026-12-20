@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -184,6 +185,7 @@ private fun cutOut(image: Bitmap, mask: MPImage): ExtractedObject? {
     }
     return ExtractedObject(
         cutout = Cutout(
+            id = UUID.randomUUID().toString(),
             bitmap = Bitmap.createBitmap(pixels, cropWidth, cropHeight, Bitmap.Config.ARGB_8888),
             left = left,
             top = top,

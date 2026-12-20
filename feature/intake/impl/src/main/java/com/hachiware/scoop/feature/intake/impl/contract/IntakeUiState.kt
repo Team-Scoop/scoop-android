@@ -12,9 +12,11 @@ internal data class IntakeUiState(
     val extractingLasso: List<ImagePoint>? = null,
     /** 올가미로 선택한 객체. 선택 전이거나 초기화하면 null이다. */
     val selection: ObjectSelection? = null,
+    /** 선택한 객체를 저장하는 중이거나, 저장을 마치고 화면을 떠나는 중인지. */
+    val isSaving: Boolean = false,
     val error: IntakeError? = null,
 ) {
-    val isBusy: Boolean get() = isLoadingImage || extractingLasso != null
+    val isBusy: Boolean get() = isLoadingImage || extractingLasso != null || isSaving
 }
 
 /** 이미지 크기에 대한 0..1 비율 좌표. */
@@ -27,11 +29,12 @@ internal data class ObjectSelection(
     val cutout: Cutout,
 )
 
-/** 배경을 지운 객체 [bitmap]과, 원본 사진에서 그 왼쪽 위의 픽셀 위치. */
+/** 배경을 지운 객체 [bitmap]과, 원본 사진에서 그 왼쪽 위의 픽셀 위치. [id]는 저장한 스티커의 ID가 된다. */
 internal data class Cutout(
+    val id: String,
     val bitmap: Bitmap,
     val left: Int,
     val top: Int,
 )
 
-internal enum class IntakeError { ImageLoadFailed, ObjectNotFound, ExtractionFailed }
+internal enum class IntakeError { ImageLoadFailed, ObjectNotFound, ExtractionFailed, SaveFailed }

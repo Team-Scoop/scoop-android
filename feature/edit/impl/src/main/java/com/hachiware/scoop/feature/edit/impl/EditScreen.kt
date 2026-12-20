@@ -128,6 +128,7 @@ internal fun EditScreen(
     onShareClick: () -> Unit,
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
+    onAddStickerClick: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
@@ -249,6 +250,8 @@ internal fun EditScreen(
 
                         EditMode.Sticker -> EditStickerPanel(
                             selectedCategory = uiState.stickerCategory,
+                            myStickers = uiState.myStickers,
+                            onAddStickerClick = onAddStickerClick,
                             onCategoryClick = onStickerCategoryClick,
                             onStickerClick = onStickerSelect,
                         )
@@ -502,6 +505,7 @@ private fun EditScreenPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        onAddStickerClick = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -528,6 +532,7 @@ private fun EditScreenSharingPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        onAddStickerClick = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -554,6 +559,7 @@ private fun EditScreenStickerPreview() {
         onShareClick = {},
         onStickerCategoryClick = {},
         onStickerSelect = {},
+        onAddStickerClick = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }

@@ -11,6 +11,7 @@ android {
 }
 
 // Interactive Segmenter 모델(약 30MB)은 저장소에 넣지 않고 빌드할 때 내려받아 assets에 담는다.
+// TODO: 추후 누끼 고도화 시 변동 가능성
 abstract class DownloadSegmentationModel : DefaultTask() {
     @get:Input
     abstract val url: Property<String>
@@ -51,6 +52,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":domain:sticker"))
     implementation(project(":feature:intake:api"))
 
     implementation(libs.activity.compose)

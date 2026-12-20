@@ -350,7 +350,7 @@ private fun StickerDeleteOverlay(
                     .graphicsLayer { rotationZ = state.placement.rotationDegrees },
             ) {
                 Image(
-                    painter = painterResource(id = stickerDrawableRes(stickerKey = sticker.stickerKey)),
+                    painter = rememberStickerPainter(stickerKey = sticker.stickerKey),
                     contentDescription = "옮기는 스티커",
                     modifier = Modifier.fillMaxSize(),
                 )

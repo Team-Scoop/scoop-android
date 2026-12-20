@@ -41,6 +41,28 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
             },
         )
 
+        IntakeEvent.SaveClicked -> {
+            val cutout = currentState.selection?.cutout
+            if (cutout == null || currentState.isBusy) {
+                reducerResult(newState = currentState)
+            } else {
+                reducerResult(
+                    newState = currentState.copy(isSaving = true, error = null),
+                    sideEffect = IntakeSideEffect.SaveSticker(cutout = cutout),
+                )
+            }
+        }
+
+        // 화면을 떠나므로 저장 중 상태를 유지해 다시 누르지 못하게 한다.
+        IntakeEvent.StickerSaved -> reducerResult(
+            newState = currentState,
+            sideEffect = IntakeSideEffect.FinishWithSavedSticker,
+        )
+
+        IntakeEvent.SaveFailed -> reducerResult(
+            newState = currentState.copy(isSaving = false, error = IntakeError.SaveFailed),
+        )
+
         IntakeEvent.ImageLoadFailed -> reducerResult(
             newState = currentState.copy(
                 isLoadingImage = false,

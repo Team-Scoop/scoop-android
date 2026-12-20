@@ -28,6 +28,7 @@ android {
 
 dependencies {
     implementation(project(":domain:edit"))
+    implementation(project(":domain:sticker"))
     implementation(project(":feature:edit:api"))
 
     implementation(libs.activity.compose)
