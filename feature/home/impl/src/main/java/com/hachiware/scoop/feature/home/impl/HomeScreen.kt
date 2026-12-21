@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,6 +64,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp as floatLerp
@@ -82,15 +85,8 @@ import com.hachiware.scoop.feature.home.impl.contract.HomeUiState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val BannerWidth = 296.dp
-private val BannerActiveHeight = 360.dp
-private val BannerInactiveHeight = 324.dp
-private val BannerPageSpacing = 12.dp
-private const val BannerInactiveDimAlpha = 0.45f
-private val BannerToIndicatorGap = 20.dp
 private val IndicatorTrackWidth = 96.dp
 private val IndicatorHeight = 3.dp
-private val IndicatorToSwipeGuideGap = 36.dp
 private val SwipeGuideArrowStep = 8.dp
 private val SwipeGuideArrowSlideOffset = 6.dp
 private val SwipeGuideArrowsAreaHeight = ScoopIconSize.size24 + SwipeGuideArrowStep * 2
@@ -98,6 +94,42 @@ private val CurrentTemplateTopGap = 16.dp
 private val CurrentTemplateBottomGap = 30.dp
 private val CurrentTemplateFallbackHeight = 44.dp
 private val ScrollFadeOffsetBelowLabelBottom = 12.dp
+
+/**
+ * 홈 배너 페이저의 반응형 크기·비율 규격을 정의한다.
+ * 가용 가로([widthFraction], [minWidth]..[maxWidth])와
+ * 가용 세로([aspectRatio] 기반 역산) 중 더 제약이 큰 쪽에 맞춰 카드 크기를 계산한다.
+ *
+ * @property aspectRatio 활성 배너 카드의 가로/세로 비율 (기본값 `296f / 360f`).
+ * @property widthFraction 가용 화면 가로 대비 활성 배너 폭 비율 (기본값 `0.79f`).
+ * @property minWidth 배너 최소 가로 폭. 가용 영역이 더 작으면 가용 영역에 맞춘다.
+ * @property maxWidth 대화면에서 배너가 과도하게 커지지 않도록 제한하는 최대 가로 폭.
+ * @property inactiveHeightRatio 비활성(좌우) 배너의 활성 배너 대비 높이 비율 (기본값 `324f / 360f`).
+ * @property pageSpacing 배너 카드 간 가로 간격.
+ * @property inactiveDimAlpha 비활성 배너에 적용할 어두움 오버레이 최대 투명도.
+ * @property indicatorTopGap 배너와 인디케이터 사이 세로 간격.
+ * @property swipeGuideTopGap 인디케이터와 하단 스와이프 가이드 사이 세로 간격.
+ * @property bottomMinSpacing 짧은 화면에서 하단 가이드와 바텀 바 사이에 확보할 최소 여백.
+ */
+@Immutable
+internal data class HomeBannerLayoutSpec(
+    val aspectRatio: Float = 296f / 360f,
+    val widthFraction: Float = 0.79f,
+    val minWidth: Dp = 200.dp,
+    val maxWidth: Dp = 360.dp,
+    val inactiveHeightRatio: Float = 324f / 360f,
+    val pageSpacing: Dp = 12.dp,
+    val inactiveDimAlpha: Float = 0.45f,
+    val indicatorTopGap: Dp = 20.dp,
+    val swipeGuideTopGap: Dp = 36.dp,
+    val bottomMinSpacing: Dp = 8.dp,
+)
+
+private data class ResolvedBannerDimensions(
+    val width: Dp,
+    val activeHeight: Dp,
+    val inactiveHeight: Dp,
+)
 
 private val PullUpTriggerThreshold = 120.dp
 private val PullDownTriggerThreshold = 96.dp
@@ -145,6 +177,7 @@ internal fun HomeScreen(
     onToggleTemplateSelectorSection: (Int) -> Unit = {},
     onConfirmTemplateSelection: () -> Unit = {},
     onBannerClick: (String, Int) -> Unit = { _, _ -> },
+    bannerLayoutSpec: HomeBannerLayoutSpec = HomeBannerLayoutSpec(),
 ) {
     BackHandler(
         enabled = uiState.isTemplateSelectorVisible,
@@ -384,6 +417,8 @@ internal fun HomeScreen(
                             label = "HomeTemplateSectionContent",
                         ) { sectionIndex ->
                             val showSwipeUpGuide = sectionIndex < uiState.templateSections.lastIndex
+                            val sectionPagerState = pagerStates[sectionIndex]
+                            val sectionBanners = bannersForSection(sectionIndex = sectionIndex)
 
                             Column(
                                 modifier = Modifier
@@ -392,22 +427,37 @@ internal fun HomeScreen(
                                         top = CurrentTemplateTopGap +
                                             currentTemplateHeightDp +
                                             CurrentTemplateBottomGap,
+                                        bottom = bannerLayoutSpec.bottomMinSpacing,
                                     ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                HomeBanner(
-                                    pagerState = pagerStates[sectionIndex],
-                                    banners = bannersForSection(sectionIndex = sectionIndex),
+                                HomeBannerPager(
+                                    pagerState = sectionPagerState,
+                                    banners = sectionBanners,
+                                    layoutSpec = bannerLayoutSpec,
                                     onBannerClick = { imageResId ->
                                         val sectionKeyword = uiState.templateSections[sectionIndex].title
                                         onBannerClick(sectionKeyword, imageResId)
                                     },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(weight = 1f, fill = false),
                                 )
 
-                                if (showSwipeUpGuide) {
-                                    VerticalSpacer(height = IndicatorToSwipeGuideGap)
-                                    HomeSwipeUpGuide(pullProgress = pullUpProgress)
-                                }
+                                VerticalSpacer(height = bannerLayoutSpec.indicatorTopGap)
+
+                                HomeBannerIndicator(
+                                    pageCount = sectionBanners.size,
+                                    currentPage = sectionPagerState.currentPage,
+                                    currentPageOffsetFraction = sectionPagerState.currentPageOffsetFraction,
+                                )
+
+                                VerticalSpacer(height = bannerLayoutSpec.swipeGuideTopGap)
+
+                                HomeSwipeUpGuide(
+                                    pullProgress = pullUpProgress,
+                                    visible = showSwipeUpGuide,
+                                )
                             }
                         }
                     }
@@ -462,85 +512,124 @@ private fun calculateSignedDampedPullOffset(
     return if (rawDistancePx > 0f) dampedMagnitude else -dampedMagnitude
 }
 
+private fun resolveBannerDimensions(
+    availableWidth: Dp,
+    availableHeight: Dp,
+    spec: HomeBannerLayoutSpec,
+): ResolvedBannerDimensions {
+    if (availableWidth <= 0.dp || availableHeight <= 0.dp || spec.aspectRatio <= 0f) {
+        return ResolvedBannerDimensions(
+            width = 0.dp,
+            activeHeight = 0.dp,
+            inactiveHeight = 0.dp,
+        )
+    }
+
+    val clampedMaxWidth = availableWidth.coerceAtMost(maximumValue = spec.maxWidth)
+    val clampedMinWidth = spec.minWidth.coerceAtMost(maximumValue = clampedMaxWidth)
+    val widthFromHorizontal = (availableWidth * spec.widthFraction)
+        .coerceIn(minimumValue = clampedMinWidth, maximumValue = clampedMaxWidth)
+    val widthFromVertical = (availableHeight * spec.aspectRatio)
+        .coerceAtLeast(minimumValue = 0.dp)
+
+    val resolvedWidth = widthFromHorizontal
+        .coerceAtMost(maximumValue = widthFromVertical)
+        .coerceAtLeast(minimumValue = 0.dp)
+    val activeHeight = resolvedWidth / spec.aspectRatio
+    val inactiveHeight = activeHeight * spec.inactiveHeightRatio.coerceIn(
+        minimumValue = 0f,
+        maximumValue = 1f,
+    )
+
+    return ResolvedBannerDimensions(
+        width = resolvedWidth,
+        activeHeight = activeHeight,
+        inactiveHeight = inactiveHeight,
+    )
+}
+
 @Composable
-private fun HomeBanner(
+private fun HomeBannerPager(
     pagerState: PagerState,
     banners: List<HomeBannerItem>,
+    layoutSpec: HomeBannerLayoutSpec,
+    modifier: Modifier = Modifier,
     onBannerClick: (Int) -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.TopCenter,
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val horizontalPadding = ((maxWidth - BannerWidth) / 2)
-                .coerceAtLeast(minimumValue = 0.dp)
+        val dimensions = resolveBannerDimensions(
+            availableWidth = maxWidth,
+            availableHeight = maxHeight,
+            spec = layoutSpec,
+        )
+        if (dimensions.width <= 0.dp || dimensions.activeHeight <= 0.dp) {
+            return@BoxWithConstraints
+        }
 
-            HorizontalPager(
-                state = pagerState,
-                pageSize = PageSize.Fixed(pageSize = BannerWidth),
-                pageSpacing = BannerPageSpacing,
-                snapPosition = SnapPosition.Center,
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
-                modifier = Modifier.fillMaxWidth(),
-            ) { page ->
-                val pageOffset = abs(
-                    x = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
-                ).coerceIn(minimumValue = 0f, maximumValue = 1f)
-                val cardHeight = lerp(
-                    start = BannerActiveHeight,
-                    stop = BannerInactiveHeight,
-                    fraction = pageOffset,
-                )
-                val bannerInteractionSource = remember { MutableInteractionSource() }
+        val horizontalPadding = ((maxWidth - dimensions.width) / 2)
+            .coerceAtLeast(minimumValue = 0.dp)
 
+        HorizontalPager(
+            state = pagerState,
+            pageSize = PageSize.Fixed(pageSize = dimensions.width),
+            pageSpacing = layoutSpec.pageSpacing,
+            snapPosition = SnapPosition.Center,
+            contentPadding = PaddingValues(horizontal = horizontalPadding),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height = dimensions.activeHeight),
+        ) { page ->
+            val pageOffset = abs(
+                x = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
+            ).coerceIn(minimumValue = 0f, maximumValue = 1f)
+            val cardHeight = lerp(
+                start = dimensions.activeHeight,
+                stop = dimensions.inactiveHeight,
+                fraction = pageOffset,
+            )
+            val bannerInteractionSource = remember { MutableInteractionSource() }
+
+            Box(
+                modifier = Modifier
+                    .width(width = dimensions.width)
+                    .height(height = dimensions.activeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 Box(
                     modifier = Modifier
-                        .width(width = BannerWidth)
-                        .height(height = BannerActiveHeight),
-                    contentAlignment = Alignment.Center,
+                        .width(width = dimensions.width)
+                        .height(height = cardHeight)
+                        .clip(shape = ScoopShapes.card)
+                        .clickable(
+                            interactionSource = bannerInteractionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { onBannerClick(banners[page].imageResId) },
+                        ),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(width = BannerWidth)
-                            .height(height = cardHeight)
-                            .clip(shape = ScoopShapes.card)
-                            .clickable(
-                                interactionSource = bannerInteractionSource,
-                                indication = null,
-                                role = Role.Button,
-                                onClick = { onBannerClick(banners[page].imageResId) },
-                            ),
-                    ) {
-                        Image(
-                            painter = painterResource(id = banners[page].imageResId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (pageOffset > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        color = Color.Black.copy(
-                                            alpha = pageOffset * BannerInactiveDimAlpha,
-                                        ),
+                    Image(
+                        painter = painterResource(id = banners[page].imageResId),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (pageOffset > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    color = Color.Black.copy(
+                                        alpha = pageOffset * layoutSpec.inactiveDimAlpha,
                                     ),
-                            )
-                        }
+                                ),
+                        )
                     }
                 }
             }
         }
-
-        VerticalSpacer(height = BannerToIndicatorGap)
-
-        HomeBannerIndicator(
-            pageCount = banners.size,
-            currentPage = pagerState.currentPage,
-            currentPageOffsetFraction = pagerState.currentPageOffsetFraction,
-        )
     }
 }
 
@@ -588,7 +677,11 @@ private fun HomeBannerIndicator(
  * 1개에서 3개로 늘어나는 아래 방향 화살표를 그린다.
  */
 @Composable
-private fun HomeSwipeUpGuide(pullProgress: Float) {
+private fun HomeSwipeUpGuide(
+    pullProgress: Float,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val secondArrowFraction = (
         (pullProgress - SecondArrowStartProgress) /
             (SecondArrowEndProgress - SecondArrowStartProgress)
@@ -598,7 +691,18 @@ private fun HomeSwipeUpGuide(pullProgress: Float) {
             (ThirdArrowEndProgress - ThirdArrowStartProgress)
         ).coerceIn(minimumValue = 0f, maximumValue = 1f)
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val visibilityModifier = if (visible) {
+        Modifier
+    } else {
+        Modifier
+            .graphicsLayer { alpha = 0f }
+            .clearAndSetSemantics {}
+    }
+
+    Column(
+        modifier = modifier.then(other = visibilityModifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = "주제별로 더 보려면 스와이프",
             color = ScoopColors.textTertiary,
