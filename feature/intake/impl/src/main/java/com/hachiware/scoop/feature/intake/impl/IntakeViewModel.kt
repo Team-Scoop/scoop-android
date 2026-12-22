@@ -20,7 +20,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/** 내 스티커 가져오기 화면의 상태를 관리한다. */
 @HiltViewModel(assistedFactory = IntakeViewModel.Factory::class)
 internal class IntakeViewModel @AssistedInject constructor(
     @Assisted key: IntakeKey,

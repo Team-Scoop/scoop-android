@@ -9,7 +9,7 @@ import androidx.core.net.toUri
 
 private const val ShareImageMimeType = "image/jpeg"
 
-/** 이미지를 받을 앱을 고르는 시스템 공유 시트를 연다. [imageUri]는 FileProvider가 내준 URI여야 한다. */
+/** [imageUri]는 FileProvider가 내준 URI여야 한다. */
 internal fun Context.openShareSheet(imageUri: String) {
     val uri = imageUri.toUri()
     // 공유 시트의 미리보기와 선택한 앱의 읽기 권한은 ClipData를 기준으로 부여된다.

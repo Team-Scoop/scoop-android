@@ -15,11 +15,6 @@ import com.hachiware.scoop.feature.intake.api.IntakeKey
 import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * 스티커 가져오기 피처를 단독 실행하는 데모 앱의 런처 Activity.
- *
- * Android Studio에서 `:feature:intake:demo`를 실행하면 [IntakeKey]를 첫 목적지로 사용한다.
- */
 @AndroidEntryPoint
 class IntakeDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

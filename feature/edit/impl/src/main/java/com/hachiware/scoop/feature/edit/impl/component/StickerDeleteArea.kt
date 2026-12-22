@@ -94,7 +94,6 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     var isOverTarget by mutableStateOf(value = false)
         private set
 
-    /** 끌고 있는 손가락의 위치다. */
     var pointer by mutableStateOf(value = Offset.Zero)
         private set
 
@@ -118,7 +117,7 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
 
     val alignment = StickerAlignmentState(scope = animationScope)
 
-    // 아래 두 값은 배치 단계에서만 갱신하고 제스처 중에만 읽으므로 관찰하지 않는다.
+    // 아래 세 값은 배치 단계에서만 갱신하고 제스처 중에만 읽으므로 관찰하지 않는다.
     private var areaCoordinates: LayoutCoordinates? = null
 
     private var targetBounds: Rect = Rect.Zero
@@ -129,7 +128,6 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     var gesture: StickerGesture? = null
         private set
 
-    /** 이미 다른 스티커를 잡고 있으면 false를 반환한다. */
     fun beginGesture(gesture: StickerGesture): Boolean {
         if (this.gesture != null) return false
         this.gesture = gesture
@@ -190,7 +188,6 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
         placement = placementOf(layer = layer, transform = transform) ?: return
     }
 
-    /** 삭제 위치에 새로 들어왔으면 true를 반환한다. */
     fun updateTarget(pointer: Offset): Boolean {
         this.pointer = pointer
         val over = targetBounds.contains(offset = pointer)
@@ -209,7 +206,6 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     private fun attachedArea(): LayoutCoordinates? =
         areaCoordinates?.takeIf { coordinates -> coordinates.isAttached }
 
-    /** 배치 정보를 아직 얻지 못했으면 null이다. */
     fun placementOf(
         layer: LayoutCoordinates,
         transform: StickerTransform
@@ -271,7 +267,6 @@ internal fun StickerDeleteArea(
     }
 }
 
-/** 놓으면 삭제되는 위치에 있는 동안 [modifier] 영역의 하단을 어둡게 한다. */
 @Composable
 internal fun StickerDeleteDim(
     state: StickerDeleteState,
@@ -309,7 +304,6 @@ private fun StickerDeleteOverlay(
     val navigationBarInset = WindowInsets.navigationBars.getBottom(density = density)
 
     Box(modifier = modifier) {
-        // 삭제 위치에 들어오면 아이콘 중심으로 모이며 작아지고, 벗어나면 손가락 위치로 돌아온다.
         val captureProgress = animateFloatAsState(
             targetValue = if (state.isOverTarget) 1f else 0f,
             animationSpec = tween(durationMillis = DeleteCaptureMillis),
@@ -333,7 +327,6 @@ private fun StickerDeleteOverlay(
                 selected = true,
                 onDuplicateClick = {},
                 pressProgress = sticker.pressProgress,
-                // 테두리 둥글기는 줄어든 크기에 비례한다.
                 radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
                 decorationAlpha = { 1f - captureProgress.value },
                 modifier = Modifier

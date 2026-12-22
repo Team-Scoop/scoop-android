@@ -137,7 +137,6 @@ private fun DuplicateHandle(modifier: Modifier = Modifier) {
     }
 }
 
-/** 테두리 선의 중심이 바깥에서 떨어진 거리다. */
 private fun Density.frameLineInset(progress: Float): Float =
     (HandleSize / 2 - PressExpansion * progress).toPx() + LineWidth.toPx() / 2
 

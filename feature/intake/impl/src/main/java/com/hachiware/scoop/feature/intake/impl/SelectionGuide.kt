@@ -51,12 +51,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-// 어두운 배경은 잠시 유지한 뒤 사라지고, 사용자가 그리기 시작하면 바로 사라진다.
 private const val DimHoldMillis = 1500
 private const val DimFadeMillis = 500
 private const val DismissMillis = 300
 
-// 누르기: 손가락이 나타나면서 눌린 크기까지 작아진다. 작아지는 모습이 보이도록 나타나기는 절반 시간에 끝낸다.
+// 작아지는 모습이 보이도록 나타나기는 절반 시간에 끝낸다.
 private const val PressMillis = 300
 private const val PressStartScale = 1.1f
 private const val PressedScale = 0.96f
@@ -66,10 +65,8 @@ private const val ReleaseScale = 1f
 private const val ReleaseStartMillis = 1000
 private const val ReleaseMillis = 250
 
-// 터치 점은 손가락이 눌리면 나타나고, 손을 떼는 동안 사라진다.
 private const val DotFadeInMillis = 150
 
-// 누르기가 끝나면 파문이 차례로 퍼지고, 마지막 파문과 함께 손가락이 사라진다.
 private const val WaveCount = 2
 private const val WaveIntervalMillis = 250
 private const val WaveMillis = 1450
@@ -79,7 +76,6 @@ private const val FingerFadeOutMillis = 500
 private val TouchDotRadius = 16.dp
 private val WaveMaxRadius = 48.dp
 
-// 뒤이어 퍼지는 파문은 앞의 것보다 WaveMaxRadius의 이 비율만큼 더 멀리 퍼진다.
 private const val WaveGrowthRatio = 0f
 private val WaveRingWidth = 2.dp
 
@@ -90,11 +86,10 @@ private const val FingerTouchX = 10f
 private const val FingerTouchY = 2f
 
 /**
- * 사진을 고른 직후 선택 방법을 보여 준다. 터치는 가로채지 않는다.
+ * 터치는 가로채지 않는다.
  *
  * @param backdrop 손가락 뒤를 흐리게 비추는 데 쓰는, 아래 화면을 기록한 레이어
  * @param areaBounds 이 화면 좌표의 사진 영역. 안내 문구와 손가락 위치의 기준이다.
- * @param isDismissed 사용자가 그리기 시작해 안내를 바로 닫아야 하는지
  * @param onFinished 안내가 모두 사라진 뒤 호출한다.
  */
 @Composable
@@ -209,7 +204,6 @@ internal fun SelectionGuide(
     }
 }
 
-/** 사진 영역 가운데를 꾹 누르는 손가락과 파문을 그린다. 손가락 뒤는 흐리게 비친다. */
 @Composable
 private fun GuideFinger(
     backdrop: GraphicsLayer,
@@ -256,7 +250,7 @@ private fun GuideFinger(
         val maxRadius = WaveMaxRadius.toPx()
         val ring = Stroke(width = WaveRingWidth.toPx())
 
-        // 손가락 뒤로 비칠 화면을 흐리게 기록한다. Android 12 미만에서는 흐림 없이 그려진다.
+        // Android 12 미만에서는 흐림 없이 그려진다.
         val blurRadius = BackdropBlurRadius.toPx()
         blurred.renderEffect = BlurEffect(
             radiusX = blurRadius,
@@ -298,8 +292,6 @@ private fun GuideFinger(
 }
 
 /**
- * 누른 자리의 점과, 바깥으로 퍼지며 옅어지는 파문을 그린다.
- *
  * @param elapsed 누르기가 끝난 뒤 지난 시간(ms). 0이면 아직 누르는 중이라 그리지 않는다.
  */
 private fun DrawScope.drawTouchRipple(

@@ -43,7 +43,6 @@ private val MagnetHold = 6.dp
 /** 선을 가로지르는 속도가 초당 이 거리보다 빠르면 중앙에는 새로 붙지 않는다. */
 private val CenterSnapMaxSpeed = 300.dp
 
-/** 속도를 재는 최근 구간이다. */
 private const val SpeedWindowMillis = 100
 
 /** 빠르게 움직인 손가락이 이만큼 가만히 있으면 멈춘 것으로 본다. */
@@ -54,7 +53,6 @@ private const val GuideColorMillis = 250
 private const val GuideFadeMillis = 200
 private const val MagnetReleaseMillis = 100
 
-/** 한 축의 안내선 수다. */
 private const val GuidesPerAxis = 3
 
 /** [position]은 스티커 레이어 기준 픽셀이다. 세로선이면 x, 가로선이면 y다. [opacity]는 0~1이다. */
@@ -86,7 +84,6 @@ private class AlignmentAxis(
     private var snapped =
         targets.firstOrNull { target -> abs(x = target - start) <= AlignmentTolerancePx }
 
-    /** 붙었으면 기준선, 아니면 손가락을 따라간 중심이다. */
     val center: Float get() = snapped ?: pointer
 
     /** 직전에 중심이 건너뛴 거리이며, 이전 중심에서 새 중심을 뺀 값이다. */
@@ -172,7 +169,6 @@ internal data class AlignedMove(
     val released: Offset,
 )
 
-/** 끄는 동안의 magnet과 안내선을 맡는다. */
 @Stable
 internal class StickerAlignmentState(private val scope: CoroutineScope) {
     private val releaseOffset =
@@ -181,11 +177,9 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
     /** magnet에서 떨어진 스티커를 그릴 때 더하는 값이다. 0으로 줄며 손가락 위치를 따라잡는다. */
     val visualOffset: Offset get() = releaseOffset.value
 
-    /** 세로선이다. */
     var xGuides by mutableStateOf<List<AlignmentGuide?>>(value = emptyList())
         private set
 
-    /** 가로선이다. */
     var yGuides by mutableStateOf<List<AlignmentGuide?>>(value = emptyList())
         private set
 
@@ -199,7 +193,6 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
     private var xAxis: AlignmentAxis? = null
     private var yAxis: AlignmentAxis? = null
 
-    /** 속도를 재려고 둔 최근 손가락 위치와 그 시각이다. */
     private val samples = ArrayDeque<Pair<Long, Offset>>()
     private var maxSpeed = 0f
     private var settleJob: Job? = null
@@ -268,7 +261,6 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
         updateGuides()
     }
 
-    /** [uptimeMillis]에 손가락이 [delta]만큼 움직인 뒤의 중심을 반환한다. 시작하지 않았으면 null이다. */
     fun move(delta: Offset, magnet: Boolean, uptimeMillis: Long): AlignedMove? {
         val x = xAxis ?: return null
         val y = yAxis ?: return null

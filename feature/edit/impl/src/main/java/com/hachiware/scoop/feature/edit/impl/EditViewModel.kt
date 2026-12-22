@@ -53,7 +53,6 @@ internal class EditViewModel @AssistedInject constructor(
         fun create(key: EditKey): EditViewModel
     }
 
-    // 구독을 다시 시작할 때마다 호출되므로, 재조회가 입력한 제목을 덮어쓰지 않도록 한 번만 요청한다.
     override fun initialize() {
         if (hasRequestedEdit) return
 

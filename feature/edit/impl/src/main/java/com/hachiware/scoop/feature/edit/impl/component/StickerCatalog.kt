@@ -64,10 +64,8 @@ internal fun resourceStickerKey(@DrawableRes imageResId: Int): String =
 
 private const val FileStickerKeyPrefix = "file:"
 
-/** 사용자가 저장한 스티커 파일의 키. */
 internal fun fileStickerKey(path: String): String = "$FileStickerKeyPrefix$path"
 
-/** 파일 스티커의 키면 그 경로, 리소스 스티커의 키면 null이다. */
 internal fun stickerFilePath(stickerKey: String): String? =
     if (stickerKey.startsWith(prefix = FileStickerKeyPrefix)) {
         stickerKey.removePrefix(prefix = FileStickerKeyPrefix)

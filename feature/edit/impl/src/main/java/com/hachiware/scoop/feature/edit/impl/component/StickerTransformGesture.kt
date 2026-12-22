@@ -58,7 +58,6 @@ internal fun Modifier.stickerTransformGestures(state: StickerDeleteState): Modif
         }
     }
 
-/** 제스처에 속한 손가락을 모두 떼면 true, 입력이 취소되면 false를 반환한다. */
 private suspend fun AwaitPointerEventScope.trackStickerGesture(
     state: StickerDeleteState,
     gesture: StickerGesture,

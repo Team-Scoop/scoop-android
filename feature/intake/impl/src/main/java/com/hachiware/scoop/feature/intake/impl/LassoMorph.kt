@@ -15,7 +15,7 @@ internal class LassoMorph(
 )
 
 /**
- * 올가미를 테두리마다 하나씩 짝짓는다. 조각이 여럿이면 올가미가 갈라져 각 조각을 두른다.
+ * 조각이 여럿이면 올가미가 갈라져 각 조각을 두른다.
  *
  * 비율 좌표는 가로세로 길이가 달라, 거리는 사진의 픽셀 좌표에서 잰다.
  */
@@ -34,7 +34,6 @@ internal fun lassoMorphs(
     }
 }
 
-/** 닫힌 경로를 둘레를 따라 같은 간격의 점 [count]개로 다시 나눈다. */
 private fun resampleClosed(points: List<Offset>, count: Int): List<Offset> {
     val lengths = points.indices.map { (points[(it + 1) % points.size] - points[it]).getDistance() }
     val spacing = lengths.sum() / count
@@ -71,7 +70,6 @@ private fun align(from: List<Offset>, to: List<Offset>): List<Offset> {
     return List(size = size) { oriented[(it + shift) % size] }
 }
 
-/** 부호로 도는 방향을 알 수 있는 넓이. */
 private fun signedArea(points: List<Offset>): Float {
     var total = 0f
     points.indices.forEach { index ->

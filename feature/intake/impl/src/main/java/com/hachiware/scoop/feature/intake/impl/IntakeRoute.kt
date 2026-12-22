@@ -36,7 +36,6 @@ fun EntryProviderScope<NavKey>.registerIntakeScreen(
     }
 }
 
-/** 목적지의 ViewModel에서 상태를 구독하고 일회성 효과를 처리한다. */
 @Composable
 internal fun IntakeRoute(
     viewModel: IntakeViewModel,

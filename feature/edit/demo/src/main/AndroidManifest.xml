@@ -4,7 +4,6 @@
         android:name=".EditDemoApplication"
         android:label="Scoop Edit Demo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- 데모 앱 아이콘으로 실행하면 피처 전용 진입점을 연다. -->
         <activity
             android:name=".EditDemoActivity"
             android:exported="true">

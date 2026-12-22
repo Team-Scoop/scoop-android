@@ -28,7 +28,6 @@ private val IconButtonWidth = 56.dp
 private val IconButtonHeight = 48.dp
 private val ActionButtonWidth = 252.dp
 
-/** 왼쪽 아이콘 버튼과 오른쪽 실행 버튼을 가로로 배치한다. [isActionEnabled]가 아니면 실행 버튼은 회색이며 눌리지 않는다. */
 @Composable
 internal fun DetailActionBar(
     @DrawableRes iconResId: Int,
