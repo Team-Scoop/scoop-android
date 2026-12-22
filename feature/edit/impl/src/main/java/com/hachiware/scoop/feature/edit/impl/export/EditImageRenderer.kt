@@ -8,9 +8,6 @@ import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.drawable.VectorDrawable
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withSave
 import androidx.core.net.toUri
@@ -31,9 +28,8 @@ import kotlin.math.roundToInt
 private const val GradientSampleSide = 64
 
 /** 선택 테두리·도구와 원본 파일의 메타정보가 남지 않도록, 화면을 캡처하지 않고 사진과 스티커를 다시 그린다. */
-// TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 스티커 에셋과 벡터 렌더링이 이 모듈에 있어 여기에 둔다.
-//  스티커 에셋을 :core:resource로 옮기면 합성과 저장을 데이터 레이어로 내리는 것을 고려한다.
-//  그전까지 ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
+// TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 이를 쓰는 합성이 이 모듈의 스티커 키 해석과 파일 스티커 로딩에 의존해 여기에 둔다.
+//  ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
 internal class EditImageRenderer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
@@ -131,14 +127,8 @@ internal class EditImageRenderer @Inject constructor(
             translate(transform.centerX * size.width, transform.centerY * size.height)
             rotate(transform.rotationDegrees)
             translate(-width / 2f, -height / 2f)
-            if (drawable is VectorDrawable) {
-                val vector =
-                    ImageVector.vectorResource(res = context.resources, resId = drawableRes)
-                drawImageVector(vector = vector, width = width, height = height)
-            } else {
-                drawable.setBounds(0, 0, width.roundToInt(), height.roundToInt())
-                drawable.draw(this)
-            }
+            drawable.setBounds(0, 0, width.roundToInt(), height.roundToInt())
+            drawable.draw(this)
         }
     }
 }
