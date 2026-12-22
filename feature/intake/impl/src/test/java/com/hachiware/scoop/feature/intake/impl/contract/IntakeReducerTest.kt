@@ -41,7 +41,10 @@ class IntakeReducerTest {
     }
 
     private fun assertIgnoresLateEvents(state: IntakeUiState) {
-        for (event in listOf(IntakeEvent.BackClicked, IntakeEvent.StickerSaved, IntakeEvent.SaveFailed)) {
+        val lateEvents = listOf(
+            elements = arrayOf(IntakeEvent.BackClicked, IntakeEvent.StickerSaved, IntakeEvent.SaveFailed),
+        )
+        for (event in lateEvents) {
             val result = reducer.reduce(currentState = state, event = event)
             assertEquals(state, result.newState)
             assertTrue(result.sideEffects.isEmpty())
