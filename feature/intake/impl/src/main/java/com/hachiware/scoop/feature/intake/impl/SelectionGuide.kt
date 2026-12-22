@@ -285,7 +285,7 @@ private fun GuideFinger(
         )
         clipPath(path = shape) { drawLayer(graphicsLayer = blurred) }
         translate(left = origin.x, top = origin.y) {
-            with(painter) {
+            with(receiver = painter) {
                 draw(
                     size = Size(
                         width = vector.defaultWidth.toPx() * pressScale,
