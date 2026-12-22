@@ -178,4 +178,12 @@ object ScoopTypography {
         lineHeight = 17.sp,
         letterSpacing = letterSpacingSmall,
     )
+
+    /** 토스트 바로가기 버튼 */
+    val caption1SemiBold: TextStyle = style(
+        weight = FontWeight.SemiBold,
+        size = 12.sp,
+        lineHeight = 17.sp,
+        letterSpacing = letterSpacingSmall,
+    )
 }

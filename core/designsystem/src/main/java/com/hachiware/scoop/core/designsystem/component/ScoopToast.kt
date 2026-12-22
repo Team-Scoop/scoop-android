@@ -37,7 +37,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
-private val ToastContainerColor = PrimitiveColor.Gray700
+private val ToastContainerColor = PrimitiveColor.Gray600
 private val ToastMinHeight = 56.dp
 
 enum class ScoopToastType(
@@ -66,23 +66,23 @@ fun ScoopToast(
             .heightIn(min = ToastMinHeight)
             .background(
                 color = ToastContainerColor,
-                shape = RoundedCornerShape(size = ScoopRadius.radius16)
+                shape = RoundedCornerShape(size = ScoopRadius.radius8)
             )
             .padding(horizontal = ScoopSpacing.spacing12, vertical = ScoopSpacing.spacing8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing4),
+        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
         Image(
             painter = painterResource(id = type.iconRes),
             contentDescription = null,
-            modifier = Modifier.size(size = ScoopIconSize.size20),
+            modifier = Modifier.size(size = ScoopIconSize.size24),
             colorFilter = ColorFilter.tint(color = type.iconTint),
         )
         Text(
             text = message,
             modifier = Modifier.weight(weight = 1f),
-            color = ScoopColors.textPrimary,
-            style = ScoopTypography.body2Regular,
+            color = ScoopColors.textOnPhoto,
+            style = ScoopTypography.body2Medium,
             overflow = TextOverflow.Ellipsis,
         )
         if (action != null) {
@@ -106,13 +106,13 @@ private fun ToastActionChip(action: ScoopToastAction) {
                 role = Role.Button,
                 onClick = action.onClick,
             )
-            .padding(horizontal = ScoopSpacing.spacing12),
+            .padding(horizontal = ScoopSpacing.spacing8),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = action.text,
-            color = ScoopColors.textPrimary,
-            style = ScoopTypography.label2Medium,
+            color = ScoopColors.textOnPhoto,
+            style = ScoopTypography.caption1SemiBold,
             maxLines = 1,
         )
     }
