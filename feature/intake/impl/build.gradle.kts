@@ -57,4 +57,6 @@ dependencies {
 
     implementation(libs.activity.compose)
     implementation(libs.mediapipe.tasks.vision)
+
+    testImplementation(libs.junit)
 }

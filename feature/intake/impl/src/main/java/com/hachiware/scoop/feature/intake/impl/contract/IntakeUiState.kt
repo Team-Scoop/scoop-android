@@ -12,8 +12,9 @@ internal data class IntakeUiState(
     val extractingLasso: List<ImagePoint>? = null,
     /** 올가미로 선택한 객체. 선택 전이거나 초기화하면 null이다. */
     val selection: ObjectSelection? = null,
-    /** 선택한 객체를 저장하는 중이거나, 저장을 마치고 화면을 떠나는 중인지. */
     val isSaving: Boolean = false,
+    /** 화면 종료를 이미 요청했는지. 전환 중에도 이벤트가 도착할 수 있다. */
+    val isLeaving: Boolean = false,
     val error: IntakeError? = null,
 ) {
     val isBusy: Boolean get() = isLoadingImage || extractingLasso != null || isSaving

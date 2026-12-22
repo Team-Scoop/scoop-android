@@ -8,9 +8,19 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
     override fun reduce(
         currentState: IntakeUiState,
         event: IntakeEvent,
+    ): ReducerResult<IntakeUiState, IntakeSideEffect> {
+        if (currentState.isLeaving || (currentState.isSaving && event == IntakeEvent.BackClicked)) {
+            return reducerResult(newState = currentState)
+        }
+        return reduceActive(currentState = currentState, event = event)
+    }
+
+    private fun reduceActive(
+        currentState: IntakeUiState,
+        event: IntakeEvent,
     ): ReducerResult<IntakeUiState, IntakeSideEffect> = when (event) {
         IntakeEvent.BackClicked -> reducerResult(
-            newState = currentState,
+            newState = currentState.copy(isLeaving = true),
             sideEffect = IntakeSideEffect.NavigateToBack,
         )
 
@@ -53,11 +63,14 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
             }
         }
 
-        // 화면을 떠나므로 저장 중 상태를 유지해 다시 누르지 못하게 한다.
-        IntakeEvent.StickerSaved -> reducerResult(
-            newState = currentState,
-            sideEffect = IntakeSideEffect.FinishWithSavedSticker,
-        )
+        IntakeEvent.StickerSaved -> if (currentState.isSaving) {
+            reducerResult(
+                newState = currentState.copy(isSaving = false, isLeaving = true),
+                sideEffect = IntakeSideEffect.FinishWithSavedSticker,
+            )
+        } else {
+            reducerResult(newState = currentState)
+        }
 
         IntakeEvent.SaveFailed -> reducerResult(
             newState = currentState.copy(isSaving = false, error = IntakeError.SaveFailed),
