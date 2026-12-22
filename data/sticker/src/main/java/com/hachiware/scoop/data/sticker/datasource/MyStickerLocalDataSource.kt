@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -55,20 +54,15 @@ internal class DefaultMyStickerLocalDataSource(
 
     override suspend fun insert(id: String, image: Bitmap) {
         withContext(context = Dispatchers.IO) {
-            write(id = id, image = image.limitedTo(side = MaxStickerSide))
-            // 파일을 다 쓴 뒤에 목록에 올려, 쓰다 만 이미지가 보이지 않게 한다.
-            dataStore.edit { preferences ->
-                val ids = listOf(element = id) + (preferences.stickerIds() - id)
-                preferences[StickerIdsKey] = ids.joinToString(separator = IdSeparator)
-            }
-        }
-    }
-
-    private fun write(id: String, image: Bitmap) {
-        if (!directory.isDirectory && !directory.mkdirs()) throw IOException("스티커를 둘 폴더를 만들지 못했다.")
-        file(id = id).outputStream().use { output ->
-            if (!image.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                throw IOException("스티커 이미지를 쓰지 못했다.")
+            val sticker = image.limitedTo(side = MaxStickerSide)
+            saveStickerFile(
+                target = file(id = id),
+                compress = { output -> sticker.compress(Bitmap.CompressFormat.PNG, 100, output) },
+            ) {
+                dataStore.edit { preferences ->
+                    val ids = listOf(element = id) + (preferences.stickerIds() - id)
+                    preferences[StickerIdsKey] = ids.joinToString(separator = IdSeparator)
+                }
             }
         }
     }
