@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -66,7 +67,7 @@ private val DeleteDimColor = Color.Black.copy(alpha = 0.6f)
 
 internal data class DraggedSticker(
     val id: Long,
-    val stickerKey: String,
+    val painter: Painter,
     /** 원래 스티커의 누름 애니메이션을 이어서 그린다. */
     val pressProgress: () -> Float,
     val radiusScale: () -> Float,
@@ -350,7 +351,7 @@ private fun StickerDeleteOverlay(
                     .graphicsLayer { rotationZ = state.placement.rotationDegrees },
             ) {
                 Image(
-                    painter = rememberStickerPainter(stickerKey = sticker.stickerKey),
+                    painter = sticker.painter,
                     contentDescription = "옮기는 스티커",
                     modifier = Modifier.fillMaxSize(),
                 )

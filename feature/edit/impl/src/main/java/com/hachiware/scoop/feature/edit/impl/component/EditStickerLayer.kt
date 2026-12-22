@@ -129,6 +129,7 @@ private fun PlacedStickerItem(
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
     val outline by rememberStickerOutline(stickerKey = sticker.stickerKey)
+    val painter = rememberStickerPainter(stickerKey = sticker.stickerKey) ?: return
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
     var deleted by remember { mutableStateOf(value = false) }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
@@ -259,7 +260,7 @@ private fun PlacedStickerItem(
         return deleteState.startDrag(
             sticker = DraggedSticker(
                 id = stickerId,
-                stickerKey = sticker.stickerKey,
+                painter = painter,
                 pressProgress = { pressProgress.value },
                 radiusScale = radiusScale,
             ),
@@ -374,7 +375,7 @@ private fun PlacedStickerItem(
         },
     ) {
         Image(
-            painter = rememberStickerPainter(stickerKey = sticker.stickerKey),
+            painter = painter,
             contentDescription = "캔버스 스티커",
             modifier = Modifier
                 .fillMaxSize()
