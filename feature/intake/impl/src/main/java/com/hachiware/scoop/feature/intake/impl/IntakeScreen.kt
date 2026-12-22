@@ -81,8 +81,8 @@ import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeError
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeUiState
-import com.hachiware.scoop.core.resource.R as ResourceR
 import kotlin.math.roundToInt
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 private val TopBarHeight = 56.dp
 private val TopBarButtonSize = 48.dp
@@ -92,13 +92,11 @@ private val LassoShadowRadius = 4.dp
 private val LassoShadowColor = Color.Black.copy(alpha = 0.35f)
 private const val MorphDurationMillis = 600
 
-// 선택이 끝나면 객체를 뺀 사진을 흐린다.
 private const val BlurDurationMillis = 500
 
 // 이보다 좁게 그린 올가미는 실수로 보고 무시한다(이미지 크기에 대한 비율).
 private const val MinLassoSpan = 0.03f
 
-/** 내 스티커 가져오기 화면을 그린다. */
 @Composable
 internal fun IntakeScreen(
     uiState: IntakeUiState,
@@ -171,7 +169,6 @@ internal fun IntakeScreen(
     }
 }
 
-/** 왼쪽에 뒤로 가기, 오른쪽에 닫기를 둔 상단 바. */
 @Composable
 private fun IntakeTopBar(
     onBackClick: () -> Unit,
@@ -208,7 +205,6 @@ private fun IntakeTopBar(
     }
 }
 
-/** 아직 사진을 고르지 않았을 때 선택 버튼을 보여 준다. */
 @Composable
 private fun EmptyContent(
     uiState: IntakeUiState,
@@ -234,7 +230,6 @@ private fun EmptyContent(
     }
 }
 
-/** 고른 사진을 크게 보여 주고, 객체를 선택하면 나머지를 흐린다. */
 @Composable
 private fun ImageContent(
     image: Bitmap,
@@ -249,12 +244,10 @@ private fun ImageContent(
     val imageBitmap = remember(key1 = image) { image.asImageBitmap() }
     val currentOnLassoDrawn by rememberUpdatedState(newValue = onLassoDrawn)
     val currentOnLassoStart by rememberUpdatedState(newValue = onLassoStart)
-    // 손을 떼기 전까지 그리고 있는 올가미다.
     var drawing by remember(key1 = image) {
         mutableStateOf(value = emptyList<ImagePoint>())
     }
     val selection = uiState.selection
-    // 선택을 초기화하거나 추출이 끝나기 전에는 다시 그리지 않는다.
     val canSelect = selection == null && uiState.extractingLasso == null
     val cutoutBitmap = remember(key1 = selection) { selection?.cutout?.bitmap?.asImageBitmap() }
     val morphs = remember(key1 = image, key2 = selection) {
@@ -266,7 +259,6 @@ private fun ImageContent(
     val blurProgress = remember(key1 = selection) { Animatable(initialValue = 0f) }
     LaunchedEffect(key1 = selection) {
         if (selection == null) return@LaunchedEffect
-        // 올가미가 테두리로 바뀐 뒤에 주변을 흐린다.
         morphProgress.animateTo(
             targetValue = 1f,
             animationSpec = tween(
@@ -327,7 +319,6 @@ private fun ImageContent(
                         },
                 )
                 if (selection != null && cutoutBitmap != null) {
-                    // 흐려진 사진 위에 선택한 객체만 원래 위치에 또렷하게 덧그린다.
                     // 저장하면 이 객체가 스티커 목록의 칸으로 옮겨 가므로 객체 크기만 차지한다.
                     Image(
                         bitmap = cutoutBitmap,
@@ -404,8 +395,6 @@ private fun PointerInputScope.toImagePoint(offset: Offset): ImagePoint = ImagePo
 )
 
 /**
- * 드래그한 경로를 올가미로 모은다.
- *
  * @param onDraw 그리는 동안의 경로. 손을 떼거나 취소하면 빈 목록을 전달한다.
  * @param onComplete 손을 뗐을 때 충분히 넓게 그린 경로
  */
@@ -439,9 +428,6 @@ private suspend fun PointerInputScope.detectLasso(
     )
 }
 
-/**
- * 그린 경로를 그린다. 끝점에서 시작점으로 닫는 직선은 그리는 중에는 점선, [isClosed]이면 실선이다.
- */
 @Composable
 private fun LassoOutline(
     points: List<ImagePoint>,
@@ -464,7 +450,7 @@ private fun LassoOutline(
     }
 }
 
-/** 올가미가 객체의 테두리로 바뀌는 모습을 그린다. [progress]는 그릴 때 읽는다. */
+/** [progress]는 그릴 때 읽는다. */
 @Composable
 private fun MorphOutline(
     morphs: List<LassoMorph>,
@@ -493,11 +479,9 @@ private fun MorphOutline(
     }
 }
 
-/** 이미지 비율 좌표를 그리는 영역의 좌표로 바꾼다. */
 private fun DrawScope.toOffset(x: Float, y: Float): Offset =
     Offset(x = x * size.width, y = y * size.height)
 
-/** [points]를 차례로 잇는 선을 새 조각으로 더한다. */
 private fun Path.addLines(points: List<Offset>) {
     moveTo(x = points.first().x, y = points.first().y)
     points.drop(n = 1).forEach { lineTo(x = it.x, y = it.y) }

@@ -6,17 +6,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.drawable.VectorDrawable
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
-import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
@@ -35,15 +28,14 @@ import kotlin.math.roundToInt
 private const val GradientSampleSide = 64
 
 /** 선택 테두리·도구와 원본 파일의 메타정보가 남지 않도록, 화면을 캡처하지 않고 사진과 스티커를 다시 그린다. */
-// TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 스티커 에셋과 벡터 렌더링이 이 모듈에 있어 여기에 둔다.
-//  스티커 에셋을 :core:resource로 옮기면 합성과 저장을 데이터 레이어로 내리는 것을 고려한다.
-//  그전까지 ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
+// TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 이를 쓰는 합성이 이 모듈의 스티커 키 해석과 파일 스티커 로딩에 의존해 여기에 둔다.
+//  ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
 internal class EditImageRenderer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     suspend fun render(imageUri: String, stickers: List<PlacedSticker>): Bitmap =
         withContext(context = Dispatchers.IO) {
-            val (photo, size) = decodePhoto(imageUri = imageUri, sizeFor = ExportSize::of)
+            val (photo, size) = decodePhoto(imageUri = imageUri)
             val result = createBitmap(width = size.width, height = size.height)
             val canvas = Canvas(result)
             canvas.drawColor(Color.WHITE)
@@ -52,52 +44,23 @@ internal class EditImageRenderer @Inject constructor(
             result
         }
 
-    /** [render]와 달리 스티커는 편집 화면처럼 사진 밖으로 나간 부분도 배경 위에 그린다. */
-    suspend fun renderStory(imageUri: String, stickers: List<PlacedSticker>): Bitmap =
+    suspend fun loadGradient(imageUri: String): PhotoGradient =
         withContext(context = Dispatchers.IO) {
-            val gradient = decodeGradient(imageUri = imageUri)
-            val story = ExportSize.Story
-            val (photo, size) = decodePhoto(imageUri = imageUri) { width, height ->
-                ExportSize.of(canvasWidth = width, canvasHeight = height).fitInside(bounds = story)
-            }
-            val result = createBitmap(width = story.width, height = story.height)
-            val canvas = Canvas(result)
-            canvas.drawGradient(gradient = gradient, size = story)
-            canvas.withTranslation(
-                x = (story.width - size.width) / 2f,
-                y = (story.height - size.height) / 2f,
-            ) {
-                withClip(left = 0, top = 0, right = size.width, bottom = size.height) {
-                    drawColor(Color.WHITE)
-                    drawPhoto(photo = photo, size = size)
-                }
-                stickers.forEach { sticker -> drawSticker(sticker = sticker, size = size) }
-            }
-            result
+            val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
+            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                decoder.setTargetSize(GradientSampleSide, GradientSampleSide)
+            }.toPhotoGradient()
         }
 
-    suspend fun loadGradient(imageUri: String): PhotoGradient =
-        withContext(context = Dispatchers.IO) { decodeGradient(imageUri = imageUri) }
-
-    private fun decodeGradient(imageUri: String): PhotoGradient {
-        val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
-        return ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-            decoder.setTargetSize(GradientSampleSide, GradientSampleSide)
-        }.toPhotoGradient()
-    }
-
-    private fun decodePhoto(
-        imageUri: String,
-        sizeFor: (width: Int, height: Int) -> ExportSize,
-    ): Pair<Bitmap, ExportSize> {
+    private fun decodePhoto(imageUri: String): Pair<Bitmap, ExportSize> {
         val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
         var exportSize: ExportSize? = null
         val photo = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val width = info.size.width
             val height = info.size.height
-            val size = sizeFor(width, height)
+            val size = ExportSize.of(canvasWidth = width, canvasHeight = height)
             exportSize = size
             // 그림을 소프트웨어 캔버스에 그리므로 하드웨어 비트맵은 쓸 수 없다.
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -111,21 +74,6 @@ internal class EditImageRenderer @Inject constructor(
             }
         }
         return photo to checkNotNull(value = exportSize)
-    }
-
-    private fun Canvas.drawGradient(gradient: PhotoGradient, size: ExportSize) {
-        // 어두운 색의 완만한 그라데이션은 띠가 보이기 쉬워 디더링한다.
-        val paint = Paint(Paint.DITHER_FLAG)
-        paint.shader = LinearGradient(
-            0f,
-            0f,
-            0f,
-            size.height.toFloat(),
-            gradient.top,
-            gradient.bottom,
-            Shader.TileMode.CLAMP,
-        )
-        drawPaint(paint)
     }
 
     private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
@@ -179,14 +127,8 @@ internal class EditImageRenderer @Inject constructor(
             translate(transform.centerX * size.width, transform.centerY * size.height)
             rotate(transform.rotationDegrees)
             translate(-width / 2f, -height / 2f)
-            if (drawable is VectorDrawable) {
-                val vector =
-                    ImageVector.vectorResource(res = context.resources, resId = drawableRes)
-                drawImageVector(vector = vector, width = width, height = height)
-            } else {
-                drawable.setBounds(0, 0, width.roundToInt(), height.roundToInt())
-                drawable.draw(this)
-            }
+            drawable.setBounds(0, 0, width.roundToInt(), height.roundToInt())
+            drawable.draw(this)
         }
     }
 }

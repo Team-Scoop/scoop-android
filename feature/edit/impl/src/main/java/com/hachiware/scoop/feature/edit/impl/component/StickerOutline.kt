@@ -20,7 +20,6 @@ import kotlin.math.sin
  * 좌표는 스티커를 그리는 정사각 영역의 중심이 원점이고, 한 변의 길이가 1이다.
  */
 internal class StickerOutline(private val points: List<Offset>) {
-    /** [rotationDegrees]만큼 돌렸을 때 불투명 픽셀을 감싸는 사각형이다. */
     fun bounds(rotationDegrees: Float): Rect {
         val radians = rotationDegrees * PI.toFloat() / 180f
         val cos = cos(x = radians)
@@ -45,10 +44,9 @@ internal class StickerOutline(private val points: List<Offset>) {
     }
 }
 
-// 스티커 종류가 정해져 있고 껍질은 작아서 프로세스가 사는 동안 둔다.
+// 껍질은 작아서 프로세스가 사는 동안 둔다.
 private val outlines = ConcurrentHashMap<String, StickerOutline>()
 
-/** 이미지를 읽는 동안에는 [StickerOutline.Square]다. */
 @Composable
 internal fun rememberStickerOutline(stickerKey: String): State<StickerOutline> {
     val resources = LocalResources.current
@@ -69,7 +67,6 @@ private fun loadStickerOutline(resources: Resources, stickerKey: String): Sticke
     val bitmap = if (path != null) {
         loadFileSticker(path = path)
     } else {
-        // 화면 밀도에 맞춰 늘리지 않고 원본 픽셀을 읽는다.
         val options = BitmapFactory.Options().apply { inScaled = false }
         BitmapFactory.decodeResource(resources, stickerDrawableRes(stickerKey = stickerKey), options)
     } ?: return StickerOutline.Square
@@ -127,6 +124,5 @@ private fun convexHull(points: List<Offset>): List<Offset> {
     return half(source = sorted) + half(source = sorted.asReversed())
 }
 
-/** 세 점이 꺾이는 방향을 부호로 나타내는 외적이다. */
 private fun turn(from: Offset, via: Offset, to: Offset): Float =
     (via.x - from.x) * (to.y - from.y) - (via.y - from.y) * (to.x - from.x)

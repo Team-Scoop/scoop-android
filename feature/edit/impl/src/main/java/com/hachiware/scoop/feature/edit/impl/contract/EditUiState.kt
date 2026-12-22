@@ -22,7 +22,7 @@ internal enum class StickerCategory(val label: String) {
     Kitsch(label = "키치"),
 }
 
-/** 공유는 인스타그램이 열리는 것으로 성공을 알 수 있어 실패만 있다. */
+/** 공유는 대상 화면이 열리는 것으로 성공을 알 수 있어 실패만 있다. */
 internal sealed interface SaveResult {
     data class Success(val imageUri: String) : SaveResult
 

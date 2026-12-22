@@ -143,7 +143,7 @@ private object StickerGridCells : GridCells {
     }
 }
 
-/** 앱에 담긴 스티커 한 칸. 투명한 여백을 빼고 [StickerFillFraction]만큼 채운다. */
+/** 투명한 여백을 빼고 [StickerFillFraction]만큼 채운다. */
 @Composable
 private fun ResourceStickerCard(
     stickerKey: String,
@@ -171,7 +171,6 @@ private fun ResourceStickerCard(
     }
 }
 
-/** 사진에서 스티커를 새로 가져오는 칸. */
 @Composable
 private fun AddStickerCard(
     onClick: () -> Unit,
@@ -187,7 +186,7 @@ private fun AddStickerCard(
     }
 }
 
-/** 저장한 스티커 한 칸. 방금 저장한 스티커는 가져오기 화면의 객체가 이 자리로 옮겨 온다. */
+/** 방금 저장한 스티커는 가져오기 화면의 객체가 이 자리로 옮겨 온다. */
 @Composable
 private fun MyStickerCard(
     sticker: MySticker,

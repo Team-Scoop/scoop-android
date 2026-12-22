@@ -5,8 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.net.toUri
-import com.hachiware.scoop.feature.intake.impl.contract.Cutout
-import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.ByteBufferExtractor
 import com.google.mediapipe.framework.image.MPImage
@@ -15,6 +13,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenter
 import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenterOptions
 import com.google.mediapipe.tasks.vision.interactivesegmenter.Stroke
+import com.hachiware.scoop.feature.intake.impl.contract.Cutout
+import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,13 +42,12 @@ private const val LassoPointSpacing = 8f
 // 테두리는 객체 영역의 긴 변을 이 개수 이하의 칸으로 나눠 구한다.
 private const val OutlineGridSize = 512
 
-/** 배경을 지운 객체 [cutout]과, 원본 사진에서 객체 조각마다를 두르는 테두리 [contours]. */
+/** [contours]는 객체 조각마다의 테두리다. */
 internal class ExtractedObject(
     val cutout: Cutout,
     val contours: List<List<ImagePoint>>,
 )
 
-/** 사진을 읽고, 올가미로 두른 객체를 MediaPipe Interactive Segmenter로 잘라낸다. */
 internal class ObjectExtractor @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : AutoCloseable {
@@ -80,8 +79,6 @@ internal class ObjectExtractor @Inject constructor(
     }
 
     /**
-     * [lasso]로 두른 객체를 배경이 투명한 비트맵으로 잘라낸다.
-     *
      * @param lasso 그린 순서대로 잇고, 끝점에서 시작점까지 직선으로 닫은 영역
      * @return 객체를 찾지 못하면 null
      */
@@ -112,7 +109,6 @@ internal class ObjectExtractor @Inject constructor(
         }
     }
 
-    /** 끝점과 시작점을 잇는 직선까지 포함해, 선 위에 촘촘히 점을 놓는다. */
     private fun closedOutline(image: Bitmap, points: List<ImagePoint>): List<NormalizedKeypoint> =
         points.indices.flatMap { index ->
             val from = points[index]
@@ -139,7 +135,6 @@ internal class ObjectExtractor @Inject constructor(
     }
 }
 
-/** 마스크의 확신도를 알파로 옮기고 객체를 감싸는 영역만 남긴다. */
 private fun cutOut(image: Bitmap, mask: MPImage): ExtractedObject? {
     val width = image.width
     val height = image.height

@@ -5,12 +5,10 @@ import kotlinx.serialization.Serializable
 
 /**
  * 키는 백 스택에 직렬화되어 저장되므로 식별자와 가벼운 값만 담는다.
- * 템플릿의 사전 정의 스티커처럼 큰 데이터는 ID만 받아 ViewModel이 조회한다.
  *
  * TODO: Photo Picker URI는 접근 권한이 임시라 프로세스 복원 뒤에 읽지 못할 수 있다.
  *  저장·공유 단계에서 앱 캐시로 복사한 경로를 전달하는 방식으로 바꾼다.
  *
- * @property imageUri 편집할 사진의 URI.
  * @property stickers 진입할 때 미리 올려 둘 스티커. 뒤에 있는 스티커가 위에 그려진다.
  */
 @Serializable
@@ -20,7 +18,6 @@ data class EditKey(
 ) : NavKey
 
 /**
- * @property imageResId 스티커 이미지의 drawable 리소스 ID.
  * @property position 스티커를 놓을 위치. 지정하지 않으면 중앙에 놓고, 중앙이 겹치면 조금씩 비껴 놓는다.
  */
 @Serializable

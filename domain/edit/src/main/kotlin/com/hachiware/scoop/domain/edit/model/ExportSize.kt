@@ -1,21 +1,12 @@
 package com.hachiware.scoop.domain.edit.model
 
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 data class ExportSize(
     val width: Int,
     val height: Int,
 ) {
-    fun fitInside(bounds: ExportSize): ExportSize {
-        val scale = min(a = bounds.width.toFloat() / width, b = bounds.height.toFloat() / height)
-        return ExportSize(
-            width = (width * scale).roundToInt().coerceAtLeast(minimumValue = 1),
-            height = (height * scale).roundToInt().coerceAtLeast(minimumValue = 1),
-        )
-    }
-
     companion object {
         private const val SquareSide = 1080
         private const val StoryWidth = 1080
