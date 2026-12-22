@@ -32,18 +32,16 @@ import com.hachiware.scoop.core.resource.R
 
 private const val PressColorTransitionMillis = 150
 
+/** 스티커 카드 배경의 가운데에 [content]를 놓는다. */
 @Composable
 fun ScoopStickerCard(
-    @DrawableRes stickerRes: Int,
-    contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     var isPressed by remember { mutableStateOf(value = false) }
 
-    ScoopStickerCardContent(
-        stickerRes = stickerRes,
-        contentDescription = contentDescription,
+    ScoopStickerCardContainer(
         isPressed = isPressed,
         modifier = modifier
             .detectPressImmediately { pressed -> isPressed = pressed }
@@ -53,6 +51,7 @@ fun ScoopStickerCard(
                 role = Role.Button,
                 onClick = onClick,
             ),
+        content = content,
     )
 }
 
@@ -67,14 +66,25 @@ private fun Modifier.detectPressImmediately(onPressedChange: (Boolean) -> Unit):
     }
 
 @Composable
-private fun ScoopStickerCardContent(
+private fun StickerImage(
     @DrawableRes stickerRes: Int,
     contentDescription: String,
+) {
+    Image(
+        painter = painterResource(id = stickerRes),
+        contentDescription = contentDescription,
+        modifier = Modifier.size(size = 60.dp),
+    )
+}
+
+@Composable
+private fun ScoopStickerCardContainer(
     isPressed: Boolean,
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     val containerColor = animateColorAsState(
-        targetValue = if (isPressed) ScoopColors.bgFill else ScoopColors.bgSurface,
+        targetValue = if (isPressed) ScoopColors.bgFill else ScoopColors.bgFill.copy(alpha = 0f),
         animationSpec = tween(durationMillis = PressColorTransitionMillis),
         label = "ScoopStickerCardContainerColor",
     )
@@ -85,11 +95,7 @@ private fun ScoopStickerCardContent(
             .drawBackground(shape = ScoopShapes.card) { containerColor.value },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(id = stickerRes),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(size = 60.dp),
-        )
+        content()
     }
 }
 
@@ -104,15 +110,11 @@ private fun ScoopStickerCardPreview() {
         modifier = Modifier.padding(all = ScoopSpacing.spacing20),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),
     ) {
-        ScoopStickerCard(
-            stickerRes = R.drawable.ic_sparkle_fill,
-            contentDescription = "반짝이 스티커",
-            onClick = {},
-        )
-        ScoopStickerCardContent(
-            stickerRes = R.drawable.ic_sparkle_fill,
-            contentDescription = "반짝이 스티커",
-            isPressed = true,
-        )
+        ScoopStickerCard(onClick = {}) {
+            StickerImage(stickerRes = R.drawable.ic_sparkle_fill, contentDescription = "반짝이 스티커")
+        }
+        ScoopStickerCardContainer(isPressed = true) {
+            StickerImage(stickerRes = R.drawable.ic_sparkle_fill, contentDescription = "반짝이 스티커")
+        }
     }
 }

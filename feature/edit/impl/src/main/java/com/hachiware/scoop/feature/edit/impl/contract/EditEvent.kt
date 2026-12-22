@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 internal sealed interface EditEvent {
@@ -15,6 +16,7 @@ internal sealed interface EditEvent {
     data object StickerToolClicked : EditEvent
     data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
     data class StickerAdded(val stickerKey: String) : EditEvent
+    data class MyStickersLoaded(val stickers: List<MySticker>) : EditEvent
     data class StickerGestureStarted(val id: Long) : EditEvent
     data class StickerTransformCommitted(val id: Long, val transform: StickerTransform) : EditEvent
     data class StickerDuplicateClicked(val id: Long) : EditEvent

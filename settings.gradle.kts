@@ -20,8 +20,8 @@ rootProject.name = "Depromeet"
 include(":app", ":baselineprofile")
 
 include(":core:common", ":core:datastore", ":core:designsystem", ":core:network", ":core:resource", ":core:ui")
-include(":data:sample", ":data:edit", ":data:template")
-include(":domain:sample", ":domain:edit", ":domain:template")
+include(":data:sample", ":data:edit", ":data:template", ":data:sticker")
+include(":domain:sample", ":domain:edit", ":domain:template", ":domain:sticker")
 include(
     ":feature:sample:api", ":feature:sample:impl", ":feature:sample:demo",
     ":feature:edit:api", ":feature:edit:impl", ":feature:edit:demo",
@@ -29,4 +29,5 @@ include(
     ":feature:home:api", ":feature:home:impl",
     ":feature:archive:api", ":feature:archive:impl",
     ":feature:sticker:api", ":feature:sticker:impl", ":feature:sticker:demo",
+    ":feature:intake:api", ":feature:intake:impl", ":feature:intake:demo",
 )

@@ -3,6 +3,7 @@ package com.hachiware.scoop.feature.edit.impl
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.core.ui.mvi.StateInMode
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
@@ -10,6 +11,7 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
+import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.component.resourceStickerKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
@@ -22,6 +24,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -32,6 +35,7 @@ internal class EditViewModel @AssistedInject constructor(
     private val saveEditImageUseCase: SaveEditImageUseCase,
     private val createShareImageUseCase: CreateShareImageUseCase,
     private val imageRenderer: EditImageRenderer,
+    private val observeMyStickersUseCase: ObserveMyStickersUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
     initialState = EditUiState(
@@ -39,6 +43,8 @@ internal class EditViewModel @AssistedInject constructor(
         history = EditHistory(present = key.toInitialDocument()),
     ),
     reducer = EditReducer(),
+    // 가져오기 화면이 위에 있는 동안 저장한 스티커도, 돌아오는 첫 화면부터 목록에 있어야 전환이 이어진다.
+    stateInMode = StateInMode.LAZILY,
 ) {
     private var hasRequestedEdit = false
 
@@ -59,6 +65,14 @@ internal class EditViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val edit = getEditUseCase()
             sendEvent(event = EditEvent.EditLoaded(title = edit.title))
+        }
+    }
+
+    fun observeMyStickers() {
+        viewModelScope.launch {
+            observeMyStickersUseCase()
+                .catch { exception -> Log.w("EditViewModel", "내 스티커를 읽지 못했다.", exception) }
+                .collect { stickers -> sendEvent(event = EditEvent.MyStickersLoaded(stickers = stickers)) }
         }
     }
 

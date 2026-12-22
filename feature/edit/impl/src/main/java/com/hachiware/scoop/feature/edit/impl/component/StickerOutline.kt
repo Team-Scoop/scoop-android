@@ -2,7 +2,6 @@ package com.hachiware.scoop.feature.edit.impl.component
 
 import android.content.res.Resources
 import android.graphics.BitmapFactory
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
@@ -47,29 +46,33 @@ internal class StickerOutline(private val points: List<Offset>) {
 }
 
 // 스티커 종류가 정해져 있고 껍질은 작아서 프로세스가 사는 동안 둔다.
-private val outlines = ConcurrentHashMap<Int, StickerOutline>()
+private val outlines = ConcurrentHashMap<String, StickerOutline>()
 
 /** 이미지를 읽는 동안에는 [StickerOutline.Square]다. */
 @Composable
-internal fun rememberStickerOutline(@DrawableRes imageResId: Int): State<StickerOutline> {
+internal fun rememberStickerOutline(stickerKey: String): State<StickerOutline> {
     val resources = LocalResources.current
     return produceState(
-        initialValue = outlines[imageResId] ?: StickerOutline.Square,
-        key1 = imageResId,
+        initialValue = outlines[stickerKey] ?: StickerOutline.Square,
+        key1 = stickerKey,
     ) {
         value = withContext(context = Dispatchers.Default) {
-            outlines.getOrPut(key = imageResId) {
-                loadStickerOutline(resources = resources, imageResId = imageResId)
+            outlines.getOrPut(key = stickerKey) {
+                loadStickerOutline(resources = resources, stickerKey = stickerKey)
             }
         }
     }
 }
 
-private fun loadStickerOutline(resources: Resources, @DrawableRes imageResId: Int): StickerOutline {
-    // 화면 밀도에 맞춰 늘리지 않고 원본 픽셀을 읽는다.
-    val options = BitmapFactory.Options().apply { inScaled = false }
-    val bitmap = BitmapFactory.decodeResource(resources, imageResId, options)
-        ?: return StickerOutline.Square
+private fun loadStickerOutline(resources: Resources, stickerKey: String): StickerOutline {
+    val path = stickerFilePath(stickerKey = stickerKey)
+    val bitmap = if (path != null) {
+        loadFileSticker(path = path)
+    } else {
+        // 화면 밀도에 맞춰 늘리지 않고 원본 픽셀을 읽는다.
+        val options = BitmapFactory.Options().apply { inScaled = false }
+        BitmapFactory.decodeResource(resources, stickerDrawableRes(stickerKey = stickerKey), options)
+    } ?: return StickerOutline.Square
     val width = bitmap.width
     val height = bitmap.height
     val pixels = IntArray(size = width * height)

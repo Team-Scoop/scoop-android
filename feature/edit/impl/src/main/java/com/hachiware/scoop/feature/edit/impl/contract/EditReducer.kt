@@ -13,6 +13,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState,
             sideEffects = listOf(
                 EditSideEffect.LoadEdit,
+                EditSideEffect.ObserveMyStickers,
                 EditSideEffect.LoadBackgroundGradient(imageUri = currentState.imageUri),
             ),
         )
@@ -39,6 +40,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
 
         is EditEvent.StickerCategoryClicked -> ReducerResult(
             newState = currentState.copy(stickerCategory = event.category),
+        )
+
+        is EditEvent.MyStickersLoaded -> ReducerResult(
+            newState = currentState.copy(myStickers = event.stickers),
         )
 
         is EditEvent.StickerAdded -> {

@@ -22,6 +22,8 @@ dependencies {
     implementation(project(":data:sample"))
     implementation(project(":domain:edit"))
     implementation(project(":data:edit"))
+    implementation(project(":domain:sticker"))
+    implementation(project(":data:sticker"))
 
     // Baseline Profile
     baselineProfile(project(":baselineprofile"))
@@ -32,6 +34,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:network"))
     implementation(project(":core:resource"))
+    implementation(project(":core:ui"))
 
     // Feature navigation
     implementation(project(":feature:sample:api"))
@@ -46,6 +49,8 @@ dependencies {
     implementation(project(":feature:archive:impl"))
     implementation(project(":feature:sticker:api"))
     implementation(project(":feature:sticker:impl"))
+    implementation(project(":feature:intake:api"))
+    implementation(project(":feature:intake:impl"))
 
     // Single Activity
     implementation(libs.activity.compose)
