@@ -105,27 +105,28 @@ internal class EditViewModel @AssistedInject constructor(
     }
 
     fun createStoryImage(imageUri: String, stickers: List<PlacedSticker>) {
-        viewModelScope.launch {
-            try {
-                val image = imageRenderer.renderStory(imageUri = imageUri, stickers = stickers)
-                val shareUri = createShareImageUseCase(image = image)
-                sendEvent(event = EditEvent.ShareImageReady(imageUri = shareUri))
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                Log.e("EditViewModel", "공유할 이미지를 만들지 못했다.", exception)
-                sendEvent(event = EditEvent.ShareFailed)
-            }
+        createShareImage(imageUri = imageUri, stickers = stickers) { shareUri ->
+            EditEvent.ShareImageReady(imageUri = shareUri)
         }
     }
 
-    /** 저장되는 사진과 같은 결과물을 시스템 공유 시트로 보내기 위해 캐시에 만든다. */
     fun createShareSheetImage(imageUri: String, stickers: List<PlacedSticker>) {
+        createShareImage(imageUri = imageUri, stickers = stickers) { shareUri ->
+            EditEvent.ShareSheetImageReady(imageUri = shareUri)
+        }
+    }
+
+    /** 저장되는 사진과 같은 결과물을 다른 앱으로 보내기 위해 캐시에 만든다. */
+    private fun createShareImage(
+        imageUri: String,
+        stickers: List<PlacedSticker>,
+        readyEvent: (shareUri: String) -> EditEvent,
+    ) {
         viewModelScope.launch {
             try {
                 val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
                 val shareUri = createShareImageUseCase(image = image)
-                sendEvent(event = EditEvent.ShareSheetImageReady(imageUri = shareUri))
+                sendEvent(event = readyEvent(shareUri))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
