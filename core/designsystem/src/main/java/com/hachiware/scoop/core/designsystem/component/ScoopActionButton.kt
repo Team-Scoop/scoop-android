@@ -27,9 +27,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
+import com.hachiware.scoop.core.designsystem.size.ScoopSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import kotlinx.coroutines.flow.collectLatest
@@ -38,10 +38,28 @@ private const val PressColorTransitionMillis = 100
 
 private const val PressedDimAlpha = 0.2f
 
-enum class ScoopActionButtonSize(val minHeight: Dp) {
-    Large(minHeight = 56.dp),
+enum class ScoopActionButtonSize(
+    val minHeight: Dp,
+    val horizontalPadding: Dp,
+    val shape: Shape,
+) {
+    Large(
+        minHeight = ScoopSize.buttonLg,
+        horizontalPadding = ScoopSpacing.spacing20,
+        shape = ScoopShapes.button,
+    ),
 
-    Medium(minHeight = 48.dp),
+    Medium(
+        minHeight = ScoopSize.buttonMd,
+        horizontalPadding = ScoopSpacing.spacing16,
+        shape = ScoopShapes.button,
+    ),
+
+    Small(
+        minHeight = ScoopSize.buttonSm,
+        horizontalPadding = ScoopSpacing.spacing12,
+        shape = ScoopShapes.chip,
+    ),
 }
 
 @Composable
@@ -50,18 +68,21 @@ fun ScoopPrimaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
+    enabled: Boolean = true,
 ) {
     ScoopActionButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
         size = size,
-        containerColor = ScoopColors.brandDefault,
-        contentColor = ScoopColors.textOnBrand,
+        enabled = enabled,
+        containerColor = if (enabled) ScoopColors.brandDefault else ScoopColors.bgFill,
+        contentColor = if (enabled) ScoopColors.textOnBrand else ScoopColors.textDisabled,
         pressedContainerColor = ScoopColors.brandPressed,
         textStyle = when (size) {
             ScoopActionButtonSize.Large -> ScoopTypography.headline2
             ScoopActionButtonSize.Medium -> ScoopTypography.label1SemiBold
+            ScoopActionButtonSize.Small -> ScoopTypography.label2SemiBold
         },
     )
 }
@@ -89,13 +110,14 @@ fun ScoopActionButton(
     contentColor: Color,
     modifier: Modifier = Modifier,
     size: ScoopActionButtonSize = ScoopActionButtonSize.Medium,
-    shape: Shape = ScoopShapes.full,
+    shape: Shape = size.shape,
     enabled: Boolean = true,
     pressedContainerColor: Color =
         Color.Black.copy(alpha = PressedDimAlpha).compositeOver(background = containerColor),
     textStyle: TextStyle = when (size) {
         ScoopActionButtonSize.Large -> ScoopTypography.headline2
         ScoopActionButtonSize.Medium -> ScoopTypography.label1Medium
+        ScoopActionButtonSize.Small -> ScoopTypography.label2SemiBold
     },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -125,7 +147,7 @@ fun ScoopActionButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = ScoopSpacing.spacing16),
+            .padding(horizontal = size.horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(
