@@ -12,7 +12,10 @@ internal val StickerTapCycleRadius = 24.dp
  */
 internal class StickerTapCycle(private val radiusPx: Float) {
     private var start = Offset.Zero
-    private var order = emptyList<Long>()
+
+    /** 고르는 순서이며 맨 위부터 놓인다. */
+    var order = emptyList<Long>()
+        private set
     private var currentId: Long? = null
 
     /** 터치를 받은 [touchedId]부터 아래로 이어 간다. [overlappedIds]는 그 자리에서 누를 수 있는 스티커이며 맨 위부터 놓인다. */

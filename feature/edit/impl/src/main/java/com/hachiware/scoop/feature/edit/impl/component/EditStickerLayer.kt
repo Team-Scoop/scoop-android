@@ -106,7 +106,25 @@ internal fun EditStickerLayer(
         )
     }
 
-    fun selectNextSticker() = currentCallbacks.onGestureStart(tapCycle.next())
+    val touchPriority = remember { StickerTouchPriority() }
+    LaunchedEffect(key1 = selectedStickerId) {
+        touchPriority.onSelectionChange(selectedId = selectedStickerId)
+    }
+
+    fun selectNextSticker() {
+        val id = tapCycle.next()
+        touchPriority.prefer(id = id, overlappedIds = tapCycle.order)
+        currentCallbacks.onGestureStart(id)
+    }
+
+    /** 순환해서 고른 스티커가 누른 자리에 있으면, 맨 위 스티커가 받은 터치를 그 스티커에 넘긴다. */
+    fun preferredTarget(touchedId: Long): StickerTouchTarget? {
+        val layer = layerCoordinates.value ?: return null
+        val position = deleteState.downPositionIn(layer = layer) ?: return null
+        return touchPriority.preferredOver(touchedId = touchedId, selectedId = currentSelectedStickerId)
+            ?.let { id -> touchTargets[id] }
+            ?.takeIf { target -> target.contains(position) }
+    }
 
     fun startTapCycle(touchedId: Long) {
         val layer = layerCoordinates.value ?: return
@@ -125,6 +143,15 @@ internal fun EditStickerLayer(
         val continued = continuedStickerId(touchedId = touchedId)?.let { id -> touchTargets[id] }
         if (continued != null) {
             continued.beginGesture(pointerId, ::selectNextSticker)
+            return
+        }
+        val preferred = preferredTarget(touchedId = touchedId)
+        if (preferred != null) {
+            // 끌지 않고 떼면 맨 위 스티커를 탭한 것으로 본다.
+            preferred.beginGesture(pointerId) {
+                startTapCycle(touchedId = touchedId)
+                currentCallbacks.onGestureStart(touchedId)
+            }
             return
         }
         startTapCycle(touchedId = touchedId)
