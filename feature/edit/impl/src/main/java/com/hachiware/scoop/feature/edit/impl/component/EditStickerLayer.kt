@@ -12,7 +12,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -24,8 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -33,6 +38,9 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.EditDocument
@@ -41,7 +49,9 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
-    val onTransformCommit: (id: Long, transform: StickerTransform) -> Unit,
+    val onTransformCommit: (id: Long, transform: StickerTransform, bringToFront: Boolean) -> Unit,
+    /** 조작을 마친 스티커가 사진 밖으로 나가 있으면 한 번 호출한다. */
+    val onOverflow: () -> Unit,
     val onDuplicateClick: (id: Long) -> Unit,
     val onDelete: (id: Long) -> Unit,
     val onCanvasTap: () -> Unit,
@@ -49,13 +59,20 @@ internal data class StickerLayerCallbacks(
     companion object {
         val None = StickerLayerCallbacks(
             onGestureStart = {},
-            onTransformCommit = { _, _ -> },
+            onTransformCommit = { _, _, _ -> },
+            onOverflow = {},
             onDuplicateClick = {},
             onDelete = {},
             onCanvasTap = {},
         )
     }
 }
+
+/** 겹친 스티커 중 누른 자리에 있는 것을 찾고, 다른 스티커가 받은 터치를 넘겨받는 창구다. */
+private class StickerTouchTarget(
+    val contains: (position: Offset) -> Boolean,
+    val beginGesture: (pointerId: PointerId, onTap: (() -> Unit)?) -> Unit,
+)
 
 /**
  * 제스처 도중이나 캔버스 크기가 바뀌는 동안 리컴포지션이 일어나지 않도록
@@ -74,6 +91,76 @@ internal fun EditStickerLayer(
     val currentCallbacks by rememberUpdatedState(newValue = callbacks)
     val layerCoordinates = remember { LayoutCoordinatesHolder() }
     val initialStickerIds = remember { stickers.map { sticker -> sticker.id }.toSet() }
+    val currentSelectedStickerId by rememberUpdatedState(newValue = selectedStickerId)
+    val touchTargets = remember { mutableMapOf<Long, StickerTouchTarget>() }
+    val density = LocalDensity.current
+    val tapCycle = remember(key1 = density, key2 = stickers) {
+        StickerTapCycle(radiusPx = with(receiver = density) { StickerTapCycleRadius.toPx() })
+    }
+
+    fun continuedStickerId(touchedId: Long): Long? {
+        val layer = layerCoordinates.value ?: return null
+        return tapCycle.continuedId(
+            position = deleteState.downPositionIn(layer = layer) ?: return null,
+            touchedId = touchedId,
+            selectedId = currentSelectedStickerId,
+        )
+    }
+
+    val touchPriority = remember { StickerTouchPriority() }
+    LaunchedEffect(key1 = selectedStickerId) {
+        touchPriority.onSelectionChange(selectedId = selectedStickerId)
+    }
+
+    fun selectNextSticker() {
+        val id = tapCycle.next()
+        touchPriority.prefer(id = id, overlappedIds = tapCycle.order)
+        currentCallbacks.onGestureStart(id)
+    }
+
+    /** 순환해서 고른 스티커가 누른 자리에 있으면, 맨 위 스티커가 받은 터치를 그 스티커에 넘긴다. */
+    fun preferredTarget(touchedId: Long): StickerTouchTarget? {
+        val layer = layerCoordinates.value ?: return null
+        val position = deleteState.downPositionIn(layer = layer) ?: return null
+        return touchPriority.preferredOver(
+            touchedId = touchedId,
+            selectedId = currentSelectedStickerId
+        )
+            ?.let { id -> touchTargets[id] }
+            ?.takeIf { target -> target.contains(position) }
+    }
+
+    fun startTapCycle(touchedId: Long) {
+        val layer = layerCoordinates.value ?: return
+        val position = deleteState.downPositionIn(layer = layer) ?: return
+        tapCycle.start(
+            position = position,
+            touchedId = touchedId,
+            overlappedIds = stickers.asReversed()
+                .map { sticker -> sticker.id }
+                .filter { id -> touchTargets[id]?.contains(position) == true },
+        )
+    }
+
+    // 같은 곳을 다시 눌렀으면 맨 위가 아니라 지금 고른 스티커가 제스처를 이어받고, 그대로 떼면 다음 스티커를 고른다.
+    fun beginStickerGesture(touchedId: Long, pointerId: PointerId) {
+        val continued = continuedStickerId(touchedId = touchedId)?.let { id -> touchTargets[id] }
+        if (continued != null) {
+            continued.beginGesture(pointerId, ::selectNextSticker)
+            return
+        }
+        val preferred = preferredTarget(touchedId = touchedId)
+        if (preferred != null) {
+            // 끌지 않고 떼면 맨 위 스티커를 탭한 것으로 본다.
+            preferred.beginGesture(pointerId) {
+                startTapCycle(touchedId = touchedId)
+                currentCallbacks.onGestureStart(touchedId)
+            }
+            return
+        }
+        startTapCycle(touchedId = touchedId)
+        touchTargets[touchedId]?.beginGesture(pointerId, null)
+    }
 
     Box(
         modifier = modifier
@@ -88,17 +175,40 @@ internal fun EditStickerLayer(
                 },
             ),
     ) {
+        if (interactive) {
+            StickerAlignmentGuides(
+                state = deleteState.alignment,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        alpha = 1f - deleteState.captureProgress.value
+                        // 기본 방식은 반투명할 때 레이어 밖으로 이어진 선을 잘라 낸다.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+            )
+        }
         stickers.forEach { sticker ->
             key(sticker.id) {
                 PlacedStickerItem(
                     sticker = sticker,
                     selected = interactive && sticker.id == selectedStickerId,
+                    topmost = sticker.id == stickers.last().id,
                     interactive = interactive,
                     animateAppearance = sticker.id !in initialStickerIds,
                     layerCoordinates = layerCoordinates,
                     callbacks = callbacks,
                     deleteState = deleteState,
                     movableArea = movableArea,
+                    touchTargets = touchTargets,
+                    onBodyDown = { pointerId ->
+                        beginStickerGesture(touchedId = sticker.id, pointerId = pointerId)
+                    },
+                    startTapCycle = { startTapCycle(touchedId = sticker.id) },
+                    continueTapCycle = {
+                        val continued = continuedStickerId(touchedId = sticker.id) != null
+                        if (continued) selectNextSticker()
+                        continued
+                    },
                     modifier = Modifier.matchParentSize(),
                 )
             }
@@ -106,17 +216,25 @@ internal fun EditStickerLayer(
     }
 }
 
-/** 끌고 있는 동안에는 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴 채 입력만 받는다. */
+/**
+ * 끄는 동안에도 제자리에 그려 레이어를 유지한다. 삭제 위치에서만 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴다.
+ * 선택 테두리와 핸들은 다른 스티커에 가려지지 않도록 스티커와 나눠 모든 스티커 위에 둔다.
+ */
 @Composable
 private fun PlacedStickerItem(
     sticker: PlacedSticker,
     selected: Boolean,
+    topmost: Boolean,
     interactive: Boolean,
     animateAppearance: Boolean,
     layerCoordinates: LayoutCoordinatesHolder,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
     movableArea: () -> LayoutCoordinates?,
+    touchTargets: MutableMap<Long, StickerTouchTarget>,
+    onBodyDown: (pointerId: PointerId) -> Unit,
+    startTapCycle: () -> Unit,
+    continueTapCycle: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val stickerId = sticker.id
@@ -125,6 +243,9 @@ private fun PlacedStickerItem(
     var liveTransform by remember { mutableStateOf<StickerTransform?>(value = null) }
     val transform = remember { { liveTransform ?: committedTransform } }
     val radiusScale = remember { { transform().scale / EditDocument.DefaultStickerScale } }
+    val currentOnBodyDown by rememberUpdatedState(newValue = onBodyDown)
+    val currentStartTapCycle by rememberUpdatedState(newValue = startTapCycle)
+    val currentContinueTapCycle by rememberUpdatedState(newValue = continueTapCycle)
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -132,6 +253,14 @@ private fun PlacedStickerItem(
     val painter = rememberStickerPainter(stickerKey = sticker.stickerKey) ?: return
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
     var deleted by remember { mutableStateOf(value = false) }
+    // 누르기만 했으면 끌기·확대·회전으로 보지 않는다.
+    var manipulated by remember { mutableStateOf(value = false) }
+    val currentTopmost by rememberUpdatedState(newValue = topmost)
+    // 털어서 올린 뒤 바뀐 순서가 목록에 반영될 때까지 맨 위에 둔다.
+    var raised by remember { mutableStateOf(value = false) }
+    val shakeDetector = remember(key1 = density) {
+        StickerShakeDetector(minSwingPx = with(receiver = density) { ShakeMinSwing.toPx() })
+    }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
     val appearScale =
@@ -145,6 +274,7 @@ private fun PlacedStickerItem(
     )
 
     LaunchedEffect(key1 = sticker.transform) { liveTransform = null }
+    LaunchedEffect(key1 = topmost) { if (topmost) raised = false }
     LaunchedEffect(key1 = Unit) {
         appearScale.animateTo(
             targetValue = 1f,
@@ -204,8 +334,8 @@ private fun PlacedStickerItem(
     fun moveAligned(pan: Offset, uptimeMillis: Long): AlignedMove? {
         val moved = deleteState.alignment.move(
             delta = pan,
-            // 삭제 위치에서는 정렬에 붙지 않아 햅틱도 울리지 않는다.
-            magnet = !deleteState.isOverTarget,
+            // 삭제 위치에 있거나 터는 중에는 정렬에 붙지 않아 햅틱도 울리지 않는다.
+            magnet = !deleteState.isOverTarget && !shakeDetector.isSwinging,
             uptimeMillis = uptimeMillis,
         ) ?: return null
         applyAligned(moved = moved)
@@ -224,18 +354,19 @@ private fun PlacedStickerItem(
         liveTransform?.let { live ->
             val committed = live.keptInMovableArea()
             liveTransform = committed
-            currentCallbacks.onTransformCommit(stickerId, committed)
+            currentCallbacks.onTransformCommit(stickerId, committed, raised)
         }
     }
 
-    fun startDrag(downUptimeMillis: Long, uptimeMillis: Long): Boolean {
+    fun startDrag(overSlop: Offset, downUptimeMillis: Long, uptimeMillis: Long): Boolean {
+        manipulated = true
+        shakeDetector.reset()
+        // 첫 움직임이 크면 그것도 한 번 흔든 것이므로 함께 센다.
+        shakeDetector.move(delta = overSlop, uptimeMillis = uptimeMillis)
         val layer = layerCoordinates.value ?: return false
-        // 누른 뒤 touch slop을 넘기까지 움직인 만큼도 정렬에 반영한다.
-        val origin = committedTransform
-        val moved = transform()
         val canvasArea = currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached }
         deleteState.alignment.start(
-            transform = origin,
+            transform = transform(),
             layer = layer.size,
             canvas = canvasArea
                 ?.let { area ->
@@ -250,13 +381,7 @@ private fun PlacedStickerItem(
             uptimeMillis = downUptimeMillis,
             onSettle = ::settleAligned,
         )
-        moveAligned(
-            pan = Offset(
-                x = (moved.centerX - origin.centerX) * layer.size.width,
-                y = (moved.centerY - origin.centerY) * layer.size.height,
-            ),
-            uptimeMillis = uptimeMillis,
-        )
+        moveAligned(pan = overSlop, uptimeMillis = uptimeMillis)
         return deleteState.startDrag(
             sticker = DraggedSticker(
                 id = stickerId,
@@ -274,12 +399,23 @@ private fun PlacedStickerItem(
         liveTransform = liveTransform?.keptInMovableArea()
     }
 
+    fun detectShake(pan: Offset, uptimeMillis: Long) {
+        if (deleteState.isOverTarget) {
+            shakeDetector.reset()
+            return
+        }
+        shakeDetector.move(delta = pan, uptimeMillis = uptimeMillis)
+        if (raised || currentTopmost || !shakeDetector.isShaken) return
+        raised = true
+        hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.TextHandleMove)
+    }
+
     fun drag(pan: Offset, pointer: Offset, uptimeMillis: Long) {
         // magnet을 끌지 정해야 하므로 삭제 위치인지부터 갱신한다.
         if (deleteState.updateTarget(pointer = pointer)) {
             hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.LongPress)
         }
-        // 끌기를 시작할 때는 누른 채 움직인 위치가 이미 보이므로, 끄는 도중에 떨어질 때만 애니메이션한다.
+        detectShake(pan = pan, uptimeMillis = uptimeMillis)
         moveAligned(pan = pan, uptimeMillis = uptimeMillis)?.let { moved ->
             deleteState.alignment.animateRelease(released = moved.released)
         }
@@ -296,6 +432,14 @@ private fun PlacedStickerItem(
             return
         }
         commitLive()
+        val layer = layerCoordinates.value ?: return
+        if (!released || !manipulated) return
+        val overflowed = outline.overflows(
+            transform = transform(),
+            area = layer.size,
+            tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
+        )
+        if (overflowed) currentCallbacks.onOverflow()
     }
 
     fun center(): Offset? {
@@ -304,57 +448,109 @@ private fun PlacedStickerItem(
     }
 
     // 누른 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
-    suspend fun PointerInputScope.claimStickerGesture(
+    fun beginGesture(
+        pointerId: PointerId,
         resizeCenter: (() -> Offset?)? = null,
         onTap: (() -> Unit)? = null,
     ) {
-        awaitEachGesture {
-            val down = awaitFirstDown()
-            down.consume()
-            val claimed = deleteState.beginGesture(
-                gesture = StickerGesture(
-                    stickerId = stickerId,
-                    pointerId = down.id,
-                    resizeCenter = resizeCenter,
-                    onTap = onTap,
-                    onTransform = { pan, zoom, rotation ->
-                        updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
-                    },
-                    onDragStart = ::startDrag,
-                    onDrag = ::drag,
-                    onDragCancel = ::cancelDrag,
-                    onEnd = ::endGesture,
-                ),
-            )
-            if (claimed) {
-                isPressed = true
-                currentCallbacks.onGestureStart(stickerId)
-            }
+        val claimed = deleteState.beginGesture(
+            gesture = StickerGesture(
+                stickerId = stickerId,
+                pointerId = pointerId,
+                resizeCenter = resizeCenter,
+                onTap = onTap,
+                onTransform = { pan, zoom, rotation ->
+                    if (pan != Offset.Zero || zoom != 1f || rotation != 0f) manipulated = true
+                    updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
+                },
+                onDragStart = ::startDrag,
+                onDrag = ::drag,
+                onDragCancel = ::cancelDrag,
+                onEnd = ::endGesture,
+            ),
+        )
+        if (claimed) {
+            isPressed = true
+            manipulated = false
+            currentCallbacks.onGestureStart(stickerId)
         }
     }
 
-    StickerSelectionFrame(
-        selected = selected,
-        onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
-        pressProgress = { pressProgress.value },
-        radiusScale = radiusScale,
-        modifier = modifier
-            .stickerPlacement(
-                side = { area -> transform().scale * area.width },
-                center = { area ->
-                    val current = transform()
+    suspend fun PointerInputScope.detectDown(onDown: (down: PointerInputChange) -> Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            onDown(down)
+        }
+    }
+
+    DisposableEffect(key1 = stickerId) {
+        touchTargets[stickerId] = StickerTouchTarget(
+            contains = { position ->
+                val area = layerCoordinates.value?.size
+                area != null && transform().touchAreaContains(
+                    position = position,
+                    area = area,
+                    insetPx = with(receiver = density) { StickerFrameInset.toPx() },
+                )
+            },
+            beginGesture = { pointerId, onTap ->
+                beginGesture(
+                    pointerId = pointerId,
+                    onTap = onTap
+                )
+            },
+        )
+        onDispose { touchTargets.remove(key = stickerId) }
+    }
+
+    // 작은 스티커는 모서리 터치 영역이 가운데까지 덮으므로, 가운데를 누르면 크기 조절 대신 이동한다.
+    fun PointerInputScope.isCenterDrag(down: PointerInputChange, corner: Offset): Boolean {
+        val area = layerCoordinates.value?.size ?: return false
+        val handleRadius = HandleSize.toPx() / 2
+        return isInCenterDragArea(
+            fromHandleCenter = down.position - size.center.toOffset(),
+            corner = corner,
+            handleOffsetPx = transform().scale * area.width / 2 + StickerFrameInset.toPx() - handleRadius,
+            handleRadiusPx = handleRadius,
+            maxRadiusPx = CenterDragMaxRadius.toPx(),
+        )
+    }
+
+    // 보이지 않는 핸들이 가린 곳도 스티커를 탭한 것과 똑같이 다룬다.
+    fun tapThroughHandle() {
+        if (!currentContinueTapCycle()) currentStartTapCycle()
+    }
+
+    fun placedModifier(zIndex: () -> Float): Modifier = modifier
+        // 다른 스티커를 끄는 동안에는 캔버스가 자르지 않으므로 여기서 대신 자른다.
+        .clipToCanvas(
+            bounds = {
+                deleteState.alignment.canvasBounds.takeIf { deleteState.isActive && !isDragged }
+            },
+        )
+        .stickerPlacement(
+            side = { area -> transform().scale * area.width },
+            center = { area ->
+                val current = transform()
+                val position =
                     Offset(x = current.centerX * area.width, y = current.centerY * area.height)
-                },
-            )
-            .graphicsLayer {
-                rotationZ = transform().rotationDegrees
-                alpha = if (deleted || isDragged) 0f else 1f
-            }
+                if (isDragged) position + deleteState.alignment.visualOffset else position
+            },
+            zIndex = zIndex,
+        )
+        .graphicsLayer {
+            rotationZ = transform().rotationDegrees
+            alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
+        }
+
+    Box(
+        modifier = placedModifier(zIndex = { if (raised) RaisedZIndex else 0f })
             .then(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
                         try {
-                            claimStickerGesture()
+                            detectDown { down -> currentOnBodyDown(down.id) }
                         } finally {
                             // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
                             deleteState.cancelGesture(stickerId = stickerId)
@@ -363,16 +559,8 @@ private fun PlacedStickerItem(
                 } else {
                     Modifier
                 },
-            ),
-        duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-            claimStickerGesture(
-                resizeCenter = ::center,
-                onTap = { currentCallbacks.onDuplicateClick(stickerId) },
             )
-        },
-        resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-            claimStickerGesture(resizeCenter = ::center)
-        },
+            .padding(all = StickerFrameInset),
     ) {
         Image(
             painter = painter,
@@ -385,8 +573,53 @@ private fun PlacedStickerItem(
                 },
         )
     }
+    if (selected) {
+        StickerSelectionFrame(
+            onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
+            pressProgress = { pressProgress.value },
+            radiusScale = radiusScale,
+            modifier = placedModifier(zIndex = { SelectionFrameZIndex }),
+            duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
+                detectDown { down ->
+                    if (isCenterDrag(down = down, corner = Offset(x = -1f, y = -1f))) {
+                        beginGesture(pointerId = down.id, onTap = ::tapThroughHandle)
+                        return@detectDown
+                    }
+                    val onButton =
+                        (down.position - size.center.toOffset()).getDistance() <= HandleSize.toPx() / 2
+                    beginGesture(
+                        pointerId = down.id,
+                        resizeCenter = ::center,
+                        onTap = {
+                            // 거듭 탭하던 자리에 버튼의 보이지 않는 여백이 겹치면 복제하지 않고 다음 스티커를 고른다.
+                            if (onButton || !currentContinueTapCycle()) {
+                                currentCallbacks.onDuplicateClick(stickerId)
+                            }
+                        },
+                    )
+                }
+            },
+            resizeHandleModifier = { corner ->
+                Modifier.pointerInput(key1 = stickerId) {
+                    detectDown { down ->
+                        val centerDrag = isCenterDrag(down = down, corner = corner)
+                        beginGesture(
+                            pointerId = down.id,
+                            resizeCenter = if (centerDrag) null else ::center,
+                            onTap = ::tapThroughHandle,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
+/** 선택한 스티커 가운데에서 모서리 터치 영역보다 먼저 끌리는 원의 최대 반지름이다. */
+private val CenterDragMaxRadius = 24.dp
+
+private const val RaisedZIndex = 1f
+private const val SelectionFrameZIndex = 2f
 private const val AppearStartScale = 0.6f
 private const val PressTransitionMillis = 150
 

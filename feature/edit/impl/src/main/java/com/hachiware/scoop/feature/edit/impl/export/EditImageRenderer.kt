@@ -92,7 +92,11 @@ internal class EditImageRenderer @Inject constructor(
     }
 
     /** [drawSticker]와 같은 규칙으로, 긴 변이 스티커 크기가 되게 놓는다. */
-    private fun Canvas.drawFileSticker(path: String, transform: StickerTransform, size: ExportSize) {
+    private fun Canvas.drawFileSticker(
+        path: String,
+        transform: StickerTransform,
+        size: ExportSize
+    ) {
         val bitmap = checkNotNull(value = loadFileSticker(path = path)) { "스티커 파일이 없다: $path" }
         val fit = transform.scale * size.width / max(a = bitmap.width, b = bitmap.height)
         val width = bitmap.width * fit

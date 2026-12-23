@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +50,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -65,12 +66,13 @@ import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopRedoButton
 import com.hachiware.scoop.core.designsystem.component.ScoopSecondaryActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopUndoButton
-import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
+import com.hachiware.scoop.feature.edit.impl.component.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
+import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
@@ -93,7 +95,10 @@ private val BottomBarBottomSpacing = 50.dp
 
 private const val ModeTransitionMillis = 300
 
-private val ShrunkCanvasHorizontalPadding = ScoopSpacing.spacing16
+private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
+
+/** 스티커 패널이 열리면 사진을 최대한 키우되, 캔버스의 둥근 모서리에 사진이 잘리지 않을 만큼 남긴다. */
+private val StickerCanvasBottomPadding = ScoopSpacing.spacing16
 
 private val StickerDimHeight = 52.dp
 private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
@@ -101,11 +106,6 @@ private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
-
-private val CanvasContainerShape = RoundedCornerShape(
-    bottomStart = ScoopRadius.radius24,
-    bottomEnd = ScoopRadius.radius24,
-)
 
 /** 배경이 상태 바 뒤까지 이어지는 전체 화면이라 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. */
 @Composable
@@ -129,22 +129,24 @@ internal fun EditScreen(
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
     onAddStickerClick: () -> Unit,
+    onOverflowWarningDismiss: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
-            EditMode.Editing -> 0.dp
-            EditMode.Sharing, EditMode.Sticker -> ShrunkCanvasHorizontalPadding
+            EditMode.Editing, EditMode.Sticker -> 0.dp
+            EditMode.Sharing -> SharingCanvasHorizontalPadding
         },
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
     )
-    val stickerDimProgress = animateFloatAsState(
+    val stickerModeProgress = animateFloatAsState(
         targetValue = if (uiState.mode == EditMode.Sticker) 1f else 0f,
         animationSpec = modeTransitionSpec(),
-        label = "StickerDimProgress",
+        label = "StickerModeProgress",
     )
 
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
@@ -168,7 +170,11 @@ internal fun EditScreen(
                     modifier = Modifier
                         .weight(weight = 1f)
                         .fillMaxWidth()
-                        .clip(shape = CanvasContainerShape)
+                        // 끄는 스티커가 삭제 영역까지 이어서 보이도록 그동안만 자르지 않는다.
+                        .graphicsLayer {
+                            shape = CanvasContainerShape
+                            clip = !deleteState.isActive
+                        }
                         .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
                         // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
                         .then(
@@ -183,7 +189,9 @@ internal fun EditScreen(
                 ) {
                     EditBackground(
                         gradient = uiState.backgroundGradient,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(shape = CanvasContainerShape),
                     )
                     EditCanvas(
                         imageUri = uiState.imageUri,
@@ -196,11 +204,25 @@ internal fun EditScreen(
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
-                            .horizontalPadding { canvasHorizontalPadding.value },
+                            .canvasPadding(
+                                horizontal = { canvasHorizontalPadding.value },
+                                bottom = {
+                                    lerp(
+                                        start = statusBarInset,
+                                        stop = minOf(
+                                            a = statusBarInset,
+                                            b = StickerCanvasBottomPadding
+                                        ),
+                                        fraction = stickerModeProgress.value,
+                                    )
+                                },
+                            ),
                     )
                     StickerDeleteDim(
                         state = deleteState,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(shape = CanvasContainerShape),
                     )
                     ScoopBackButton(
                         onClick = onBackClick,
@@ -208,6 +230,14 @@ internal fun EditScreen(
                             .align(alignment = Alignment.TopStart)
                             .statusBarsPadding()
                             .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
+                    )
+                    EditOverflowWarning(
+                        visible = uiState.isOverflowWarningVisible,
+                        onDismiss = onOverflowWarningDismiss,
+                        modifier = Modifier
+                            .align(alignment = Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = ScoopSpacing.spacing32),
                     )
                     EditHistoryButtons(
                         visible = uiState.mode != EditMode.Sharing,
@@ -265,7 +295,7 @@ internal fun EditScreen(
             ) {
                 BottomDimGradient(
                     heightFraction = 1f,
-                    progress = { stickerDimProgress.value },
+                    progress = { stickerModeProgress.value },
                     modifier = Modifier.height(height = StickerDimHeight),
                     color = StickerDimColor,
                 )
@@ -300,16 +330,19 @@ internal fun EditScreen(
     }
 }
 
-private fun Modifier.horizontalPadding(padding: () -> Dp): Modifier =
+/** 여백이 움직이는 동안 리컴포지션이 일어나지 않도록 레이아웃 단계에서 읽는다. */
+private fun Modifier.canvasPadding(horizontal: () -> Dp, bottom: () -> Dp): Modifier =
     layout { measurable, constraints ->
-        val paddingPx = padding().roundToPx()
-        val placeable =
-            measurable.measure(constraints = constraints.offset(horizontal = -paddingPx * 2))
+        val horizontalPx = horizontal().roundToPx()
+        val bottomPx = bottom().roundToPx()
+        val placeable = measurable.measure(
+            constraints = constraints.offset(horizontal = -horizontalPx * 2, vertical = -bottomPx),
+        )
         layout(
-            width = constraints.constrainWidth(width = placeable.width + paddingPx * 2),
-            height = placeable.height,
+            width = constraints.constrainWidth(width = placeable.width + horizontalPx * 2),
+            height = constraints.constrainHeight(height = placeable.height + bottomPx),
         ) {
-            placeable.place(x = paddingPx, y = 0)
+            placeable.place(x = horizontalPx, y = 0)
         }
     }
 
@@ -371,7 +404,7 @@ private fun EditBackground(
 
 /**
  * 스티커 좌표가 사진 표시 영역과 일치하도록 사진과 스티커 레이어를 같은 비율의 영역에 겹친다.
- * 위아래에 같은 크기의 상태 바 여백을 두어, 사진이 상태 바 뒤로 들어가지 않으면서 가운데 위치를 유지한다.
+ * 사진이 상태 바 뒤로 들어가지 않도록 위쪽 여백을 두고, 아래쪽 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
 private fun EditCanvas(
@@ -384,12 +417,11 @@ private fun EditCanvas(
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
-    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var imageAspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
     val aspectRatio = imageAspectRatio
 
     Box(
-        modifier = modifier.padding(vertical = statusBarInset),
+        modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -506,6 +538,7 @@ private fun EditScreenPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -533,6 +566,7 @@ private fun EditScreenSharingPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -560,6 +594,7 @@ private fun EditScreenStickerPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }

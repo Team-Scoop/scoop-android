@@ -68,7 +68,11 @@ private fun loadStickerOutline(resources: Resources, stickerKey: String): Sticke
         loadFileSticker(path = path)
     } else {
         val options = BitmapFactory.Options().apply { inScaled = false }
-        BitmapFactory.decodeResource(resources, stickerDrawableRes(stickerKey = stickerKey), options)
+        BitmapFactory.decodeResource(
+            resources,
+            stickerDrawableRes(stickerKey = stickerKey),
+            options
+        )
     } ?: return StickerOutline.Square
     val width = bitmap.width
     val height = bitmap.height

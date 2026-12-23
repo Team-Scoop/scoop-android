@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopChipTabItem
 import com.hachiware.scoop.core.designsystem.component.ScoopChipTabRow
 import com.hachiware.scoop.core.designsystem.component.ScoopStickerCard
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
@@ -42,16 +45,30 @@ import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
 
-private val StickerPanelHeight = 308.dp
+private const val StickerPanelHeightFraction = 0.5f
+private val StickerPanelMinHeight = 300.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerMinColumnCount = 3
 private const val StickerMaxColumnCount = 4
 private val StickerCellMinSize = 100.dp
 private val StickerCellMaxSize = 120.dp
 private const val AddStickerItemKey = "add"
+
 // 카드 한 변에 대한 스티커의 불투명한 부분의 긴 변 비율이다.
 private const val StickerFillFraction = 0.75f
 private val AddIconSize = 32.dp
+
+private val BookmarkTab = ScoopChipTabItem.Icon(
+    iconRes = ResourceR.drawable.ic_bookmark,
+    contentDescription = "북마크",
+)
+private val StickerTabs: List<ScoopChipTabItem> =
+    listOf(element = BookmarkTab) + StickerCategory.entries.map { category ->
+        ScoopChipTabItem.Label(text = category.label)
+    }
+
+// 북마크 탭이 카테고리 탭 앞에 있어 카테고리 순서와 탭 순서가 이만큼 어긋난다.
+private const val CategoryTabOffset = 1
 
 @Composable
 internal fun EditStickerPanel(
@@ -68,13 +85,18 @@ internal fun EditStickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(height = StickerPanelHeight)
+            .heightIn(min = StickerPanelMinHeight)
+            .fillMaxHeight(fraction = StickerPanelHeightFraction)
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(
-            labels = StickerCategory.entries.map { category -> category.label },
-            selectedIndex = selectedCategory.ordinal,
-            onTabClick = { index -> onCategoryClick(StickerCategory.entries[index]) },
+            items = StickerTabs,
+            selectedIndex = selectedCategory.ordinal + CategoryTabOffset,
+            onTabClick = { index ->
+                // TODO: 북마크 탭은 UI만 있다. 북마크 동작이 정해지면 연결한다.
+                StickerCategory.entries.getOrNull(index = index - CategoryTabOffset)
+                    ?.let(block = onCategoryClick)
+            },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         )

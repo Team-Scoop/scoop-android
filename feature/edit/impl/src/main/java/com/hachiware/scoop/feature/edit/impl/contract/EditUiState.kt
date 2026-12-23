@@ -41,6 +41,10 @@ internal data class EditUiState(
     val myStickers: List<MySticker> = emptyList(),
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
+    /** 끌기 등을 마친 스티커가 사진 밖으로 나가 있음을 알리는 중이다. */
+    val isOverflowWarningVisible: Boolean = false,
+    /** 위 경고는 편집 화면에 진입한 뒤 한 번만 띄운다. */
+    val hasShownOverflowWarning: Boolean = false,
     val isExitPopupVisible: Boolean = false,
     val isSaving: Boolean = false,
     val saveResult: SaveResult? = null,

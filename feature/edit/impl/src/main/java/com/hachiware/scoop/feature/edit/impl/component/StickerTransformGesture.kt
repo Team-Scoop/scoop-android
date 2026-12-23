@@ -21,15 +21,30 @@ internal class StickerGesture(
     val pointerId: PointerId,
     /** null이 아니면 모서리를 잡은 것이라, 한 손가락은 이 점을 중심으로 크기와 회전을 바꾼다. */
     val resizeCenter: (() -> Offset?)?,
-    /** 모서리를 움직이지 않고 떼면 호출한다. */
+    /** 한 손가락으로 누른 뒤 움직이지 않고 떼면 호출한다. */
     val onTap: (() -> Unit)?,
     val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
-    /** 시각은 손가락이 닿은 때와 끌기를 알아챈 때다. 끄는 속도를 재는 데 쓴다. */
-    val onDragStart: (downUptimeMillis: Long, uptimeMillis: Long) -> Boolean,
+    /**
+     * `overSlop`은 touch slop을 넘어서 움직인 만큼이다.
+     * 시각은 손가락이 닿은 때와 끌기를 알아챈 때다. 끄는 속도를 재는 데 쓴다.
+     */
+    val onDragStart: (overSlop: Offset, downUptimeMillis: Long, uptimeMillis: Long) -> Boolean,
     val onDrag: (pan: Offset, pointer: Offset, uptimeMillis: Long) -> Unit,
     val onDragCancel: () -> Unit,
     val onEnd: (released: Boolean) -> Unit,
 )
+
+/** 손가락이 닿은 위치를 스티커가 제스처를 잡기 전에 알 수 있도록 Initial에서 기록한다. */
+internal fun Modifier.recordDownPosition(state: StickerDeleteState): Modifier =
+    pointerInput(key1 = state) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(pass = PointerEventPass.Initial).changes
+                    .firstOrNull { change -> change.changedToDown() }
+                    ?.let { change -> state.onDown(position = change.position) }
+            }
+        }
+    }
 
 private enum class GesturePhase { Pressing, Released, Cancelled }
 
@@ -132,20 +147,36 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         }
     }
 
-    var dragged = false
+    // 탭하면서 생긴 미세한 움직임에 스티커가 밀리지 않도록, 한 손가락은 touch slop을 넘은 만큼만 반영한다.
+    var overSlop: Offset? = null
     var draggedUptimeMillis = down.uptimeMillis
-    while (resizeCenter == null && phase == GesturePhase.Pressing && !dragged) {
+    while (resizeCenter == null && phase == GesturePhase.Pressing &&
+        pointers.size == 1 && overSlop == null
+    ) {
         val changes = awaitChanges()
-        phase = apply(changes = changes)
-        if (pointers.size > 1) break
-        val change = changes.firstOrNull { change -> change.id == gesture.pointerId } ?: continue
-        dragged = (change.position - start).getDistance() > viewConfiguration.touchSlop
-        draggedUptimeMillis = change.uptimeMillis
+        if (changes.size > 1) {
+            phase = apply(changes = changes)
+            break
+        }
+        val change = changes.single()
+        if (state.gesture !== gesture || change.isConsumed) {
+            phase = GesturePhase.Cancelled
+            break
+        }
+        val moved = change.position - start
+        val distance = moved.getDistance()
+        val slop = viewConfiguration.touchSlop
+        if (!change.pressed) {
+            phase = GesturePhase.Released
+            if (distance <= slop) gesture.onTap?.invoke()
+        } else if (distance > slop) {
+            overSlop = moved * (1f - slop / distance)
+            draggedUptimeMillis = change.uptimeMillis
+        }
+        change.consume()
     }
     // 한 손가락으로 끌기 시작했을 때만 삭제 UI를 띄운다.
-    if (dragged && phase == GesturePhase.Pressing &&
-        gesture.onDragStart(down.uptimeMillis, draggedUptimeMillis)
-    ) {
+    if (overSlop != null && gesture.onDragStart(overSlop, down.uptimeMillis, draggedUptimeMillis)) {
         while (phase == GesturePhase.Pressing) {
             val changes = awaitChanges()
             if (changes.size > 1) {

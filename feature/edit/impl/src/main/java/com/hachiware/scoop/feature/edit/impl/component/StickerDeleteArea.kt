@@ -101,6 +101,13 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
 
     val progress = Animatable(initialValue = 0f)
 
+    /** 스티커가 삭제 액션 쪽으로 작아진 정도다. */
+    val captureProgress = Animatable(initialValue = 0f)
+
+    /** 삭제 위치에 들어간 때부터 벗어나 원래 크기로 돌아올 때까지 true이며, 이때만 원본 대신 맨 위에 그린다. */
+    val isCaptured: Boolean
+        get() = isActive && (isOverTarget || captureProgress.value > 0f)
+
     // 하단 버튼이 사라진 뒤에 삭제 액션이 나타나도록 [progress]를 앞뒤 절반으로 나눠 쓴다.
     val controlsAlpha: Float
         get() = 1f - (progress.value * 2f).coerceIn(minimumValue = 0f, maximumValue = 1f)
@@ -124,6 +131,8 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
 
     private var bottomBarCoordinates: LayoutCoordinates? = null
 
+    private var downPosition = Offset.Zero
+
     /** 감지기만 읽으므로 관찰하지 않는다. */
     var gesture: StickerGesture? = null
         private set
@@ -143,6 +152,17 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     fun cancelGesture(stickerId: Long) {
         val current = gesture?.takeIf { gesture -> gesture.stickerId == stickerId } ?: return
         endGesture(gesture = current, released = false)
+    }
+
+    fun onDown(position: Offset) {
+        downPosition = position
+    }
+
+    /** 마지막으로 손가락이 닿은 위치를 [layer] 기준으로 바꾼다. */
+    fun downPositionIn(layer: LayoutCoordinates): Offset? {
+        val area = attachedArea() ?: return null
+        if (!layer.isAttached) return null
+        return layer.localPositionOf(sourceCoordinates = area, relativeToSource = downPosition)
     }
 
     fun onAreaPlaced(coordinates: LayoutCoordinates) {
@@ -172,8 +192,6 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
         if (isActive) return false
         val placement = placementOf(layer = layer, transform = transform) ?: return false
         val area = attachedArea() ?: return false
-        alignment.layerOrigin =
-            area.localPositionOf(sourceCoordinates = layer, relativeToSource = Offset.Zero)
         // 하단 버튼은 전환 애니메이션 중에 위치가 바뀌므로 끌기를 시작할 때 읽는다.
         bottomBarCoordinates?.takeIf { coordinates -> coordinates.isAttached }?.let { bar ->
             actionArea = area.localBoundingBoxOf(sourceCoordinates = bar, clipBounds = false)
@@ -244,6 +262,14 @@ internal fun rememberStickerDeleteState(): StickerDeleteState {
             )
         }
     }
+    LaunchedEffect(key1 = state) {
+        snapshotFlow { state.isOverTarget }.collectLatest { over ->
+            state.captureProgress.animateTo(
+                targetValue = if (over) 1f else 0f,
+                animationSpec = tween(durationMillis = DeleteCaptureMillis),
+            )
+        }
+    }
     return state
 }
 
@@ -257,6 +283,7 @@ internal fun StickerDeleteArea(
     Box(
         modifier = modifier
             .onPlaced { coordinates -> state.onAreaPlaced(coordinates = coordinates) }
+            .recordDownPosition(state = state)
             .stickerTransformGestures(state = state),
     ) {
         content()
@@ -304,18 +331,7 @@ private fun StickerDeleteOverlay(
     val navigationBarInset = WindowInsets.navigationBars.getBottom(density = density)
 
     Box(modifier = modifier) {
-        val captureProgress = animateFloatAsState(
-            targetValue = if (state.isOverTarget) 1f else 0f,
-            animationSpec = tween(durationMillis = DeleteCaptureMillis),
-            label = "StickerDeleteCaptureProgress",
-        )
-        // 옮기는 스티커보다 아래에 오도록 여기서 그린다. 손을 뗀 뒤에도 사라지는 모습이 보이도록 남겨 둔다.
-        StickerAlignmentGuides(
-            state = state.alignment,
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { alpha = 1f - captureProgress.value },
-        )
+        val captureProgress = state.captureProgress
         state.draggedSticker?.let { sticker ->
             // 삭제 위치에서는 원래 크기와 상관없이 삭제 액션만 한 크기가 된다. 이미 더 작은 스티커는 키우지 않는다.
             val capturedSidePx = with(receiver = density) { DeleteCaptureSize.toPx() }
@@ -323,12 +339,7 @@ private fun StickerDeleteOverlay(
                 val side = state.placement.sidePx
                 side + (minOf(a = side, b = capturedSidePx) - side) * captureProgress.value
             }
-            StickerSelectionFrame(
-                selected = true,
-                onDuplicateClick = {},
-                pressProgress = sticker.pressProgress,
-                radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
-                decorationAlpha = { 1f - captureProgress.value },
+            Box(
                 modifier = Modifier
                     .stickerPlacement(
                         side = { displayedSidePx() },
@@ -341,11 +352,24 @@ private fun StickerDeleteOverlay(
                             )
                         },
                     )
-                    .graphicsLayer { rotationZ = state.placement.rotationDegrees },
+                    .graphicsLayer {
+                        rotationZ = state.placement.rotationDegrees
+                        // 원본과 같은 프레임에 맞바뀌도록 미리 배치해 두고 그리기 단계에서만 드러낸다.
+                        alpha = if (state.isCaptured) 1f else 0f
+                    },
             ) {
                 Image(
                     painter = sticker.painter,
                     contentDescription = "옮기는 스티커",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(all = StickerFrameInset),
+                )
+                StickerSelectionFrame(
+                    onDuplicateClick = {},
+                    pressProgress = sticker.pressProgress,
+                    radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
+                    decorationAlpha = { 1f - captureProgress.value },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
