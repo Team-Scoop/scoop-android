@@ -131,6 +131,8 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
 
     private var bottomBarCoordinates: LayoutCoordinates? = null
 
+    private var downPosition = Offset.Zero
+
     /** 감지기만 읽으므로 관찰하지 않는다. */
     var gesture: StickerGesture? = null
         private set
@@ -150,6 +152,17 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     fun cancelGesture(stickerId: Long) {
         val current = gesture?.takeIf { gesture -> gesture.stickerId == stickerId } ?: return
         endGesture(gesture = current, released = false)
+    }
+
+    fun onDown(position: Offset) {
+        downPosition = position
+    }
+
+    /** 마지막으로 손가락이 닿은 위치를 [layer] 기준으로 바꾼다. */
+    fun downPositionIn(layer: LayoutCoordinates): Offset? {
+        val area = attachedArea() ?: return null
+        if (!layer.isAttached) return null
+        return layer.localPositionOf(sourceCoordinates = area, relativeToSource = downPosition)
     }
 
     fun onAreaPlaced(coordinates: LayoutCoordinates) {
@@ -270,6 +283,7 @@ internal fun StickerDeleteArea(
     Box(
         modifier = modifier
             .onPlaced { coordinates -> state.onAreaPlaced(coordinates = coordinates) }
+            .recordDownPosition(state = state)
             .stickerTransformGestures(state = state),
     ) {
         content()

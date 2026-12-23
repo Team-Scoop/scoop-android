@@ -15,7 +15,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 internal val CanvasContainerShape = RoundedCornerShape(
     bottomStart = ScoopRadius.radius24,
@@ -44,6 +47,21 @@ internal fun StickerOutline.overflows(
         centerY + bounds.top * side < -tolerancePx ||
         centerX + bounds.right * side > area.width + tolerancePx ||
         centerY + bounds.bottom * side > area.height + tolerancePx
+}
+
+/** [area] 크기의 사진에 놓인 스티커가 [position]에서 보이는지 판단한다. */
+internal fun StickerOutline.contains(
+    position: Offset,
+    transform: StickerTransform,
+    area: IntSize,
+): Boolean {
+    val side = transform.scale * area.width
+    val x = (position.x - transform.centerX * area.width) / side
+    val y = (position.y - transform.centerY * area.height) / side
+    val radians = transform.rotationDegrees * PI.toFloat() / 180f
+    val cos = cos(x = radians)
+    val sin = sin(x = radians)
+    return contains(point = Offset(x = x * cos + y * sin, y = y * cos - x * sin))
 }
 
 /** [bounds]가 null이 아니면 그 자리의 캔버스 모양으로 자른다. 그리기 단계에서만 읽는다. */
