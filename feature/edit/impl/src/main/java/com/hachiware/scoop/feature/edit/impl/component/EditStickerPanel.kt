@@ -63,7 +63,7 @@ private val BookmarkTab = ScoopChipTabItem.Icon(
     contentDescription = "북마크",
 )
 private val StickerTabs: List<ScoopChipTabItem> =
-    listOf(BookmarkTab) + StickerCategory.entries.map { category ->
+    listOf(element = BookmarkTab) + StickerCategory.entries.map { category ->
         ScoopChipTabItem.Label(text = category.label)
     }
 

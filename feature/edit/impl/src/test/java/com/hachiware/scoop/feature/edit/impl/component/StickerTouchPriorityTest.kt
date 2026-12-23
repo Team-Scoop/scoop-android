@@ -6,7 +6,7 @@ import org.junit.Test
 
 class StickerTouchPriorityTest {
     private val priority = StickerTouchPriority().apply {
-        prefer(id = 2L, overlappedIds = listOf(3L, 2L, 1L))
+        prefer(id = 2L, overlappedIds = listOf(elements = arrayOf(3L, 2L, 1L)))
     }
 
     @Test

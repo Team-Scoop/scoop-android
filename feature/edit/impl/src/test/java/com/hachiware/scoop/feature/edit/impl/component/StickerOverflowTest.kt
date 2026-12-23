@@ -64,10 +64,12 @@ class StickerOverflowTest {
     fun transparentMarginOutsideDoesNotOverflow() {
         val half = StickerOutline(
             points = listOf(
-                Offset(x = -0.25f, y = -0.25f),
-                Offset(x = 0.25f, y = -0.25f),
-                Offset(x = 0.25f, y = 0.25f),
-                Offset(x = -0.25f, y = 0.25f),
+                elements = arrayOf(
+                    Offset(x = -0.25f, y = -0.25f),
+                    Offset(x = 0.25f, y = -0.25f),
+                    Offset(x = 0.25f, y = 0.25f),
+                    Offset(x = -0.25f, y = 0.25f),
+                ),
             ),
         )
 

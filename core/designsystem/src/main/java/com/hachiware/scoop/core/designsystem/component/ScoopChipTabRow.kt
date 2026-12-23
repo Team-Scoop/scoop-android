@@ -131,15 +131,17 @@ private fun ScoopChipTabRowPreview() {
 
     ScoopChipTabRow(
         items = listOf(
-            ScoopChipTabItem.Icon(
-                iconRes = ResourceR.drawable.ic_bookmark,
-                contentDescription = "북마크",
+            elements = arrayOf(
+                ScoopChipTabItem.Icon(
+                    iconRes = ResourceR.drawable.ic_bookmark,
+                    contentDescription = "북마크",
+                ),
+                ScoopChipTabItem.Label(text = "내 스티커"),
+                ScoopChipTabItem.Label(text = "트렌드"),
+                ScoopChipTabItem.Label(text = "여행"),
+                ScoopChipTabItem.Label(text = "감성"),
+                ScoopChipTabItem.Label(text = "유머"),
             ),
-            ScoopChipTabItem.Label(text = "내 스티커"),
-            ScoopChipTabItem.Label(text = "트렌드"),
-            ScoopChipTabItem.Label(text = "여행"),
-            ScoopChipTabItem.Label(text = "감성"),
-            ScoopChipTabItem.Label(text = "유머"),
         ),
         selectedIndex = selectedIndex,
         onTabClick = { selectedIndex = it },

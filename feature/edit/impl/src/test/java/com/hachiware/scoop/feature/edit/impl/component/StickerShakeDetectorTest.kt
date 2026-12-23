@@ -25,7 +25,7 @@ class StickerShakeDetectorTest {
 
     @Test
     fun threeFastReversalsOnEitherAxisAreShake() {
-        listOf(Offset(x = 40f, y = 0f), Offset(x = 0f, y = 40f)).forEach { delta ->
+        listOf(elements = arrayOf(Offset(x = 40f, y = 0f), Offset(x = 0f, y = 40f))).forEach { delta ->
             detector.reset()
             shake(delta = delta, swings = 3, durationMillis = 120)
             assertTrue(detector.isSwinging)

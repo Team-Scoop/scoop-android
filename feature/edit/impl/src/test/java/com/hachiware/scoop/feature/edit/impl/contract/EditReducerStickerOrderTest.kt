@@ -32,14 +32,14 @@ class EditReducerStickerOrderTest {
 
     @Test
     fun moveWithoutShakeKeepsOrder() {
-        assertEquals(listOf(0L, 1L, 2L), initial.commit(bringToFront = false).order)
+        assertEquals(listOf(elements = arrayOf(0L, 1L, 2L)), initial.commit(bringToFront = false).order)
     }
 
     @Test
     fun shakeMoveChangesPositionAndOrderInSingleUndoStep() {
         val raised = initial.commit(bringToFront = true)
 
-        assertEquals(listOf(1L, 2L, 0L), raised.order)
+        assertEquals(listOf(elements = arrayOf(1L, 2L, 0L)), raised.order)
         assertEquals(moved, raised.stickers.last().transform)
         assertEquals(initial.stickers, raised.after(event = EditEvent.UndoClicked).stickers)
     }

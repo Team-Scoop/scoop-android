@@ -23,10 +23,12 @@ class EditReducerOverflowTest {
         val warned = EditUiState(isOverflowWarningVisible = true)
 
         listOf(
-            EditEvent.StickerDeleted(id = 0L),
-            EditEvent.UndoClicked,
-            EditEvent.RedoClicked,
-            EditEvent.NextClicked,
+            elements = arrayOf(
+                EditEvent.StickerDeleted(id = 0L),
+                EditEvent.UndoClicked,
+                EditEvent.RedoClicked,
+                EditEvent.NextClicked,
+            ),
         ).forEach { event ->
             assertFalse("$event", warned.after(event = event).isOverflowWarningVisible)
         }
