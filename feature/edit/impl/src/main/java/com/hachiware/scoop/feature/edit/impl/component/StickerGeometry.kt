@@ -6,11 +6,32 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlin.math.roundToInt
 
 /** 제스처 중 포인터 위치와 캔버스 크기를 얻기 위해 배치 정보를 리컴포지션 없이 보관한다. */
 internal class LayoutCoordinatesHolder {
     var value: LayoutCoordinates? = null
+}
+
+/** 이만큼까지는 사진 밖으로 나가도 벗어난 것으로 보지 않는다. */
+internal val StickerOverflowTolerance = 4.dp
+
+/** 스티커의 보이는 부분이 [area] 크기의 사진 밖으로 [tolerancePx]보다 많이 나갔는지 판단한다. */
+internal fun StickerOutline.overflows(
+    transform: StickerTransform,
+    area: IntSize,
+    tolerancePx: Float,
+): Boolean {
+    val side = transform.scale * area.width
+    val centerX = transform.centerX * area.width
+    val centerY = transform.centerY * area.height
+    val bounds = bounds(rotationDegrees = transform.rotationDegrees)
+    return centerX + bounds.left * side < -tolerancePx ||
+        centerY + bounds.top * side < -tolerancePx ||
+        centerX + bounds.right * side > area.width + tolerancePx ||
+        centerY + bounds.bottom * side > area.height + tolerancePx
 }
 
 /** 크기는 측정 단계, 중심은 배치 단계에서 읽어 이동할 때는 다시 놓기만 한다. */

@@ -71,6 +71,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
+import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
@@ -129,6 +130,7 @@ internal fun EditScreen(
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
     onAddStickerClick: () -> Unit,
+    onOverflowWarningDismiss: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
@@ -208,6 +210,14 @@ internal fun EditScreen(
                             .align(alignment = Alignment.TopStart)
                             .statusBarsPadding()
                             .padding(start = ScoopSpacing.spacing8, top = ScoopSpacing.spacing4),
+                    )
+                    EditOverflowWarning(
+                        visible = uiState.isOverflowWarningVisible,
+                        onDismiss = onOverflowWarningDismiss,
+                        modifier = Modifier
+                            .align(alignment = Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = ScoopSpacing.spacing32),
                     )
                     EditHistoryButtons(
                         visible = uiState.mode != EditMode.Sharing,
@@ -506,6 +516,7 @@ private fun EditScreenPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -533,6 +544,7 @@ private fun EditScreenSharingPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }
@@ -560,6 +572,7 @@ private fun EditScreenStickerPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
 }

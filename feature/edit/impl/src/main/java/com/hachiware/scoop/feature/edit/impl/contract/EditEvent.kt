@@ -19,6 +19,8 @@ internal sealed interface EditEvent {
     data class MyStickersLoaded(val stickers: List<MySticker>) : EditEvent
     data class StickerGestureStarted(val id: Long) : EditEvent
     data class StickerTransformCommitted(val id: Long, val transform: StickerTransform) : EditEvent
+    data object StickerOverflowed : EditEvent
+    data object OverflowWarningDismissed : EditEvent
     data class StickerDuplicateClicked(val id: Long) : EditEvent
     data class StickerDeleted(val id: Long) : EditEvent
     data object CanvasTapped : EditEvent

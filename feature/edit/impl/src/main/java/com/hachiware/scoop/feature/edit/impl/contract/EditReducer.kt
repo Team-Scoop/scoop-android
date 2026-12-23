@@ -31,7 +31,11 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         )
 
         is EditEvent.NextClicked -> ReducerResult(
-            newState = currentState.copy(mode = EditMode.Sharing, selectedStickerId = null),
+            newState = currentState.copy(
+                mode = EditMode.Sharing,
+                selectedStickerId = null,
+                isOverflowWarningVisible = false,
+            ),
         )
 
         is EditEvent.StickerToolClicked -> ReducerResult(
@@ -83,6 +87,22 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                     ),
                 ),
             ),
+        )
+
+        is EditEvent.StickerOverflowed ->
+            if (currentState.hasShownOverflowWarning || currentState.mode != EditMode.Editing) {
+                ReducerResult(newState = currentState)
+            } else {
+                ReducerResult(
+                    newState = currentState.copy(
+                        isOverflowWarningVisible = true,
+                        hasShownOverflowWarning = true,
+                    ),
+                )
+            }
+
+        is EditEvent.OverflowWarningDismissed -> ReducerResult(
+            newState = currentState.copy(isOverflowWarningVisible = false),
         )
 
         is EditEvent.StickerDeleted -> ReducerResult(
@@ -246,5 +266,6 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
         history = history,
         selectedStickerId = selectedStickerId?.takeIf { id -> history.present.contains(id = id) },
+        isOverflowWarningVisible = false,
     )
 }

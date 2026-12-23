@@ -115,9 +115,11 @@ internal fun EditRoute(
                 ),
             )
         },
+        onOverflowWarningDismiss = viewModel::onOverflowWarningDismiss,
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
             onTransformCommit = viewModel::onStickerTransformCommit,
+            onOverflow = viewModel::onStickerOverflow,
             onDuplicateClick = viewModel::onStickerDuplicateClick,
             onDelete = viewModel::onStickerDelete,
             onCanvasTap = viewModel::onCanvasTap,

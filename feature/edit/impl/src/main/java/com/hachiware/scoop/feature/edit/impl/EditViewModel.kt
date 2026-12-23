@@ -203,6 +203,14 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.StickerTransformCommitted(id = id, transform = transform))
     }
 
+    fun onStickerOverflow() {
+        sendEvent(event = EditEvent.StickerOverflowed)
+    }
+
+    fun onOverflowWarningDismiss() {
+        sendEvent(event = EditEvent.OverflowWarningDismissed)
+    }
+
     fun onStickerDuplicateClick(id: Long) {
         sendEvent(event = EditEvent.StickerDuplicateClicked(id = id))
     }

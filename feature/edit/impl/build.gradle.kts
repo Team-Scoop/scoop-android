@@ -31,4 +31,6 @@ dependencies {
     implementation(project(":feature:edit:api"))
 
     implementation(libs.activity.compose)
+
+    testImplementation(libs.junit)
 }

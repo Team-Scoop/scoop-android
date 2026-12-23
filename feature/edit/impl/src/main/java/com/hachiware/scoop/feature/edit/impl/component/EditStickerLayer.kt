@@ -42,6 +42,8 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
     val onTransformCommit: (id: Long, transform: StickerTransform) -> Unit,
+    /** 조작을 마친 스티커가 사진 밖으로 나가 있으면 한 번 호출한다. */
+    val onOverflow: () -> Unit,
     val onDuplicateClick: (id: Long) -> Unit,
     val onDelete: (id: Long) -> Unit,
     val onCanvasTap: () -> Unit,
@@ -50,6 +52,7 @@ internal data class StickerLayerCallbacks(
         val None = StickerLayerCallbacks(
             onGestureStart = {},
             onTransformCommit = { _, _ -> },
+            onOverflow = {},
             onDuplicateClick = {},
             onDelete = {},
             onCanvasTap = {},
@@ -132,6 +135,8 @@ private fun PlacedStickerItem(
     val painter = rememberStickerPainter(stickerKey = sticker.stickerKey) ?: return
     // Reducer가 삭제 요청을 항상 반영한다고 가정한다. 무시하는 분기가 생기면 숨김이 풀리지 않는다.
     var deleted by remember { mutableStateOf(value = false) }
+    // 탭하면서 생긴 미세한 움직임은 끌기·확대·회전으로 보지 않는다.
+    var manipulated by remember { mutableStateOf(value = false) }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
     val appearScale =
@@ -229,6 +234,7 @@ private fun PlacedStickerItem(
     }
 
     fun startDrag(downUptimeMillis: Long, uptimeMillis: Long): Boolean {
+        manipulated = true
         val layer = layerCoordinates.value ?: return false
         // 누른 뒤 touch slop을 넘기까지 움직인 만큼도 정렬에 반영한다.
         val origin = committedTransform
@@ -296,6 +302,14 @@ private fun PlacedStickerItem(
             return
         }
         commitLive()
+        val layer = layerCoordinates.value ?: return
+        if (!released || !manipulated) return
+        val overflowed = outline.overflows(
+            transform = transform(),
+            area = layer.size,
+            tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
+        )
+        if (overflowed) currentCallbacks.onOverflow()
     }
 
     fun center(): Offset? {
@@ -318,6 +332,7 @@ private fun PlacedStickerItem(
                     resizeCenter = resizeCenter,
                     onTap = onTap,
                     onTransform = { pan, zoom, rotation ->
+                        if (zoom != 1f || rotation != 0f) manipulated = true
                         updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
                     },
                     onDragStart = ::startDrag,
@@ -328,6 +343,7 @@ private fun PlacedStickerItem(
             )
             if (claimed) {
                 isPressed = true
+                manipulated = false
                 currentCallbacks.onGestureStart(stickerId)
             }
         }
