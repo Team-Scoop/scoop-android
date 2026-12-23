@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopChipTabItem
 import com.hachiware.scoop.core.designsystem.component.ScoopChipTabRow
 import com.hachiware.scoop.core.designsystem.component.ScoopStickerCard
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
@@ -53,6 +54,17 @@ private const val AddStickerItemKey = "add"
 private const val StickerFillFraction = 0.75f
 private val AddIconSize = 32.dp
 
+private val BookmarkTab = ScoopChipTabItem.Icon(
+    iconRes = ResourceR.drawable.ic_bookmark,
+    contentDescription = "북마크",
+)
+private val StickerTabs: List<ScoopChipTabItem> =
+    listOf(BookmarkTab) + StickerCategory.entries.map { category ->
+        ScoopChipTabItem.Label(text = category.label)
+    }
+// 북마크 탭이 카테고리 탭 앞에 있어 카테고리 순서와 탭 순서가 이만큼 어긋난다.
+private const val CategoryTabOffset = 1
+
 @Composable
 internal fun EditStickerPanel(
     selectedCategory: StickerCategory,
@@ -72,9 +84,13 @@ internal fun EditStickerPanel(
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(
-            labels = StickerCategory.entries.map { category -> category.label },
-            selectedIndex = selectedCategory.ordinal,
-            onTabClick = { index -> onCategoryClick(StickerCategory.entries[index]) },
+            items = StickerTabs,
+            selectedIndex = selectedCategory.ordinal + CategoryTabOffset,
+            onTabClick = { index ->
+                // TODO: 북마크 탭은 UI만 있다. 북마크 동작이 정해지면 연결한다.
+                StickerCategory.entries.getOrNull(index = index - CategoryTabOffset)
+                    ?.let(block = onCategoryClick)
+            },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         )
