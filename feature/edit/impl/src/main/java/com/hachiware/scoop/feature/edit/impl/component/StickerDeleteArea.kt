@@ -325,12 +325,7 @@ private fun StickerDeleteOverlay(
                 val side = state.placement.sidePx
                 side + (minOf(a = side, b = capturedSidePx) - side) * captureProgress.value
             }
-            StickerSelectionFrame(
-                selected = true,
-                onDuplicateClick = {},
-                pressProgress = sticker.pressProgress,
-                radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
-                decorationAlpha = { 1f - captureProgress.value },
+            Box(
                 modifier = Modifier
                     .stickerPlacement(
                         side = { displayedSidePx() },
@@ -352,6 +347,15 @@ private fun StickerDeleteOverlay(
                 Image(
                     painter = sticker.painter,
                     contentDescription = "옮기는 스티커",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(all = StickerFrameInset),
+                )
+                StickerSelectionFrame(
+                    onDuplicateClick = {},
+                    pressProgress = sticker.pressProgress,
+                    radiusScale = { sticker.radiusScale() * displayedSidePx() / state.placement.sidePx },
+                    decorationAlpha = { 1f - captureProgress.value },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

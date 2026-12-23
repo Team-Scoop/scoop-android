@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,6 +38,9 @@ import com.hachiware.scoop.core.resource.R
 
 private val HandleSize = ScoopIconSize.size28
 
+/** 보이는 핸들보다 넓게 잡힌다. 겹치는 자리에서는 스티커보다 먼저 눌린다. */
+private val HandleTouchSize = 48.dp
+
 private val LineWidth = ScoopStroke.stroke2
 
 /** 스티커를 처음 올렸을 때의 테두리 둥글기다. */
@@ -49,14 +52,13 @@ private val PressExpansion = ScoopSpacing.spacing4 + LineWidth
 internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 
 /**
- * 선택 여부가 바뀌어도 스티커 위치가 유지되도록 핸들이 차지할 여백은 항상 확보한다.
- * 네 모서리는 핸들 크기의 터치 영역이며, 왼쪽 위만 복제 버튼이 보인다.
+ * 스티커에서 사방으로 [StickerFrameInset]만큼 넓힌 자리에 겹쳐 그린다.
+ * 네 모서리는 [HandleTouchSize] 크기의 터치 영역이며, 왼쪽 위만 복제 버튼이 보인다.
  * 누름 진행률 [pressProgress](0~1), 처음 크기 대비 배율 [radiusScale], 테두리·복제 버튼의 불투명도 [decorationAlpha]는
  * 그리기 단계에서만 읽는다.
  */
 @Composable
 internal fun StickerSelectionFrame(
-    selected: Boolean,
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
     duplicateHandleModifier: Modifier = Modifier,
@@ -64,64 +66,64 @@ internal fun StickerSelectionFrame(
     pressProgress: () -> Float = { 0f },
     radiusScale: () -> Float = { 1f },
     decorationAlpha: () -> Float = { 1f },
-    content: @Composable () -> Unit,
 ) {
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
-                .then(
-                    other = if (selected) {
-                        Modifier.drawWithContent {
-                            drawContent()
-                            drawFrameBorder(
-                                progress = pressProgress(),
-                                frameRadius = FrameRadius * radiusScale(),
-                                alpha = decorationAlpha(),
-                            )
-                        }
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(all = StickerFrameInset),
-        ) {
-            content()
-        }
-
-        if (selected) {
-            // 누름은 [duplicateHandleModifier]가 처리하고, 접근성 서비스에서는 복제 버튼으로 동작한다.
-            DuplicateHandle(
+                .matchParentSize()
+                .drawBehind {
+                    drawFrameBorder(
+                        progress = pressProgress(),
+                        frameRadius = FrameRadius * radiusScale(),
+                        alpha = decorationAlpha(),
+                    )
+                },
+        )
+        // 누름은 [duplicateHandleModifier]가 처리하고, 접근성 서비스에서는 복제 버튼으로 동작한다.
+        DuplicateHandle(
+            modifier = Modifier
+                .align(alignment = Alignment.TopStart)
+                .graphicsLayer { alpha = decorationAlpha() }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    onClick(
+                        action = {
+                            onDuplicateClick()
+                            true
+                        },
+                    )
+                },
+            touchModifier = duplicateHandleModifier,
+        )
+        listOf(
+            elements = arrayOf(Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd),
+        ).forEach { corner ->
+            Box(
                 modifier = Modifier
-                    .align(alignment = Alignment.TopStart)
-                    .graphicsLayer { alpha = decorationAlpha() }
-                    .semantics(mergeDescendants = true) {
-                        role = Role.Button
-                        onClick(
-                            action = {
-                                onDuplicateClick()
-                                true
-                            },
-                        )
-                    }
-                    .then(other = duplicateHandleModifier),
-            )
-            listOf(
-                elements = arrayOf(Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd),
-            ).forEach { corner ->
-                Box(
-                    modifier = Modifier
-                        .align(alignment = corner)
-                        .size(size = HandleSize)
-                        .semantics { contentDescription = "스티커 크기 조절" }
-                        .then(other = resizeHandleModifier),
-                )
+                    .align(alignment = corner)
+                    .size(size = HandleSize)
+                    .semantics { contentDescription = "스티커 크기 조절" },
+            ) {
+                HandleTouchArea(modifier = resizeHandleModifier)
             }
         }
     }
 }
 
 @Composable
-private fun DuplicateHandle(modifier: Modifier = Modifier) {
+private fun HandleTouchArea(modifier: Modifier) {
+    Box(
+        modifier = Modifier
+            .requiredSize(size = HandleTouchSize)
+            .then(other = modifier),
+    )
+}
+
+@Composable
+private fun DuplicateHandle(
+    modifier: Modifier = Modifier,
+    touchModifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .size(size = HandleSize)
@@ -134,6 +136,7 @@ private fun DuplicateHandle(modifier: Modifier = Modifier) {
             modifier = Modifier.size(size = ScoopIconSize.size16),
             tint = ScoopColors.textOnInverse,
         )
+        HandleTouchArea(modifier = touchModifier)
     }
 }
 
@@ -156,7 +159,7 @@ private fun DrawScope.drawFrameBorder(progress: Float, frameRadius: Dp, alpha: F
 }
 
 @Preview(
-    name = "StickerSelectionFrame · Selected / Pressed / Default",
+    name = "StickerSelectionFrame · Selected / Pressed",
     showBackground = true,
     backgroundColor = 0xFF222427
 )
@@ -168,28 +171,23 @@ private fun StickerSelectionFramePreview() {
     ) {
         listOf(
             elements = arrayOf(
-                true to 0f,
-                true to 1f,
-                false to 0f
+                0f,
+                1f,
             )
-        ).forEach { (selected, progress) ->
-            StickerSelectionFrame(
-                selected = selected,
-                onDuplicateClick = {},
-                pressProgress = { progress },
-            ) {
-                Box(
-                    modifier = Modifier.size(size = 80.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_sparkle_fill),
-                        contentDescription = "반짝이 스티커",
-                        modifier = Modifier
-                            .size(size = 60.dp)
-                            .rotate(degrees = 18f),
-                    )
-                }
+        ).forEach { progress ->
+            Box(contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_sparkle_fill),
+                    contentDescription = "반짝이 스티커",
+                    modifier = Modifier
+                        .padding(all = StickerFrameInset)
+                        .size(size = 80.dp),
+                )
+                StickerSelectionFrame(
+                    onDuplicateClick = {},
+                    pressProgress = { progress },
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }

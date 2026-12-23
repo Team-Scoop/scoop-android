@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -123,7 +124,10 @@ internal fun EditStickerLayer(
     }
 }
 
-/** 끄는 동안에도 제자리에 그려 레이어를 유지한다. 삭제 위치에서만 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴다. */
+/**
+ * 끄는 동안에도 제자리에 그려 레이어를 유지한다. 삭제 위치에서만 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴다.
+ * 선택 테두리와 핸들은 다른 스티커에 가려지지 않도록 스티커와 나눠 모든 스티커 위에 둔다.
+ */
 @Composable
 private fun PlacedStickerItem(
     sticker: PlacedSticker,
@@ -384,32 +388,30 @@ private fun PlacedStickerItem(
         }
     }
 
-    StickerSelectionFrame(
-        selected = selected,
-        onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
-        pressProgress = { pressProgress.value },
-        radiusScale = radiusScale,
-        modifier = modifier
-            // 다른 스티커를 끄는 동안에는 캔버스가 자르지 않으므로 여기서 대신 자른다.
-            .clipToCanvas(
-                bounds = {
-                    deleteState.alignment.canvasBounds.takeIf { deleteState.isActive && !isDragged }
-                },
-            )
-            .stickerPlacement(
-                side = { area -> transform().scale * area.width },
-                center = { area ->
-                    val current = transform()
-                    val position =
-                        Offset(x = current.centerX * area.width, y = current.centerY * area.height)
-                    if (isDragged) position + deleteState.alignment.visualOffset else position
-                },
-                zIndex = { if (raised) 1f else 0f },
-            )
-            .graphicsLayer {
-                rotationZ = transform().rotationDegrees
-                alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
-            }
+    fun placedModifier(zIndex: () -> Float): Modifier = modifier
+        // 다른 스티커를 끄는 동안에는 캔버스가 자르지 않으므로 여기서 대신 자른다.
+        .clipToCanvas(
+            bounds = {
+                deleteState.alignment.canvasBounds.takeIf { deleteState.isActive && !isDragged }
+            },
+        )
+        .stickerPlacement(
+            side = { area -> transform().scale * area.width },
+            center = { area ->
+                val current = transform()
+                val position =
+                    Offset(x = current.centerX * area.width, y = current.centerY * area.height)
+                if (isDragged) position + deleteState.alignment.visualOffset else position
+            },
+            zIndex = zIndex,
+        )
+        .graphicsLayer {
+            rotationZ = transform().rotationDegrees
+            alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
+        }
+
+    Box(
+        modifier = placedModifier(zIndex = { if (raised) RaisedZIndex else 0f })
             .then(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
@@ -423,16 +425,8 @@ private fun PlacedStickerItem(
                 } else {
                     Modifier
                 },
-            ),
-        duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-            claimStickerGesture(
-                resizeCenter = ::center,
-                onTap = { currentCallbacks.onDuplicateClick(stickerId) },
             )
-        },
-        resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-            claimStickerGesture(resizeCenter = ::center)
-        },
+            .padding(all = StickerFrameInset),
     ) {
         Image(
             painter = painter,
@@ -445,8 +439,27 @@ private fun PlacedStickerItem(
                 },
         )
     }
+    if (selected) {
+        StickerSelectionFrame(
+            onDuplicateClick = { currentCallbacks.onDuplicateClick(stickerId) },
+            pressProgress = { pressProgress.value },
+            radiusScale = radiusScale,
+            modifier = placedModifier(zIndex = { SelectionFrameZIndex }),
+            duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
+                claimStickerGesture(
+                    resizeCenter = ::center,
+                    onTap = { currentCallbacks.onDuplicateClick(stickerId) },
+                )
+            },
+            resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
+                claimStickerGesture(resizeCenter = ::center)
+            },
+        )
+    }
 }
 
+private const val RaisedZIndex = 1f
+private const val SelectionFrameZIndex = 2f
 private const val AppearStartScale = 0.6f
 private const val PressTransitionMillis = 150
 
