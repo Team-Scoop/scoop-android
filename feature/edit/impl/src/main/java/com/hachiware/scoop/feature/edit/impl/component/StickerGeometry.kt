@@ -65,6 +65,26 @@ internal fun StickerTransform.touchAreaContains(
     return abs(x = x * cos + y * sin) <= reach && abs(x = y * cos - x * sin) <= reach
 }
 
+/**
+ * 모서리 터치 영역에서 누른 자리가 스티커 가운데의 원형 끌기 영역인지 판단한다. 회전하기 전의 좌표를 받는다.
+ * 원은 반지름이 [maxRadiusPx] 이하이고, 작은 스티커에서는 보이는 핸들을 침범하지 않게 줄어든다.
+ *
+ * @param fromHandleCenter 핸들 중심에서 누른 자리까지의 거리
+ * @param corner 핸들이 있는 모서리 방향. 각 좌표는 -1 또는 1이다.
+ * @param handleOffsetPx 스티커 중심에서 핸들 중심까지의 가로·세로 거리
+ */
+internal fun isInCenterDragArea(
+    fromHandleCenter: Offset,
+    corner: Offset,
+    handleOffsetPx: Float,
+    handleRadiusPx: Float,
+    maxRadiusPx: Float,
+): Boolean {
+    val handleCenter = corner * handleOffsetPx
+    val radius = minOf(a = maxRadiusPx, b = handleCenter.getDistance() - handleRadiusPx)
+    return (handleCenter + fromHandleCenter).getDistance() <= radius
+}
+
 /** [bounds]가 null이 아니면 그 자리의 캔버스 모양으로 자른다. 그리기 단계에서만 읽는다. */
 internal fun Modifier.clipToCanvas(bounds: () -> Rect?): Modifier =
     drawWithContent {

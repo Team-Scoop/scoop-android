@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -55,6 +56,7 @@ internal val StickerFrameInset = HandleSize / 2 + ScoopSpacing.spacing4
 /**
  * 스티커에서 사방으로 [StickerFrameInset]만큼 넓힌 자리에 겹쳐 그린다.
  * 네 모서리는 [HandleTouchSize] 크기의 터치 영역이며, 왼쪽 위만 복제 버튼이 보인다.
+ * [resizeHandleModifier]는 핸들이 있는 모서리 방향(각 좌표는 -1 또는 1)을 받는다.
  * 누름 진행률 [pressProgress](0~1), 처음 크기 대비 배율 [radiusScale], 테두리·복제 버튼의 불투명도 [decorationAlpha]는
  * 그리기 단계에서만 읽는다.
  */
@@ -63,7 +65,7 @@ internal fun StickerSelectionFrame(
     onDuplicateClick: () -> Unit,
     modifier: Modifier = Modifier,
     duplicateHandleModifier: Modifier = Modifier,
-    resizeHandleModifier: Modifier = Modifier,
+    resizeHandleModifier: (corner: Offset) -> Modifier = { Modifier },
     pressProgress: () -> Float = { 0f },
     radiusScale: () -> Float = { 1f },
     decorationAlpha: () -> Float = { 1f },
@@ -83,7 +85,7 @@ internal fun StickerSelectionFrame(
         // 누름은 [duplicateHandleModifier]가 처리하고, 접근성 서비스에서는 복제 버튼으로 동작한다.
         DuplicateHandle(
             modifier = Modifier
-                .align(alignment = Alignment.TopStart)
+                .align(alignment = AbsoluteAlignment.TopLeft)
                 .graphicsLayer { alpha = decorationAlpha() }
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
@@ -97,15 +99,19 @@ internal fun StickerSelectionFrame(
             touchModifier = duplicateHandleModifier,
         )
         listOf(
-            elements = arrayOf(Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd),
-        ).forEach { corner ->
+            elements = arrayOf(
+                AbsoluteAlignment.TopRight to Offset(x = 1f, y = -1f),
+                AbsoluteAlignment.BottomLeft to Offset(x = -1f, y = 1f),
+                AbsoluteAlignment.BottomRight to Offset(x = 1f, y = 1f),
+            ),
+        ).forEach { (alignment, corner) ->
             Box(
                 modifier = Modifier
-                    .align(alignment = corner)
+                    .align(alignment = alignment)
                     .size(size = HandleSize)
                     .semantics { contentDescription = "스티커 크기 조절" },
             ) {
-                HandleTouchArea(modifier = resizeHandleModifier)
+                HandleTouchArea(modifier = resizeHandleModifier(corner))
             }
         }
     }

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
@@ -357,6 +358,8 @@ private fun PlacedStickerItem(
     fun startDrag(overSlop: Offset, downUptimeMillis: Long, uptimeMillis: Long): Boolean {
         manipulated = true
         shakeDetector.reset()
+        // 첫 움직임이 크면 그것도 한 번 흔든 것이므로 함께 센다.
+        shakeDetector.move(delta = overSlop, uptimeMillis = uptimeMillis)
         val layer = layerCoordinates.value ?: return false
         val canvasArea = currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached }
         deleteState.alignment.start(
@@ -454,7 +457,7 @@ private fun PlacedStickerItem(
                 resizeCenter = resizeCenter,
                 onTap = onTap,
                 onTransform = { pan, zoom, rotation ->
-                    if (zoom != 1f || rotation != 0f) manipulated = true
+                    if (pan != Offset.Zero || zoom != 1f || rotation != 0f) manipulated = true
                     updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
                 },
                 onDragStart = ::startDrag,
@@ -491,6 +494,24 @@ private fun PlacedStickerItem(
             beginGesture = { pointerId, onTap -> beginGesture(pointerId = pointerId, onTap = onTap) },
         )
         onDispose { touchTargets.remove(key = stickerId) }
+    }
+
+    // 작은 스티커는 모서리 터치 영역이 가운데까지 덮으므로, 가운데를 누르면 크기 조절 대신 이동한다.
+    fun PointerInputScope.isCenterDrag(down: PointerInputChange, corner: Offset): Boolean {
+        val area = layerCoordinates.value?.size ?: return false
+        val handleRadius = HandleSize.toPx() / 2
+        return isInCenterDragArea(
+            fromHandleCenter = down.position - size.center.toOffset(),
+            corner = corner,
+            handleOffsetPx = transform().scale * area.width / 2 + StickerFrameInset.toPx() - handleRadius,
+            handleRadiusPx = handleRadius,
+            maxRadiusPx = CenterDragMaxRadius.toPx(),
+        )
+    }
+
+    // 보이지 않는 핸들이 가린 곳도 스티커를 탭한 것과 똑같이 다룬다.
+    fun tapThroughHandle() {
+        if (!currentContinueTapCycle()) currentStartTapCycle()
     }
 
     fun placedModifier(zIndex: () -> Float): Modifier = modifier
@@ -552,6 +573,10 @@ private fun PlacedStickerItem(
             modifier = placedModifier(zIndex = { SelectionFrameZIndex }),
             duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
                 detectDown { down ->
+                    if (isCenterDrag(down = down, corner = Offset(x = -1f, y = -1f))) {
+                        beginGesture(pointerId = down.id, onTap = ::tapThroughHandle)
+                        return@detectDown
+                    }
                     val onButton =
                         (down.position - size.center.toOffset()).getDistance() <= HandleSize.toPx() / 2
                     beginGesture(
@@ -566,19 +591,24 @@ private fun PlacedStickerItem(
                     )
                 }
             },
-            resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-                detectDown { down ->
-                    beginGesture(
-                        pointerId = down.id,
-                        resizeCenter = ::center,
-                        // 보이지 않는 핸들이 가린 곳도 스티커를 탭한 것과 똑같이 다룬다.
-                        onTap = { if (!currentContinueTapCycle()) currentStartTapCycle() },
-                    )
+            resizeHandleModifier = { corner ->
+                Modifier.pointerInput(key1 = stickerId) {
+                    detectDown { down ->
+                        val centerDrag = isCenterDrag(down = down, corner = corner)
+                        beginGesture(
+                            pointerId = down.id,
+                            resizeCenter = if (centerDrag) null else ::center,
+                            onTap = ::tapThroughHandle,
+                        )
+                    }
                 }
             },
         )
     }
 }
+
+/** 선택한 스티커 가운데에서 모서리 터치 영역보다 먼저 끌리는 원의 최대 반지름이다. */
+private val CenterDragMaxRadius = 24.dp
 
 private const val RaisedZIndex = 1f
 private const val SelectionFrameZIndex = 2f
