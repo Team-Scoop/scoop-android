@@ -85,6 +85,11 @@ data class EditDocument(
         },
     )
 
+    fun bringToFront(id: Long): EditDocument {
+        val (target, others) = stickers.partition { sticker -> sticker.id == id }
+        return copy(stickers = others + target)
+    }
+
     fun removeSticker(id: Long): EditDocument = copy(stickers = stickers.filterNot { sticker -> sticker.id == id })
 
     fun contains(id: Long): Boolean = stickers.any { sticker -> sticker.id == id }

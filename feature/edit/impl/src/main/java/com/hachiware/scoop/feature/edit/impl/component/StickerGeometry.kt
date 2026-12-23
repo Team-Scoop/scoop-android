@@ -67,10 +67,11 @@ internal fun Modifier.clipToCanvas(bounds: () -> Rect?): Modifier =
         clipPath(path = path) { this@drawWithContent.drawContent() }
     }
 
-/** 크기는 측정 단계, 중심은 배치 단계에서 읽어 이동할 때는 다시 놓기만 한다. */
+/** 크기는 측정 단계, 중심과 [zIndex]는 배치 단계에서 읽어 이동하거나 위로 올릴 때는 다시 놓기만 한다. */
 internal fun Modifier.stickerPlacement(
     side: (area: IntSize) -> Float,
     center: (area: IntSize) -> Offset,
+    zIndex: () -> Float = { 0f },
 ): Modifier =
     layout { measurable, constraints ->
         val area = IntSize(width = constraints.maxWidth, height = constraints.maxHeight)
@@ -86,6 +87,7 @@ internal fun Modifier.stickerPlacement(
             placeable.place(
                 x = (position.x - framedSide / 2f).roundToInt(),
                 y = (position.y - framedSide / 2f).roundToInt(),
+                zIndex = zIndex(),
             )
         }
     }

@@ -78,16 +78,20 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(selectedStickerId = event.id),
         )
 
-        is EditEvent.StickerTransformCommitted -> ReducerResult(
-            newState = currentState.copy(
-                history = currentState.history.commit(
-                    next = currentState.history.present.updateTransform(
-                        id = event.id,
-                        transform = event.transform
+        is EditEvent.StickerTransformCommitted -> {
+            val moved = currentState.history.present.updateTransform(
+                id = event.id,
+                transform = event.transform,
+            )
+            ReducerResult(
+                newState = currentState.copy(
+                    // 한 번에 되돌릴 수 있도록 위치와 순서를 함께 커밋한다.
+                    history = currentState.history.commit(
+                        next = if (event.bringToFront) moved.bringToFront(id = event.id) else moved,
                     ),
                 ),
-            ),
-        )
+            )
+        }
 
         is EditEvent.StickerOverflowed ->
             if (currentState.hasShownOverflowWarning || currentState.mode != EditMode.Editing) {

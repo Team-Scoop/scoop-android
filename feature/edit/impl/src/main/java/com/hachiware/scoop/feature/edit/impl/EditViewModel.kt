@@ -199,8 +199,14 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.StickerGestureStarted(id = id))
     }
 
-    fun onStickerTransformCommit(id: Long, transform: StickerTransform) {
-        sendEvent(event = EditEvent.StickerTransformCommitted(id = id, transform = transform))
+    fun onStickerTransformCommit(id: Long, transform: StickerTransform, bringToFront: Boolean) {
+        sendEvent(
+            event = EditEvent.StickerTransformCommitted(
+                id = id,
+                transform = transform,
+                bringToFront = bringToFront,
+            ),
+        )
     }
 
     fun onStickerOverflow() {

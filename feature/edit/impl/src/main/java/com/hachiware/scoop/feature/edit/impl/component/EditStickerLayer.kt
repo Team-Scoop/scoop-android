@@ -42,7 +42,7 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
-    val onTransformCommit: (id: Long, transform: StickerTransform) -> Unit,
+    val onTransformCommit: (id: Long, transform: StickerTransform, bringToFront: Boolean) -> Unit,
     /** 조작을 마친 스티커가 사진 밖으로 나가 있으면 한 번 호출한다. */
     val onOverflow: () -> Unit,
     val onDuplicateClick: (id: Long) -> Unit,
@@ -52,7 +52,7 @@ internal data class StickerLayerCallbacks(
     companion object {
         val None = StickerLayerCallbacks(
             onGestureStart = {},
-            onTransformCommit = { _, _ -> },
+            onTransformCommit = { _, _, _ -> },
             onOverflow = {},
             onDuplicateClick = {},
             onDelete = {},
@@ -109,6 +109,7 @@ internal fun EditStickerLayer(
                 PlacedStickerItem(
                     sticker = sticker,
                     selected = interactive && sticker.id == selectedStickerId,
+                    topmost = sticker.id == stickers.last().id,
                     interactive = interactive,
                     animateAppearance = sticker.id !in initialStickerIds,
                     layerCoordinates = layerCoordinates,
@@ -127,6 +128,7 @@ internal fun EditStickerLayer(
 private fun PlacedStickerItem(
     sticker: PlacedSticker,
     selected: Boolean,
+    topmost: Boolean,
     interactive: Boolean,
     animateAppearance: Boolean,
     layerCoordinates: LayoutCoordinatesHolder,
@@ -150,6 +152,12 @@ private fun PlacedStickerItem(
     var deleted by remember { mutableStateOf(value = false) }
     // 탭하면서 생긴 미세한 움직임은 끌기·확대·회전으로 보지 않는다.
     var manipulated by remember { mutableStateOf(value = false) }
+    val currentTopmost by rememberUpdatedState(newValue = topmost)
+    // 털어서 올린 뒤 바뀐 순서가 목록에 반영될 때까지 맨 위에 둔다.
+    var raised by remember { mutableStateOf(value = false) }
+    val shakeDetector = remember(key1 = density) {
+        StickerShakeDetector(minSwingPx = with(receiver = density) { ShakeMinSwing.toPx() })
+    }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
     val appearScale =
@@ -163,6 +171,7 @@ private fun PlacedStickerItem(
     )
 
     LaunchedEffect(key1 = sticker.transform) { liveTransform = null }
+    LaunchedEffect(key1 = topmost) { if (topmost) raised = false }
     LaunchedEffect(key1 = Unit) {
         appearScale.animateTo(
             targetValue = 1f,
@@ -222,8 +231,8 @@ private fun PlacedStickerItem(
     fun moveAligned(pan: Offset, uptimeMillis: Long): AlignedMove? {
         val moved = deleteState.alignment.move(
             delta = pan,
-            // 삭제 위치에서는 정렬에 붙지 않아 햅틱도 울리지 않는다.
-            magnet = !deleteState.isOverTarget,
+            // 삭제 위치에 있거나 터는 중에는 정렬에 붙지 않아 햅틱도 울리지 않는다.
+            magnet = !deleteState.isOverTarget && !shakeDetector.isSwinging,
             uptimeMillis = uptimeMillis,
         ) ?: return null
         applyAligned(moved = moved)
@@ -242,12 +251,13 @@ private fun PlacedStickerItem(
         liveTransform?.let { live ->
             val committed = live.keptInMovableArea()
             liveTransform = committed
-            currentCallbacks.onTransformCommit(stickerId, committed)
+            currentCallbacks.onTransformCommit(stickerId, committed, raised)
         }
     }
 
     fun startDrag(downUptimeMillis: Long, uptimeMillis: Long): Boolean {
         manipulated = true
+        shakeDetector.reset()
         val layer = layerCoordinates.value ?: return false
         // 누른 뒤 touch slop을 넘기까지 움직인 만큼도 정렬에 반영한다.
         val origin = committedTransform
@@ -293,11 +303,23 @@ private fun PlacedStickerItem(
         liveTransform = liveTransform?.keptInMovableArea()
     }
 
+    fun detectShake(pan: Offset, uptimeMillis: Long) {
+        if (deleteState.isOverTarget) {
+            shakeDetector.reset()
+            return
+        }
+        shakeDetector.move(delta = pan, uptimeMillis = uptimeMillis)
+        if (raised || currentTopmost || !shakeDetector.isShaken) return
+        raised = true
+        hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.TextHandleMove)
+    }
+
     fun drag(pan: Offset, pointer: Offset, uptimeMillis: Long) {
         // magnet을 끌지 정해야 하므로 삭제 위치인지부터 갱신한다.
         if (deleteState.updateTarget(pointer = pointer)) {
             hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.LongPress)
         }
+        detectShake(pan = pan, uptimeMillis = uptimeMillis)
         // 끌기를 시작할 때는 누른 채 움직인 위치가 이미 보이므로, 끄는 도중에 떨어질 때만 애니메이션한다.
         moveAligned(pan = pan, uptimeMillis = uptimeMillis)?.let { moved ->
             deleteState.alignment.animateRelease(released = moved.released)
@@ -382,6 +404,7 @@ private fun PlacedStickerItem(
                         Offset(x = current.centerX * area.width, y = current.centerY * area.height)
                     if (isDragged) position + deleteState.alignment.visualOffset else position
                 },
+                zIndex = { if (raised) 1f else 0f },
             )
             .graphicsLayer {
                 rotationZ = transform().rotationDegrees
