@@ -51,8 +51,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -94,7 +96,10 @@ private val BottomBarBottomSpacing = 50.dp
 
 private const val ModeTransitionMillis = 300
 
-private val ShrunkCanvasHorizontalPadding = ScoopSpacing.spacing16
+private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
+
+/** 스티커 패널이 열리면 사진을 최대한 키우되, 캔버스의 둥근 모서리에 사진이 잘리지 않을 만큼 남긴다. */
+private val StickerCanvasBottomPadding = ScoopSpacing.spacing16
 
 private val StickerDimHeight = 52.dp
 private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
@@ -135,18 +140,19 @@ internal fun EditScreen(
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
-            EditMode.Editing -> 0.dp
-            EditMode.Sharing, EditMode.Sticker -> ShrunkCanvasHorizontalPadding
+            EditMode.Editing, EditMode.Sticker -> 0.dp
+            EditMode.Sharing -> SharingCanvasHorizontalPadding
         },
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
     )
-    val stickerDimProgress = animateFloatAsState(
+    val stickerModeProgress = animateFloatAsState(
         targetValue = if (uiState.mode == EditMode.Sticker) 1f else 0f,
         animationSpec = modeTransitionSpec(),
-        label = "StickerDimProgress",
+        label = "StickerModeProgress",
     )
 
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
@@ -198,7 +204,16 @@ internal fun EditScreen(
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
-                            .horizontalPadding { canvasHorizontalPadding.value },
+                            .canvasPadding(
+                                horizontal = { canvasHorizontalPadding.value },
+                                bottom = {
+                                    lerp(
+                                        start = statusBarInset,
+                                        stop = minOf(a = statusBarInset, b = StickerCanvasBottomPadding),
+                                        fraction = stickerModeProgress.value,
+                                    )
+                                },
+                            ),
                     )
                     StickerDeleteDim(
                         state = deleteState,
@@ -275,7 +290,7 @@ internal fun EditScreen(
             ) {
                 BottomDimGradient(
                     heightFraction = 1f,
-                    progress = { stickerDimProgress.value },
+                    progress = { stickerModeProgress.value },
                     modifier = Modifier.height(height = StickerDimHeight),
                     color = StickerDimColor,
                 )
@@ -310,16 +325,19 @@ internal fun EditScreen(
     }
 }
 
-private fun Modifier.horizontalPadding(padding: () -> Dp): Modifier =
+/** 여백이 움직이는 동안 리컴포지션이 일어나지 않도록 레이아웃 단계에서 읽는다. */
+private fun Modifier.canvasPadding(horizontal: () -> Dp, bottom: () -> Dp): Modifier =
     layout { measurable, constraints ->
-        val paddingPx = padding().roundToPx()
-        val placeable =
-            measurable.measure(constraints = constraints.offset(horizontal = -paddingPx * 2))
+        val horizontalPx = horizontal().roundToPx()
+        val bottomPx = bottom().roundToPx()
+        val placeable = measurable.measure(
+            constraints = constraints.offset(horizontal = -horizontalPx * 2, vertical = -bottomPx),
+        )
         layout(
-            width = constraints.constrainWidth(width = placeable.width + paddingPx * 2),
-            height = placeable.height,
+            width = constraints.constrainWidth(width = placeable.width + horizontalPx * 2),
+            height = constraints.constrainHeight(height = placeable.height + bottomPx),
         ) {
-            placeable.place(x = paddingPx, y = 0)
+            placeable.place(x = horizontalPx, y = 0)
         }
     }
 
@@ -381,7 +399,7 @@ private fun EditBackground(
 
 /**
  * 스티커 좌표가 사진 표시 영역과 일치하도록 사진과 스티커 레이어를 같은 비율의 영역에 겹친다.
- * 위아래에 같은 크기의 상태 바 여백을 두어, 사진이 상태 바 뒤로 들어가지 않으면서 가운데 위치를 유지한다.
+ * 사진이 상태 바 뒤로 들어가지 않도록 위쪽 여백을 두고, 아래쪽 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
 private fun EditCanvas(
@@ -394,12 +412,11 @@ private fun EditCanvas(
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
-    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var imageAspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
     val aspectRatio = imageAspectRatio
 
     Box(
-        modifier = modifier.padding(vertical = statusBarInset),
+        modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Box(

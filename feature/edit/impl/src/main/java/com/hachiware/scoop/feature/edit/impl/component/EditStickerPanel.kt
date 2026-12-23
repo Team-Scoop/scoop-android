@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +45,8 @@ import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
 
-private val StickerPanelHeight = 308.dp
+private const val StickerPanelHeightFraction = 0.5f
+private val StickerPanelMinHeight = 300.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerMinColumnCount = 3
 private const val StickerMaxColumnCount = 4
@@ -80,7 +83,8 @@ internal fun EditStickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(height = StickerPanelHeight)
+            .heightIn(min = StickerPanelMinHeight)
+            .fillMaxHeight(fraction = StickerPanelHeightFraction)
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(
