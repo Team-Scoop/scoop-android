@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -187,9 +186,6 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
     var canvasBounds by mutableStateOf(value = Rect.Zero)
         private set
 
-    /** [StickerDeleteArea] 안에서 스티커 레이어의 위치다. */
-    var layerOrigin by mutableStateOf(value = Offset.Zero)
-
     private var xAxis: AlignmentAxis? = null
     private var yAxis: AlignmentAxis? = null
 
@@ -334,6 +330,7 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
     }
 }
 
+/** 스티커 레이어와 같은 자리에 둔다. 선은 레이어 밖의 캔버스까지 이어진다. */
 @Composable
 internal fun StickerAlignmentGuides(
     state: StickerAlignmentState,
@@ -345,7 +342,6 @@ internal fun StickerAlignmentGuides(
             vertical = true,
             centerLine = index == 0,
             canvasBounds = { state.canvasBounds },
-            layerOrigin = { state.layerOrigin },
             modifier = modifier,
         )
         AlignmentGuideLine(
@@ -353,7 +349,6 @@ internal fun StickerAlignmentGuides(
             vertical = false,
             centerLine = index == 0,
             canvasBounds = { state.canvasBounds },
-            layerOrigin = { state.layerOrigin },
             modifier = modifier,
         )
     }
@@ -369,7 +364,6 @@ private fun AlignmentGuideLine(
     vertical: Boolean,
     centerLine: Boolean,
     canvasBounds: () -> Rect,
-    layerOrigin: () -> Offset,
     modifier: Modifier = Modifier,
 ) {
     val visible by remember { derivedStateOf { guide() != null } }
@@ -406,21 +400,18 @@ private fun AlignmentGuideLine(
         val bounds = canvasBounds()
         // 사라지는 동안의 중앙선은 안내선 정보가 없어 위치를 캔버스에서 구한다.
         val position = line?.position ?: if (vertical) bounds.center.x else bounds.center.y
-        val origin = layerOrigin()
-        translate(left = origin.x, top = origin.y) {
-            drawLine(
-                color = color.value,
-                start = if (vertical) Offset(
-                    x = position,
-                    y = bounds.top
-                ) else Offset(x = bounds.left, y = position),
-                end = if (vertical) Offset(
-                    x = position,
-                    y = bounds.bottom
-                ) else Offset(x = bounds.right, y = position),
-                strokeWidth = ScoopStroke.stroke2.toPx(),
-                alpha = alpha,
-            )
-        }
+        drawLine(
+            color = color.value,
+            start = if (vertical) Offset(
+                x = position,
+                y = bounds.top
+            ) else Offset(x = bounds.left, y = position),
+            end = if (vertical) Offset(
+                x = position,
+                y = bounds.bottom
+            ) else Offset(x = bounds.right, y = position),
+            strokeWidth = ScoopStroke.stroke2.toPx(),
+            alpha = alpha,
+        )
     }
 }

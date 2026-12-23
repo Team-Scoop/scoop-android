@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -91,6 +92,18 @@ internal fun EditStickerLayer(
                 },
             ),
     ) {
+        if (interactive) {
+            StickerAlignmentGuides(
+                state = deleteState.alignment,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        alpha = 1f - deleteState.captureProgress.value
+                        // 기본 방식은 반투명할 때 레이어 밖으로 이어진 선을 잘라 낸다.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+            )
+        }
         stickers.forEach { sticker ->
             key(sticker.id) {
                 PlacedStickerItem(
@@ -109,7 +122,7 @@ internal fun EditStickerLayer(
     }
 }
 
-/** 끌고 있는 동안에는 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴 채 입력만 받는다. */
+/** 끄는 동안에도 제자리에 그려 레이어를 유지한다. 삭제 위치에서만 [StickerDeleteArea]가 위에서 대신 그리므로 숨긴다. */
 @Composable
 private fun PlacedStickerItem(
     sticker: PlacedSticker,
@@ -359,12 +372,14 @@ private fun PlacedStickerItem(
                 side = { area -> transform().scale * area.width },
                 center = { area ->
                     val current = transform()
-                    Offset(x = current.centerX * area.width, y = current.centerY * area.height)
+                    val position =
+                        Offset(x = current.centerX * area.width, y = current.centerY * area.height)
+                    if (isDragged) position + deleteState.alignment.visualOffset else position
                 },
             )
             .graphicsLayer {
                 rotationZ = transform().rotationDegrees
-                alpha = if (deleted || isDragged) 0f else 1f
+                alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
             }
             .then(
                 other = if (interactive) {
