@@ -31,12 +31,12 @@ class EditReducerStickerOrderTest {
     private val EditUiState.order: List<Long> get() = stickers.map { sticker -> sticker.id }
 
     @Test
-    fun `털지 않고 옮기면 순서를 유지한다`() {
+    fun moveWithoutShakeKeepsOrder() {
         assertEquals(listOf(0L, 1L, 2L), initial.commit(bringToFront = false).order)
     }
 
     @Test
-    fun `털어서 옮기면 위치와 순서가 함께 바뀌고 한 번에 되돌아간다`() {
+    fun shakeMoveChangesPositionAndOrderInSingleUndoStep() {
         val raised = initial.commit(bringToFront = true)
 
         assertEquals(listOf(1L, 2L, 0L), raised.order)

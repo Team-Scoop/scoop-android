@@ -22,20 +22,20 @@ class StickerOverflowTest {
         StickerOutline.Square.overflows(transform = transform, area = area, tolerancePx = tolerancePx)
 
     @Test
-    fun `사진 안에 있거나 가장자리에 맞닿으면 벗어난 것이 아니다`() {
+    fun insideOrTouchingEdgeDoesNotOverflow() {
         assertFalse(overflows(transform = transform(centerX = 0.5f, centerY = 0.5f)))
         assertFalse(overflows(transform = transform(centerX = 0.1f, centerY = 0.2f)))
         assertFalse(overflows(transform = transform(centerX = 0.9f, centerY = 0.8f)))
     }
 
     @Test
-    fun `여유 안에서 나가면 벗어난 것이 아니다`() {
+    fun withinToleranceDoesNotOverflow() {
         assertFalse(overflows(transform = transform(centerX = 0.07f, centerY = 0.5f)))
         assertFalse(overflows(transform = transform(centerX = 0.5f, centerY = 0.86f)))
     }
 
     @Test
-    fun `상하좌우 어느 쪽이든 여유보다 많이 나가면 벗어난 것이다`() {
+    fun beyondToleranceOnAnySideOverflows() {
         assertTrue(overflows(transform = transform(centerX = 0.06f, centerY = 0.5f)))
         assertTrue(overflows(transform = transform(centerX = 0.94f, centerY = 0.5f)))
         assertTrue(overflows(transform = transform(centerX = 0.5f, centerY = 0.12f)))
@@ -43,12 +43,12 @@ class StickerOverflowTest {
     }
 
     @Test
-    fun `회전해서 모서리가 나가면 벗어난 것이다`() {
+    fun rotatedCornerOutsideOverflows() {
         assertTrue(overflows(transform = transform(centerX = 0.1f, centerY = 0.5f, rotationDegrees = 45f)))
     }
 
     @Test
-    fun `투명한 여백만 나가면 벗어난 것이 아니다`() {
+    fun transparentMarginOutsideDoesNotOverflow() {
         val half = StickerOutline(
             points = listOf(
                 Offset(x = -0.25f, y = -0.25f),

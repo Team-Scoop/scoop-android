@@ -11,7 +11,7 @@ class EditReducerOverflowTest {
         reducer.reduce(currentState = this, event = event).newState
 
     @Test
-    fun `벗어난 채 끌기를 마치면 경고가 뜨고 시간이 지나면 닫힌다`() {
+    fun overflowShowsWarningUntilDismissed() {
         val warned = EditUiState().after(event = EditEvent.StickerOverflowed)
 
         assertTrue(warned.isOverflowWarningVisible)
@@ -19,7 +19,7 @@ class EditReducerOverflowTest {
     }
 
     @Test
-    fun `스티커를 지우거나 되돌리거나 공유로 넘어가면 경고를 닫는다`() {
+    fun deleteUndoOrSharingHidesWarning() {
         val warned = EditUiState(isOverflowWarningVisible = true)
 
         listOf(
@@ -33,14 +33,14 @@ class EditReducerOverflowTest {
     }
 
     @Test
-    fun `경고가 떠 있을 때 스티커를 다시 잡아도 유지한다`() {
+    fun grabbingStickerAgainKeepsWarning() {
         val warned = EditUiState(isOverflowWarningVisible = true)
 
         assertTrue(warned.after(event = EditEvent.StickerGestureStarted(id = 0L)).isOverflowWarningVisible)
     }
 
     @Test
-    fun `한 번 띄운 뒤에는 다시 벗어나도 띄우지 않는다`() {
+    fun warningIsShownOnlyOnce() {
         val dismissed = EditUiState()
             .after(event = EditEvent.StickerOverflowed)
             .after(event = EditEvent.OverflowWarningDismissed)
@@ -49,7 +49,7 @@ class EditReducerOverflowTest {
     }
 
     @Test
-    fun `편집 단계가 아니면 경고를 띄우지 않는다`() {
+    fun warningIsNotShownOutsideEditingMode() {
         val state = EditUiState(mode = EditMode.Sharing).after(event = EditEvent.StickerOverflowed)
 
         assertFalse(state.isOverflowWarningVisible)

@@ -24,7 +24,7 @@ class StickerShakeDetectorTest {
     }
 
     @Test
-    fun `가로나 세로로 빠르게 세 번 되돌아오면 털기다`() {
+    fun threeFastReversalsOnEitherAxisAreShake() {
         listOf(Offset(x = 40f, y = 0f), Offset(x = 0f, y = 40f)).forEach { delta ->
             detector.reset()
             shake(delta = delta, swings = 3, durationMillis = 120)
@@ -37,35 +37,35 @@ class StickerShakeDetectorTest {
     }
 
     @Test
-    fun `한 방향으로 빠르게 끌면 털기가 아니다`() {
+    fun fastDragInOneDirectionIsNotShake() {
         repeat(times = 10) { swing(delta = Offset(x = 100f, y = 60f), durationMillis = 60) }
 
         assertFalse(detector.isSwinging)
     }
 
     @Test
-    fun `천천히 오가면 털기가 아니다`() {
+    fun slowSwingsAreNotShake() {
         shake(delta = Offset(x = 80f, y = 0f), swings = 8, durationMillis = 400)
 
         assertFalse(detector.isShaken)
     }
 
     @Test
-    fun `짧게 떨리면 털기가 아니다`() {
+    fun shortJitterIsNotShake() {
         shake(delta = Offset(x = 16f, y = 16f), swings = 12, durationMillis = 60)
 
         assertFalse(detector.isSwinging)
     }
 
     @Test
-    fun `위치를 맞추려고 한 번 되돌아오면 터는 중으로 보지 않는다`() {
+    fun singleReversalWhilePositioningIsNotSwinging() {
         shake(delta = Offset(x = 100f, y = 0f), swings = 2, durationMillis = 100)
 
         assertFalse(detector.isSwinging)
     }
 
     @Test
-    fun `털기를 멈추고 시간이 지나면 터는 중이 아니다`() {
+    fun swingingEndsAfterPause() {
         shake(delta = Offset(x = 40f, y = 0f), swings = 5, durationMillis = 120)
         assertTrue(detector.isShaken)
 
