@@ -53,6 +53,7 @@ private const val StickerMaxColumnCount = 4
 private val StickerCellMinSize = 100.dp
 private val StickerCellMaxSize = 120.dp
 private const val AddStickerItemKey = "add"
+
 // 카드 한 변에 대한 스티커의 불투명한 부분의 긴 변 비율이다.
 private const val StickerFillFraction = 0.75f
 private val AddIconSize = 32.dp
@@ -65,6 +66,7 @@ private val StickerTabs: List<ScoopChipTabItem> =
     listOf(BookmarkTab) + StickerCategory.entries.map { category ->
         ScoopChipTabItem.Label(text = category.label)
     }
+
 // 북마크 탭이 카테고리 탭 앞에 있어 카테고리 순서와 탭 순서가 이만큼 어긋난다.
 private const val CategoryTabOffset = 1
 

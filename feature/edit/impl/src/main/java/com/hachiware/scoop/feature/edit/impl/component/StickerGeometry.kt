@@ -45,9 +45,9 @@ internal fun StickerOutline.overflows(
     val centerY = transform.centerY * area.height
     val bounds = bounds(rotationDegrees = transform.rotationDegrees)
     return centerX + bounds.left * side < -tolerancePx ||
-        centerY + bounds.top * side < -tolerancePx ||
-        centerX + bounds.right * side > area.width + tolerancePx ||
-        centerY + bounds.bottom * side > area.height + tolerancePx
+            centerY + bounds.top * side < -tolerancePx ||
+            centerX + bounds.right * side > area.width + tolerancePx ||
+            centerY + bounds.bottom * side > area.height + tolerancePx
 }
 
 /** [area] 크기의 사진에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */

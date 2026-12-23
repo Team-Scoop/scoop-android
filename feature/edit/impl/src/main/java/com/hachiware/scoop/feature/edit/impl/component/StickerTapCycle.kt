@@ -41,9 +41,9 @@ internal class StickerTapCycle(private val radiusPx: Float) {
         selectedId: Long?,
     ): Long? = currentId?.takeIf { id ->
         order.size > 1 &&
-            touchedId in order &&
-            id == selectedId &&
-            (position - start).getDistance() <= radiusPx
+                touchedId in order &&
+                id == selectedId &&
+                (position - start).getDistance() <= radiusPx
     }
 
     /** 다음 스티커로 넘어간다. [continuedId]가 null이 아닐 때만 호출한다. */

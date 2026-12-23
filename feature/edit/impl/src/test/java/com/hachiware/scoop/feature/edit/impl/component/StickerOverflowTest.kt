@@ -11,15 +11,20 @@ class StickerOverflowTest {
     private val area = IntSize(width = 1000, height = 500)
     private val tolerancePx = 32f
 
-    private fun transform(centerX: Float, centerY: Float, rotationDegrees: Float = 0f) = StickerTransform(
-        centerX = centerX,
-        centerY = centerY,
-        scale = 0.2f,
-        rotationDegrees = rotationDegrees,
-    )
+    private fun transform(centerX: Float, centerY: Float, rotationDegrees: Float = 0f) =
+        StickerTransform(
+            centerX = centerX,
+            centerY = centerY,
+            scale = 0.2f,
+            rotationDegrees = rotationDegrees,
+        )
 
     private fun overflows(transform: StickerTransform): Boolean =
-        StickerOutline.Square.overflows(transform = transform, area = area, tolerancePx = tolerancePx)
+        StickerOutline.Square.overflows(
+            transform = transform,
+            area = area,
+            tolerancePx = tolerancePx
+        )
 
     @Test
     fun insideOrTouchingEdgeDoesNotOverflow() {
@@ -44,7 +49,15 @@ class StickerOverflowTest {
 
     @Test
     fun rotatedCornerOutsideOverflows() {
-        assertTrue(overflows(transform = transform(centerX = 0.1f, centerY = 0.5f, rotationDegrees = 45f)))
+        assertTrue(
+            overflows(
+                transform = transform(
+                    centerX = 0.1f,
+                    centerY = 0.5f,
+                    rotationDegrees = 45f
+                )
+            )
+        )
     }
 
     @Test

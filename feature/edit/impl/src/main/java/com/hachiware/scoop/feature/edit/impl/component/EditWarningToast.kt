@@ -26,8 +26,8 @@ import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
-import com.hachiware.scoop.core.resource.R as ResourceR
 import kotlinx.coroutines.delay
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 private const val OverflowWarningTransitionMillis = 300
 private const val OverflowWarningHoldMillis = 1_500L

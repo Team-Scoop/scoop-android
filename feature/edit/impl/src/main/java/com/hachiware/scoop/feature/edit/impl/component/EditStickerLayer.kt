@@ -122,7 +122,10 @@ internal fun EditStickerLayer(
     fun preferredTarget(touchedId: Long): StickerTouchTarget? {
         val layer = layerCoordinates.value ?: return null
         val position = deleteState.downPositionIn(layer = layer) ?: return null
-        return touchPriority.preferredOver(touchedId = touchedId, selectedId = currentSelectedStickerId)
+        return touchPriority.preferredOver(
+            touchedId = touchedId,
+            selectedId = currentSelectedStickerId
+        )
             ?.let { id -> touchTargets[id] }
             ?.takeIf { target -> target.contains(position) }
     }
@@ -491,7 +494,12 @@ private fun PlacedStickerItem(
                     insetPx = with(receiver = density) { StickerFrameInset.toPx() },
                 )
             },
-            beginGesture = { pointerId, onTap -> beginGesture(pointerId = pointerId, onTap = onTap) },
+            beginGesture = { pointerId, onTap ->
+                beginGesture(
+                    pointerId = pointerId,
+                    onTap = onTap
+                )
+            },
         )
         onDispose { touchTargets.remove(key = stickerId) }
     }

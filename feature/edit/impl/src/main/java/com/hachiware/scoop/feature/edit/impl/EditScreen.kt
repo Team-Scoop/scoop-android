@@ -209,7 +209,10 @@ internal fun EditScreen(
                                 bottom = {
                                     lerp(
                                         start = statusBarInset,
-                                        stop = minOf(a = statusBarInset, b = StickerCanvasBottomPadding),
+                                        stop = minOf(
+                                            a = statusBarInset,
+                                            b = StickerCanvasBottomPadding
+                                        ),
                                         fraction = stickerModeProgress.value,
                                     )
                                 },

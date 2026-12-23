@@ -9,16 +9,17 @@ import org.junit.Test
 
 class StickerTouchAreaTest {
     /** 중심이 (500, 250)이고 한 변이 200인 스티커의 사방에 여백 20을 더한다. */
-    private fun contains(x: Float, y: Float, rotationDegrees: Float = 0f): Boolean = StickerTransform(
-        centerX = 0.5f,
-        centerY = 0.5f,
-        scale = 0.2f,
-        rotationDegrees = rotationDegrees,
-    ).touchAreaContains(
-        position = Offset(x = x, y = y),
-        area = IntSize(width = 1000, height = 500),
-        insetPx = 20f,
-    )
+    private fun contains(x: Float, y: Float, rotationDegrees: Float = 0f): Boolean =
+        StickerTransform(
+            centerX = 0.5f,
+            centerY = 0.5f,
+            scale = 0.2f,
+            rotationDegrees = rotationDegrees,
+        ).touchAreaContains(
+            position = Offset(x = x, y = y),
+            area = IntSize(width = 1000, height = 500),
+            insetPx = 20f,
+        )
 
     @Test
     fun squareWithInsetIsTouchable() {
