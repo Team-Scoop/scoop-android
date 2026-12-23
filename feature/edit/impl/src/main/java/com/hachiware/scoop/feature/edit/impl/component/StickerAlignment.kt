@@ -1,6 +1,6 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -8,15 +8,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -366,29 +366,39 @@ private fun AlignmentGuideLine(
     canvasBounds: () -> Rect,
     modifier: Modifier = Modifier,
 ) {
-    val visible by remember { derivedStateOf { guide() != null } }
     // 중앙선은 정렬됐을 때만 있으므로, 숨은 동안에도 정렬 색으로 둔다.
-    val aligned by remember { derivedStateOf { guide()?.aligned ?: centerLine } }
-    // 숨었다가 나타날 때는 색을 바꾸는 애니메이션 없이 그때의 색으로 시작한다.
-    // `key`의 인자에 이름을 붙이면 Compose compiler가 실패하므로 이름 없이 넘긴다.
-    val color = key(visible) {
-        animateColorAsState(
-            targetValue = if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp,
-            animationSpec = tween(durationMillis = GuideColorMillis),
-            label = "AlignmentGuideColor",
-        )
-    }
+    val color = remember { Animatable(initialValue = guideColor(aligned = centerLine)) }
     val fade = remember { Animatable(initialValue = 0f) }
-    LaunchedEffect(key1 = visible) {
-        val target = if (visible) 1f else 0f
-        val gradual = if (visible) aligned else centerLine
-        if (gradual) {
-            fade.animateTo(
-                targetValue = target,
-                animationSpec = tween(durationMillis = GuideFadeMillis)
-            )
-        } else {
-            fade.snapTo(targetValue = target)
+    // 끄는 동안 선이 자주 나타나고 사라져도 리컴포지션이 일어나지 않도록 컴포지션 밖에서 관찰한다.
+    LaunchedEffect(key1 = Unit) {
+        var visible = false
+        // 숨은 선은 null이다.
+        snapshotFlow { guide()?.aligned }.collect { aligned ->
+            val gradual = aligned ?: centerLine
+            val targetColor = guideColor(aligned = gradual)
+            if (visible == (aligned != null)) {
+                this@LaunchedEffect.launch(start = CoroutineStart.UNDISPATCHED) {
+                    color.animateTo(
+                        targetValue = targetColor,
+                        animationSpec = tween(durationMillis = GuideColorMillis),
+                    )
+                }
+                return@collect
+            }
+            visible = aligned != null
+            // 숨었다가 나타날 때는 색을 바꾸는 애니메이션 없이 그때의 색으로 시작한다.
+            color.snapTo(targetValue = targetColor)
+            val targetFade = if (visible) 1f else 0f
+            if (gradual) {
+                this@LaunchedEffect.launch(start = CoroutineStart.UNDISPATCHED) {
+                    fade.animateTo(
+                        targetValue = targetFade,
+                        animationSpec = tween(durationMillis = GuideFadeMillis),
+                    )
+                }
+            } else {
+                fade.snapTo(targetValue = targetFade)
+            }
         }
     }
 
@@ -415,3 +425,6 @@ private fun AlignmentGuideLine(
         )
     }
 }
+
+private fun guideColor(aligned: Boolean): Color =
+    if (aligned) ScoopColors.brandDefault else ScoopColors.brandLowTemp
