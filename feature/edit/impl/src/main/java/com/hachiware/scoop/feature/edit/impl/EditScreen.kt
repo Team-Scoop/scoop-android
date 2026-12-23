@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,11 +66,11 @@ import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopRedoButton
 import com.hachiware.scoop.core.designsystem.component.ScoopSecondaryActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopUndoButton
-import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
+import com.hachiware.scoop.feature.edit.impl.component.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
@@ -107,11 +106,6 @@ private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
-
-private val CanvasContainerShape = RoundedCornerShape(
-    bottomStart = ScoopRadius.radius24,
-    bottomEnd = ScoopRadius.radius24,
-)
 
 /** 배경이 상태 바 뒤까지 이어지는 전체 화면이라 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. */
 @Composable
@@ -176,7 +170,11 @@ internal fun EditScreen(
                     modifier = Modifier
                         .weight(weight = 1f)
                         .fillMaxWidth()
-                        .clip(shape = CanvasContainerShape)
+                        // 끄는 스티커가 삭제 영역까지 이어서 보이도록 그동안만 자르지 않는다.
+                        .graphicsLayer {
+                            shape = CanvasContainerShape
+                            clip = !deleteState.isActive
+                        }
                         .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
                         // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
                         .then(
@@ -191,7 +189,9 @@ internal fun EditScreen(
                 ) {
                     EditBackground(
                         gradient = uiState.backgroundGradient,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(shape = CanvasContainerShape),
                     )
                     EditCanvas(
                         imageUri = uiState.imageUri,
@@ -217,7 +217,9 @@ internal fun EditScreen(
                     )
                     StickerDeleteDim(
                         state = deleteState,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(shape = CanvasContainerShape),
                     )
                     ScoopBackButton(
                         onClick = onBackClick,

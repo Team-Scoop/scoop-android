@@ -1,14 +1,26 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlin.math.roundToInt
+
+internal val CanvasContainerShape = RoundedCornerShape(
+    bottomStart = ScoopRadius.radius24,
+    bottomEnd = ScoopRadius.radius24,
+)
 
 /** 제스처 중 포인터 위치와 캔버스 크기를 얻기 위해 배치 정보를 리컴포지션 없이 보관한다. */
 internal class LayoutCoordinatesHolder {
@@ -33,6 +45,27 @@ internal fun StickerOutline.overflows(
         centerX + bounds.right * side > area.width + tolerancePx ||
         centerY + bounds.bottom * side > area.height + tolerancePx
 }
+
+/** [bounds]가 null이 아니면 그 자리의 캔버스 모양으로 자른다. 그리기 단계에서만 읽는다. */
+internal fun Modifier.clipToCanvas(bounds: () -> Rect?): Modifier =
+    drawWithContent {
+        val canvas = bounds()
+        if (canvas == null) {
+            drawContent()
+            return@drawWithContent
+        }
+        val path = Path().apply {
+            addOutline(
+                outline = CanvasContainerShape.createOutline(
+                    size = canvas.size,
+                    layoutDirection = layoutDirection,
+                    density = this@drawWithContent,
+                ),
+            )
+            translate(offset = canvas.topLeft)
+        }
+        clipPath(path = path) { this@drawWithContent.drawContent() }
+    }
 
 /** 크기는 측정 단계, 중심은 배치 단계에서 읽어 이동할 때는 다시 놓기만 한다. */
 internal fun Modifier.stickerPlacement(

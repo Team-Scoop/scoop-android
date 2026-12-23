@@ -368,6 +368,12 @@ private fun PlacedStickerItem(
         pressProgress = { pressProgress.value },
         radiusScale = radiusScale,
         modifier = modifier
+            // 다른 스티커를 끄는 동안에는 캔버스가 자르지 않으므로 여기서 대신 자른다.
+            .clipToCanvas(
+                bounds = {
+                    deleteState.alignment.canvasBounds.takeIf { deleteState.isActive && !isDragged }
+                },
+            )
             .stickerPlacement(
                 side = { area -> transform().scale * area.width },
                 center = { area ->
