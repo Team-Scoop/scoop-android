@@ -38,11 +38,20 @@ class StickerTapCycleTest {
     }
 
     @Test
-    fun stickerTouchedOnTransparentMarginIsIncluded() {
+    fun stickerTouchedOutsideItsAreaIsIncluded() {
         cycle.start(position = position, touchedId = 4L, overlappedIds = listOf(1L))
 
         assertEquals(1L, cycle.next())
         assertEquals(4L, cycle.next())
+    }
+
+    @Test
+    fun cycleStartedFromMiddleStickerContinuesDownward() {
+        cycle.start(position = position, touchedId = 3L, overlappedIds = listOf(4L, 3L, 1L))
+
+        assertEquals(1L, cycle.next())
+        assertEquals(4L, cycle.next())
+        assertEquals(3L, cycle.next())
     }
 
     @Test

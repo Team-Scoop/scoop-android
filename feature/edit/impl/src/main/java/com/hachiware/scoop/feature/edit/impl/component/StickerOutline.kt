@@ -17,7 +17,7 @@ import kotlin.math.sin
 
 /**
  * 스티커 이미지에서 투명하지 않은 부분의 볼록 껍질이다. 어느 각도로 돌려도 상하좌우 끝은 껍질의 꼭짓점이다.
- * 좌표는 스티커를 그리는 정사각 영역의 중심이 원점이고, 한 변의 길이가 1이다. 꼭짓점은 화면에서 시계 방향으로 놓인다.
+ * 좌표는 스티커를 그리는 정사각 영역의 중심이 원점이고, 한 변의 길이가 1이다.
  */
 internal class StickerOutline(private val points: List<Offset>) {
     fun bounds(rotationDegrees: Float): Rect {
@@ -27,10 +27,6 @@ internal class StickerOutline(private val points: List<Offset>) {
         val xs = points.map { point -> point.x * cos - point.y * sin }
         val ys = points.map { point -> point.x * sin + point.y * cos }
         return Rect(left = xs.min(), top = ys.min(), right = xs.max(), bottom = ys.max())
-    }
-
-    fun contains(point: Offset): Boolean = points.indices.all { index ->
-        turn(from = points[index], via = points[(index + 1) % points.size], to = point) >= 0f
     }
 
     companion object {

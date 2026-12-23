@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -37,6 +38,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.EditDocument
@@ -105,6 +108,18 @@ internal fun EditStickerLayer(
 
     fun selectNextSticker() = currentCallbacks.onGestureStart(tapCycle.next())
 
+    fun startTapCycle(touchedId: Long) {
+        val layer = layerCoordinates.value ?: return
+        val position = deleteState.downPositionIn(layer = layer) ?: return
+        tapCycle.start(
+            position = position,
+            touchedId = touchedId,
+            overlappedIds = stickers.asReversed()
+                .map { sticker -> sticker.id }
+                .filter { id -> touchTargets[id]?.contains(position) == true },
+        )
+    }
+
     // 같은 곳을 다시 눌렀으면 맨 위가 아니라 지금 고른 스티커가 제스처를 이어받고, 그대로 떼면 다음 스티커를 고른다.
     fun beginStickerGesture(touchedId: Long, pointerId: PointerId) {
         val continued = continuedStickerId(touchedId = touchedId)?.let { id -> touchTargets[id] }
@@ -112,15 +127,7 @@ internal fun EditStickerLayer(
             continued.beginGesture(pointerId, ::selectNextSticker)
             return
         }
-        layerCoordinates.value?.let { layer -> deleteState.downPositionIn(layer = layer) }?.let { position ->
-            tapCycle.start(
-                position = position,
-                touchedId = touchedId,
-                overlappedIds = stickers.asReversed()
-                    .map { sticker -> sticker.id }
-                    .filter { id -> touchTargets[id]?.contains(position) == true },
-            )
-        }
+        startTapCycle(touchedId = touchedId)
         touchTargets[touchedId]?.beginGesture(pointerId, null)
     }
 
@@ -165,8 +172,11 @@ internal fun EditStickerLayer(
                     onBodyDown = { pointerId ->
                         beginStickerGesture(touchedId = sticker.id, pointerId = pointerId)
                     },
-                    onResizeHandleTap = {
-                        if (continuedStickerId(touchedId = sticker.id) != null) selectNextSticker()
+                    startTapCycle = { startTapCycle(touchedId = sticker.id) },
+                    continueTapCycle = {
+                        val continued = continuedStickerId(touchedId = sticker.id) != null
+                        if (continued) selectNextSticker()
+                        continued
                     },
                     modifier = Modifier.matchParentSize(),
                 )
@@ -192,7 +202,8 @@ private fun PlacedStickerItem(
     movableArea: () -> LayoutCoordinates?,
     touchTargets: MutableMap<Long, StickerTouchTarget>,
     onBodyDown: (pointerId: PointerId) -> Unit,
-    onResizeHandleTap: () -> Unit,
+    startTapCycle: () -> Unit,
+    continueTapCycle: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val stickerId = sticker.id
@@ -202,7 +213,8 @@ private fun PlacedStickerItem(
     val transform = remember { { liveTransform ?: committedTransform } }
     val radiusScale = remember { { transform().scale / EditDocument.DefaultStickerScale } }
     val currentOnBodyDown by rememberUpdatedState(newValue = onBodyDown)
-    val currentOnResizeHandleTap by rememberUpdatedState(newValue = onResizeHandleTap)
+    val currentStartTapCycle by rememberUpdatedState(newValue = startTapCycle)
+    val currentContinueTapCycle by rememberUpdatedState(newValue = continueTapCycle)
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -431,11 +443,11 @@ private fun PlacedStickerItem(
         }
     }
 
-    suspend fun PointerInputScope.detectDown(onDown: (pointerId: PointerId) -> Unit) {
+    suspend fun PointerInputScope.detectDown(onDown: (down: PointerInputChange) -> Unit) {
         awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
-            onDown(down.id)
+            onDown(down)
         }
     }
 
@@ -443,7 +455,11 @@ private fun PlacedStickerItem(
         touchTargets[stickerId] = StickerTouchTarget(
             contains = { position ->
                 val area = layerCoordinates.value?.size
-                area != null && outline.contains(position = position, transform = transform(), area = area)
+                area != null && transform().touchAreaContains(
+                    position = position,
+                    area = area,
+                    insetPx = with(receiver = density) { StickerFrameInset.toPx() },
+                )
             },
             beginGesture = { pointerId, onTap -> beginGesture(pointerId = pointerId, onTap = onTap) },
         )
@@ -478,7 +494,7 @@ private fun PlacedStickerItem(
                 other = if (interactive) {
                     Modifier.pointerInput(key1 = stickerId) {
                         try {
-                            detectDown { pointerId -> currentOnBodyDown(pointerId) }
+                            detectDown { down -> currentOnBodyDown(down.id) }
                         } finally {
                             // 단계 전환 등으로 입력이 취소되어도 그때까지의 변화를 커밋한다.
                             deleteState.cancelGesture(stickerId = stickerId)
@@ -508,20 +524,28 @@ private fun PlacedStickerItem(
             radiusScale = radiusScale,
             modifier = placedModifier(zIndex = { SelectionFrameZIndex }),
             duplicateHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-                detectDown { pointerId ->
+                detectDown { down ->
+                    val onButton =
+                        (down.position - size.center.toOffset()).getDistance() <= HandleSize.toPx() / 2
                     beginGesture(
-                        pointerId = pointerId,
+                        pointerId = down.id,
                         resizeCenter = ::center,
-                        onTap = { currentCallbacks.onDuplicateClick(stickerId) },
+                        onTap = {
+                            // 거듭 탭하던 자리에 버튼의 보이지 않는 여백이 겹치면 복제하지 않고 다음 스티커를 고른다.
+                            if (onButton || !currentContinueTapCycle()) {
+                                currentCallbacks.onDuplicateClick(stickerId)
+                            }
+                        },
                     )
                 }
             },
             resizeHandleModifier = Modifier.pointerInput(key1 = stickerId) {
-                detectDown { pointerId ->
+                detectDown { down ->
                     beginGesture(
-                        pointerId = pointerId,
+                        pointerId = down.id,
                         resizeCenter = ::center,
-                        onTap = { currentOnResizeHandleTap() },
+                        // 보이지 않는 핸들이 가린 곳도 스티커를 탭한 것과 똑같이 다룬다.
+                        onTap = { if (!currentContinueTapCycle()) currentStartTapCycle() },
                     )
                 }
             },

@@ -36,7 +36,8 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopStroke
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.resource.R
 
-private val HandleSize = ScoopIconSize.size28
+/** 보이는 복제 버튼의 지름이다. */
+internal val HandleSize = ScoopIconSize.size28
 
 /** 보이는 핸들보다 넓게 잡힌다. 겹치는 자리에서는 스티커보다 먼저 눌린다. */
 private val HandleTouchSize = 48.dp

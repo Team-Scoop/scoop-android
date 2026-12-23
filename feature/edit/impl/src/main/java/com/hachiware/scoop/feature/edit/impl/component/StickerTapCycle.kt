@@ -15,7 +15,7 @@ internal class StickerTapCycle(private val radiusPx: Float) {
     private var order = emptyList<Long>()
     private var currentId: Long? = null
 
-    /** 터치를 받은 [touchedId]부터 시작한다. [overlappedIds]는 그 자리에 보이는 스티커이며 맨 위부터 놓인다. */
+    /** 터치를 받은 [touchedId]부터 아래로 이어 간다. [overlappedIds]는 그 자리에서 누를 수 있는 스티커이며 맨 위부터 놓인다. */
     fun start(
         position: Offset,
         touchedId: Long,
@@ -23,7 +23,12 @@ internal class StickerTapCycle(private val radiusPx: Float) {
     ) {
         start = position
         currentId = touchedId
-        order = listOf(element = touchedId) + (overlappedIds - touchedId)
+        // 핸들은 스티커의 터치 영역보다 바깥까지 눌린다.
+        order = if (touchedId in overlappedIds) {
+            overlappedIds
+        } else {
+            listOf(element = touchedId) + overlappedIds
+        }
     }
 
     /** 이어지는 탭이면 지금 고른 스티커를, 아니면 null을 반환한다. */

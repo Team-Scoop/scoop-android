@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -49,19 +50,19 @@ internal fun StickerOutline.overflows(
         centerY + bounds.bottom * side > area.height + tolerancePx
 }
 
-/** [area] 크기의 사진에 놓인 스티커가 [position]에서 보이는지 판단한다. */
-internal fun StickerOutline.contains(
+/** [area] 크기의 사진에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */
+internal fun StickerTransform.touchAreaContains(
     position: Offset,
-    transform: StickerTransform,
     area: IntSize,
+    insetPx: Float,
 ): Boolean {
-    val side = transform.scale * area.width
-    val x = (position.x - transform.centerX * area.width) / side
-    val y = (position.y - transform.centerY * area.height) / side
-    val radians = transform.rotationDegrees * PI.toFloat() / 180f
+    val reach = scale * area.width / 2f + insetPx
+    val x = position.x - centerX * area.width
+    val y = position.y - centerY * area.height
+    val radians = rotationDegrees * PI.toFloat() / 180f
     val cos = cos(x = radians)
     val sin = sin(x = radians)
-    return contains(point = Offset(x = x * cos + y * sin, y = y * cos - x * sin))
+    return abs(x = x * cos + y * sin) <= reach && abs(x = y * cos - x * sin) <= reach
 }
 
 /** [bounds]가 null이 아니면 그 자리의 캔버스 모양으로 자른다. 그리기 단계에서만 읽는다. */
