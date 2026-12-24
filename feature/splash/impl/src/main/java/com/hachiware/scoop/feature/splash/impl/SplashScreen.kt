@@ -17,7 +17,7 @@ internal fun SplashScreen(
     LottieAnimation(
         composition = composition,
         progress = progress,
-        contentScale = ContentScale.Inside,
+        contentScale = ContentScale.Crop,
         modifier = Modifier
             .fillMaxSize()
             .background(color = Color.Black),
