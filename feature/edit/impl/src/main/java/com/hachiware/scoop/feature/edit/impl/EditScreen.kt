@@ -106,9 +106,6 @@ private const val ModeTransitionMillis = 300
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
 
-/** 출력 영역이 작아져도 배경이 화면 끝까지 닿도록 긴 변의 몇 배만큼 사방으로 넓힐지 정한다. 남는 부분은 부모가 자른다. */
-private const val BackgroundReachFactor = 4f
-
 private val StickerDimHeight = 52.dp
 private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
 
@@ -212,6 +209,7 @@ internal fun EditScreen(
                     EditBackground(
                         gradient = uiState.backgroundGradient,
                         canvasHorizontalPadding = { canvasHorizontalPadding.value },
+                        outsideReach = { overflowState.outsideReach },
                         modifier = Modifier
                             .matchParentSize()
                             .clip(shape = CanvasContainerShape),
@@ -401,6 +399,7 @@ private fun EditHistoryButtons(
 private fun EditBackground(
     gradient: PhotoGradient?,
     canvasHorizontalPadding: () -> Dp,
+    outsideReach: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val top by animateColorAsState(
@@ -424,7 +423,7 @@ private fun EditBackground(
             modifier = Modifier
                 .canvasSize(aspectRatio = ExportSize.Story.aspectRatio)
                 .drawBehind {
-                    val reach = size.maxDimension * BackgroundReachFactor
+                    val reach = outsideReach()
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(top, bottom),

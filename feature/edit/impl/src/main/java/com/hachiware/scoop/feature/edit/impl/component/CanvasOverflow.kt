@@ -37,8 +37,10 @@ internal class CanvasOverflowState {
         private set
 
     /** 캔버스와 그 바깥 여백을 모두 담는 편집 영역의 크기다. */
-    var containerSize by mutableStateOf(value = IntSize.Zero)
-        private set
+    private var containerSize by mutableStateOf(value = IntSize.Zero)
+
+    /** 캔버스는 편집 영역 안에 있으므로, 사방으로 이만큼 넓히면 어디에 놓여도 편집 영역 끝까지 덮는다. */
+    val outsideReach: Float get() = maxOf(a = containerSize.width, b = containerSize.height).toFloat()
 
     val isOverflowing: Boolean by derivedStateOf { checks.values.any { check -> check() } }
 
@@ -86,8 +88,7 @@ internal fun Modifier.dimOutsideCanvas(state: CanvasOverflowState): Modifier =
             drawContent()
             val progress = state.dimProgress.value
             if (progress == 0f) return@drawWithContent
-            // 캔버스는 편집 영역 안에 있으므로, 그 긴 변만큼 사방으로 넓히면 어디에 놓여도 끝까지 덮는다.
-            val reach = maxOf(a = state.containerSize.width, b = state.containerSize.height).toFloat()
+            val reach = state.outsideReach
             clipRect(clipOp = ClipOp.Difference) {
                 drawRect(
                     color = ScoopColors.overlayDimLight,
