@@ -1,6 +1,11 @@
 package com.hachiware.scoop.core.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,6 +37,8 @@ import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
+private const val SlideMillis = 250
+
 /**
  * 하단 고정 [ScoopBottomBar]의 배치·치수·색상 기본값.
  * 스타일이나 간격 변경 시 이 객체의 토큰만 수정해 일괄 반영할 수 있다.
@@ -60,6 +67,18 @@ object ScoopBottomBarDefaults {
 
     /** 스크롤 콘텐츠 하단에 확보할 바텀 바 여유 공간. */
     val ReservedBottomSpace: Dp = BarHeight
+
+    /** 화면 아래에서 올라오는 등장. 바텀 바와 자리를 바꾸는 하단 버튼에도 써서 움직임을 맞춘다. */
+    val EnterTransition: EnterTransition = slideInVertically(
+        animationSpec = tween(durationMillis = SlideMillis),
+        initialOffsetY = { fullHeight -> fullHeight },
+    )
+
+    /** 화면 아래로 내려가는 퇴장. 바텀 바와 자리를 바꾸는 하단 버튼에도 써서 움직임을 맞춘다. */
+    val ExitTransition: ExitTransition = slideOutVertically(
+        animationSpec = tween(durationMillis = SlideMillis),
+        targetOffsetY = { fullHeight -> fullHeight },
+    )
 }
 
 /**

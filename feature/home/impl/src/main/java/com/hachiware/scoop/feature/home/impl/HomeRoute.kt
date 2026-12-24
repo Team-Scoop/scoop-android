@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,11 +71,6 @@ internal fun HomeRoute(
 
     LaunchedEffect(key1 = uiState.isTemplateSelectorVisible) {
         onBottomBarVisibilityChange(!uiState.isTemplateSelectorVisible)
-    }
-    DisposableEffect(key1 = Unit) {
-        onDispose {
-            onBottomBarVisibilityChange(true)
-        }
     }
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)

@@ -21,6 +21,8 @@ import com.hachiware.scoop.core.designsystem.component.ScoopBrandTopBar
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
+import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
+import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 
 private val ArchivePreviewImageSize = 160.dp
@@ -33,7 +35,10 @@ internal fun ArchiveScreen(
 ) {
     Scaffold(
         topBar = {
-            ScoopBrandTopBar(onSearchClick = onSearchClick)
+            ScoopBrandTopBar(
+                onSearchClick = onSearchClick,
+                modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
+            )
         },
         containerColor = ScoopColors.bgBase,
     ) { innerPadding ->

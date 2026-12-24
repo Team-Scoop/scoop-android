@@ -14,12 +14,14 @@ import kotlinx.coroutines.flow.Flow
 /** 본 앱과 데모 앱이 보관함 탭 목적지를 등록한다. */
 fun EntryProviderScope<NavKey>.registerArchiveScreen(
     onSearchClick: () -> Unit = {},
+    onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
     entry<ArchiveKey> {
         val viewModel = hiltViewModel<ArchiveViewModel>()
         ArchiveRoute(
             viewModel = viewModel,
             onSearchClick = onSearchClick,
+            onBottomBarVisibilityChange = onBottomBarVisibilityChange,
         )
     }
 }
@@ -29,8 +31,13 @@ fun EntryProviderScope<NavKey>.registerArchiveScreen(
 internal fun ArchiveRoute(
     viewModel: ArchiveViewModel,
     onSearchClick: () -> Unit,
+    onBottomBarVisibilityChange: (Boolean) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(key1 = uiState.isSelectionMode) {
+        onBottomBarVisibilityChange(!uiState.isSelectionMode)
+    }
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     ArchiveScreen(
