@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -12,7 +12,6 @@ import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
-import com.hachiware.scoop.feature.edit.impl.component.resourceStickerKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
@@ -20,6 +19,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
+import com.hachiware.scoop.feature.edit.impl.sticker.resourceStickerKey
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

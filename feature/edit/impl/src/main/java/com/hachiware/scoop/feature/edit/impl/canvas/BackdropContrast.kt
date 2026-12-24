@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState

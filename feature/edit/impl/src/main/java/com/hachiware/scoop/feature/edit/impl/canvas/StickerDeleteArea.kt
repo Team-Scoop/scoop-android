@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,6 +44,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt

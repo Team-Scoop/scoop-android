@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.sticker
 
 import androidx.annotation.DrawableRes
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory

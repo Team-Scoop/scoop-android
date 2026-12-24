@@ -20,7 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.feature.edit.api.EditKey
-import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
+import com.hachiware.scoop.feature.edit.impl.canvas.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.export.EditExport

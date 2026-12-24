@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.sticker
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

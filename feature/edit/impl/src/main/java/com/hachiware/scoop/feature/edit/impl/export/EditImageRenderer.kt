@@ -18,10 +18,10 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
-import com.hachiware.scoop.feature.edit.impl.component.fittedPhotoSize
-import com.hachiware.scoop.feature.edit.impl.component.loadFileSticker
-import com.hachiware.scoop.feature.edit.impl.component.stickerDrawableRes
-import com.hachiware.scoop.feature.edit.impl.component.stickerFilePath
+import com.hachiware.scoop.feature.edit.impl.canvas.fittedPhotoSize
+import com.hachiware.scoop.feature.edit.impl.sticker.loadFileSticker
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerDrawableRes
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerFilePath
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,7 +127,7 @@ internal class EditImageRenderer @Inject constructor(
         drawRect(0f, 0f, size.width.toFloat(), size.height.toFloat(), paint)
     }
 
-    /** 화면의 [com.hachiware.scoop.feature.edit.impl.component.EditPhoto]와 같은 배치 규칙을 유지해야 한다. */
+    /** 화면의 [com.hachiware.scoop.feature.edit.impl.canvas.EditPhoto]와 같은 배치 규칙을 유지해야 한다. */
     private fun Canvas.drawPhoto(photo: Bitmap, transform: StickerTransform, size: ExportSize) {
         val fitted = fittedPhotoSize(
             aspectRatio = photo.width.toFloat() / photo.height,

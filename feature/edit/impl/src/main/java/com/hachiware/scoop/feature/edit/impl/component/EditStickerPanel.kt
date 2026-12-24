@@ -42,6 +42,10 @@ import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedBounds
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
+import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerOutline
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerDrawableRes
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerKeys
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
 

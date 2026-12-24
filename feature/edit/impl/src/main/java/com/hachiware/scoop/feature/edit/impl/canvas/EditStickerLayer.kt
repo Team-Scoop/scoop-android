@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -43,6 +43,8 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerOutline
+import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerPainter
 
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
