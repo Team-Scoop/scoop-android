@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import com.airbnb.lottie.LottieComposition
 import com.airbnb.lottie.compose.LottieAnimation
-import com.hachiware.scoop.core.designsystem.color.ScoopColors
 
 @Composable
 internal fun SplashScreen(
@@ -20,6 +20,6 @@ internal fun SplashScreen(
         contentScale = ContentScale.Inside,
         modifier = Modifier
             .fillMaxSize()
-            .background(color = ScoopColors.bgBase),
+            .background(color = Color.Black),
     )
 }
