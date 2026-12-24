@@ -35,6 +35,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -96,6 +99,9 @@ private val BottomBarBottomSpacing = 50.dp
 private const val ModeTransitionMillis = 300
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
+
+/** 출력 영역이 작아져도 배경이 화면 끝까지 닿도록 긴 변의 몇 배만큼 사방으로 넓힐지 정한다. 남는 부분은 부모가 자른다. */
+private const val BackgroundReachFactor = 4f
 
 private val StickerDimHeight = 52.dp
 private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
@@ -191,6 +197,7 @@ internal fun EditScreen(
                 ) {
                     EditBackground(
                         gradient = uiState.backgroundGradient,
+                        canvasHorizontalPadding = { canvasHorizontalPadding.value },
                         modifier = Modifier
                             .matchParentSize()
                             .clip(shape = CanvasContainerShape),
@@ -365,9 +372,14 @@ private fun EditHistoryButtons(
     }
 }
 
+/**
+ * 결과물과 색이 같도록 그라데이션을 [EditCanvas]의 출력 영역 위아래 끝에 맞추고, 그 바깥은 양 끝 색으로 채운다.
+ * 출력 영역을 놓는 규칙은 [EditCanvas]와 같아야 한다.
+ */
 @Composable
 private fun EditBackground(
     gradient: PhotoGradient?,
+    canvasHorizontalPadding: () -> Dp,
     modifier: Modifier = Modifier,
 ) {
     val top by animateColorAsState(
@@ -382,15 +394,28 @@ private fun EditBackground(
     )
 
     Box(
-        modifier = modifier.background(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    top,
-                    bottom
-                )
-            )
+        modifier = modifier
+            .canvasPadding(horizontal = canvasHorizontalPadding)
+            .statusBarsPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .canvasSize(aspectRatio = ExportSize.Story.aspectRatio)
+                .drawBehind {
+                    val reach = size.maxDimension * BackgroundReachFactor
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(top, bottom),
+                            startY = 0f,
+                            endY = size.height,
+                        ),
+                        topLeft = Offset(x = -reach, y = -reach),
+                        size = Size(width = size.width + reach * 2, height = size.height + reach * 2),
+                    )
+                },
         )
-    )
+    }
 }
 
 /**
