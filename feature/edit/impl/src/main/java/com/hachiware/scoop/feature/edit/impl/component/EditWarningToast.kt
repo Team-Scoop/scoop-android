@@ -54,7 +54,7 @@ internal fun EditOverflowWarning(
         enter = fadeIn(animationSpec = tween(durationMillis = OverflowWarningTransitionMillis)),
         exit = fadeOut(animationSpec = tween(durationMillis = OverflowWarningTransitionMillis)),
     ) {
-        EditWarningToast(message = "사진 밖으로 나온 부분은 저장되지 않아요")
+        EditWarningToast(message = "영역 밖으로 나온 부분은 저장되지 않아요")
     }
 }
 
@@ -95,6 +95,6 @@ internal fun EditWarningToast(
 @Composable
 private fun EditWarningToastPreview() {
     Box(modifier = Modifier.padding(all = ScoopSpacing.spacing20)) {
-        EditWarningToast(message = "사진 밖으로 나온 부분은 저장되지 않아요")
+        EditWarningToast(message = "영역 밖으로 나온 부분은 저장되지 않아요")
     }
 }
