@@ -32,7 +32,10 @@ class EditReducerStickerOrderTest {
 
     @Test
     fun moveWithoutShakeKeepsOrder() {
-        assertEquals(listOf(elements = arrayOf(0L, 1L, 2L)), initial.commit(bringToFront = false).order)
+        assertEquals(
+            listOf(elements = arrayOf(0L, 1L, 2L)),
+            initial.commit(bringToFront = false).order
+        )
     }
 
     @Test

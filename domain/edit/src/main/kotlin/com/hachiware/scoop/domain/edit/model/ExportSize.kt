@@ -1,43 +1,13 @@
 package com.hachiware.scoop.domain.edit.model
 
-import kotlin.math.abs
-import kotlin.math.roundToInt
-
+/** 편집 캔버스와 저장·공유하는 결과물의 크기다. 사진 비율과 상관없이 스토리 비율로 고정한다. */
 data class ExportSize(
     val width: Int,
     val height: Int,
 ) {
+    val aspectRatio: Float get() = width.toFloat() / height
+
     companion object {
-        private const val SquareSide = 1080
-        private const val StoryWidth = 1080
-        private const val StoryHeight = 1920
-        private const val OriginalLongSide = 1920
-
-        private const val SquareRatio = 1f
-        private const val StoryRatio = StoryWidth.toFloat() / StoryHeight
-
-        private const val RatioTolerance = 0.01f
-
-        val Story = ExportSize(width = StoryWidth, height = StoryHeight)
-
-        fun of(canvasWidth: Int, canvasHeight: Int): ExportSize {
-            require(value = canvasWidth > 0 && canvasHeight > 0)
-            val ratio = canvasWidth.toFloat() / canvasHeight
-            return when {
-                ratio.isCloseTo(target = SquareRatio) -> ExportSize(width = SquareSide, height = SquareSide)
-                ratio.isCloseTo(target = StoryRatio) -> Story
-                ratio >= SquareRatio -> ExportSize(
-                    width = OriginalLongSide,
-                    height = (OriginalLongSide / ratio).roundToInt().coerceAtLeast(minimumValue = 1),
-                )
-
-                else -> ExportSize(
-                    width = (OriginalLongSide * ratio).roundToInt().coerceAtLeast(minimumValue = 1),
-                    height = OriginalLongSide,
-                )
-            }
-        }
-
-        private fun Float.isCloseTo(target: Float): Boolean = abs(x = this - target) <= target * RatioTolerance
+        val Story = ExportSize(width = 1080, height = 1920)
     }
 }

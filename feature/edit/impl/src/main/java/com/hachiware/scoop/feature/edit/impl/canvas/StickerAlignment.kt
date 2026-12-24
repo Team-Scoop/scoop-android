@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.Animatable
@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.shape.ScoopStroke
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.sticker.StickerOutline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -30,10 +31,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** 사진 가장자리에서 안내선까지의 거리다. 스티커의 끝이 선에 닿으면 붙는다. */
+/** 캔버스 가장자리에서 안내선까지의 거리다. 스티커의 끝이 선에 닿으면 붙는다. */
 private val EdgeInset = 20.dp
 
-/** 스티커의 끝이 사진 가장자리까지 이 거리부터 [EdgeInset]까지 다가가는 동안 안내선이 점점 진해진다. */
+/** 스티커의 끝이 캔버스 가장자리까지 이 거리부터 [EdgeInset]까지 다가가는 동안 안내선이 점점 진해진다. */
 private val EdgeApproach = 30.dp
 
 /** 붙은 자리에서 손가락이 이만큼 벗어나면 떨어진다. */
@@ -196,7 +197,7 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
 
     /**
      * 정렬 기준은 회전한 상태에서 [outline]의 불투명 픽셀이 닿는 상하좌우 끝이다.
-     * 가장자리는 사진 크기인 [layer]의 가장자리이고, 중앙은 [canvas]의 중앙이며, 안내선은 [canvas] 전체에 긋는다.
+     * 중앙과 가장자리는 저장되는 영역인 [layer]를 기준으로 하고, 안내선은 [canvas] 전체에 긋는다.
      */
     fun start(
         transform: StickerTransform,
@@ -241,14 +242,14 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
         }
 
         xAxis = axis(
-            middle = canvas.center.x,
+            middle = layer.width / 2f,
             max = layer.width.toFloat(),
             startExtent = -opaque.left * side,
             endExtent = opaque.right * side,
             start = transform.centerX * layer.width,
         )
         yAxis = axis(
-            middle = canvas.center.y,
+            middle = layer.height / 2f,
             max = layer.height.toFloat(),
             startExtent = -opaque.top * side,
             endExtent = opaque.bottom * side,
@@ -408,8 +409,8 @@ private fun AlignmentGuideLine(
         val alpha = fade.value * (line?.opacity ?: 1f)
         if (alpha == 0f) return@Canvas
         val bounds = canvasBounds()
-        // 사라지는 동안의 중앙선은 안내선 정보가 없어 위치를 캔버스에서 구한다.
-        val position = line?.position ?: if (vertical) bounds.center.x else bounds.center.y
+        // 사라지는 동안의 중앙선은 안내선 정보가 없어 레이어의 중앙에 긋는다.
+        val position = line?.position ?: if (vertical) size.width / 2f else size.height / 2f
         drawLine(
             color = color.value,
             start = if (vertical) Offset(

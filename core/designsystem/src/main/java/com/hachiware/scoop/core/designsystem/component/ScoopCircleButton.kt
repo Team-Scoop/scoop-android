@@ -41,10 +41,10 @@ fun ScoopUndoButton(
         contentDescription = "실행 취소",
         onClick = onClick,
         modifier = modifier,
-        containerColor = ScoopColors.overlayDimLight,
-        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabled,
+        containerColor = ScoopColors.overlayDim,
+        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabledOnPhoto,
         enabled = enabled,
-        pressedContainerColor = ScoopColors.overlayDim,
+        pressedContainerColor = ScoopColors.overlayDimStrong,
     )
 }
 
@@ -60,10 +60,10 @@ fun ScoopRedoButton(
         contentDescription = "다시 실행",
         onClick = onClick,
         modifier = modifier,
-        containerColor = ScoopColors.overlayDimLight,
-        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabled,
+        containerColor = ScoopColors.overlayDim,
+        contentColor = if (enabled) ScoopColors.textOnPhoto else ScoopColors.textDisabledOnPhoto,
         enabled = enabled,
-        pressedContainerColor = ScoopColors.overlayDim,
+        pressedContainerColor = ScoopColors.overlayDimStrong,
         mirrorIcon = true,
     )
 }
@@ -132,7 +132,7 @@ private fun ScoopCircleButtonOnPhotoPreview() {
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
         ScoopUndoButton(onClick = {})
-        ScoopRedoButton(onClick = {})
+        ScoopRedoButton(onClick = {}, enabled = false)
     }
 }
 

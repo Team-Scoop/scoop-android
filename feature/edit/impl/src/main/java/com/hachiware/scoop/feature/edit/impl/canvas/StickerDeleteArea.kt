@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,6 +44,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -159,10 +160,14 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     }
 
     /** 마지막으로 손가락이 닿은 위치를 [layer] 기준으로 바꾼다. */
-    fun downPositionIn(layer: LayoutCoordinates): Offset? {
+    fun downPositionIn(layer: LayoutCoordinates): Offset? =
+        positionIn(layer = layer, position = downPosition)
+
+    /** 제스처로 받은 [position]을 [layer] 기준으로 바꾼다. */
+    fun positionIn(layer: LayoutCoordinates, position: Offset): Offset? {
         val area = attachedArea() ?: return null
         if (!layer.isAttached) return null
-        return layer.localPositionOf(sourceCoordinates = area, relativeToSource = downPosition)
+        return layer.localPositionOf(sourceCoordinates = area, relativeToSource = position)
     }
 
     fun onAreaPlaced(coordinates: LayoutCoordinates) {

@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,7 +24,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -41,16 +39,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
-import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerOutline
+import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerPainter
 
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
     val onTransformCommit: (id: Long, transform: StickerTransform, bringToFront: Boolean) -> Unit,
-    /** 조작을 마친 스티커가 사진 밖으로 나가 있으면 한 번 호출한다. */
+    val onPhotoTransformCommit: (transform: StickerTransform) -> Unit,
+    /** 조작을 마친 스티커가 캔버스 밖으로 나가 있으면 한 번 호출한다. */
     val onOverflow: () -> Unit,
     val onDuplicateClick: (id: Long) -> Unit,
     val onDelete: (id: Long) -> Unit,
@@ -60,6 +60,7 @@ internal data class StickerLayerCallbacks(
         val None = StickerLayerCallbacks(
             onGestureStart = {},
             onTransformCommit = { _, _, _ -> },
+            onPhotoTransformCommit = {},
             onOverflow = {},
             onDuplicateClick = {},
             onDelete = {},
@@ -75,6 +76,7 @@ private class StickerTouchTarget(
 )
 
 /**
+ * [photo]는 스티커와 안내선보다 아래에 놓이며, 좌표를 계산할 수 있도록 이 레이어의 배치 정보를 받는다.
  * 제스처 도중이나 캔버스 크기가 바뀌는 동안 리컴포지션이 일어나지 않도록
  * 스티커의 위치·크기는 레이아웃 단계에서, 회전은 그리기 단계에서 읽는다.
  */
@@ -85,8 +87,11 @@ internal fun EditStickerLayer(
     interactive: Boolean,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
+    photo: @Composable (layerCoordinates: LayoutCoordinatesHolder) -> Unit = {},
 ) {
     val currentCallbacks by rememberUpdatedState(newValue = callbacks)
     val layerCoordinates = remember { LayoutCoordinatesHolder() }
@@ -163,18 +168,9 @@ internal fun EditStickerLayer(
     }
 
     Box(
-        modifier = modifier
-            .onPlaced { coordinates -> layerCoordinates.value = coordinates }
-            .then(
-                other = if (interactive) {
-                    Modifier.pointerInput(key1 = Unit) {
-                        detectTapGestures { currentCallbacks.onCanvasTap() }
-                    }
-                } else {
-                    Modifier
-                },
-            ),
+        modifier = modifier.onPlaced { coordinates -> layerCoordinates.value = coordinates },
     ) {
+        photo(layerCoordinates)
         if (interactive) {
             StickerAlignmentGuides(
                 state = deleteState.alignment,
@@ -198,6 +194,8 @@ internal fun EditStickerLayer(
                     layerCoordinates = layerCoordinates,
                     callbacks = callbacks,
                     deleteState = deleteState,
+                    overflowState = overflowState,
+                    backdropState = backdropState,
                     movableArea = movableArea,
                     touchTargets = touchTargets,
                     onBodyDown = { pointerId ->
@@ -230,6 +228,8 @@ private fun PlacedStickerItem(
     layerCoordinates: LayoutCoordinatesHolder,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     movableArea: () -> LayoutCoordinates?,
     touchTargets: MutableMap<Long, StickerTouchTarget>,
     onBodyDown: (pointerId: PointerId) -> Unit,
@@ -248,6 +248,7 @@ private fun PlacedStickerItem(
     val currentContinueTapCycle by rememberUpdatedState(newValue = continueTapCycle)
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
+    val rotationSnap = rememberRotationSnapState()
     val density = LocalDensity.current
     val outline by rememberStickerOutline(stickerKey = sticker.stickerKey)
     val painter = rememberStickerPainter(stickerKey = sticker.stickerKey) ?: return
@@ -260,6 +261,15 @@ private fun PlacedStickerItem(
     var raised by remember { mutableStateOf(value = false) }
     val shakeDetector = remember(key1 = density) {
         StickerShakeDetector(minSwingPx = with(receiver = density) { ShakeMinSwing.toPx() })
+    }
+    val isOverflowing by remember(key1 = density, key2 = overflowState) {
+        derivedStateOf {
+            outline.overflows(
+                transform = transform(),
+                area = overflowState.canvasSize,
+                tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
+            )
+        }
     }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
@@ -285,36 +295,24 @@ private fun PlacedStickerItem(
         )
     }
 
-    // 중심이 이동 가능 영역 밖으로 더 나가지 않게 한다. 이미 밖에 있던 스티커를 끌어당기지는 않는다.
-    fun StickerTransform.keptInMovableArea(): StickerTransform {
-        val layer =
-            layerCoordinates.value?.takeIf { coordinates -> coordinates.isAttached } ?: return this
-        val area =
-            currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached } ?: return this
-        val bounds = layer.localBoundingBoxOf(sourceCoordinates = area, clipBounds = false)
-        val width = layer.size.width.toFloat()
-        val height = layer.size.height.toFloat()
-        val origin = committedTransform
-        return copy(
-            centerX = centerX.coerceIn(
-                minimumValue = minOf(a = bounds.left / width, b = origin.centerX),
-                maximumValue = maxOf(a = bounds.right / width, b = origin.centerX),
-            ),
-            centerY = centerY.coerceIn(
-                minimumValue = minOf(a = bounds.top / height, b = origin.centerY),
-                maximumValue = maxOf(a = bounds.bottom / height, b = origin.centerY),
-            ),
-        )
-    }
+    fun StickerTransform.keptInMovableArea(): StickerTransform = keptInMovableArea(
+        origin = committedTransform,
+        layer = layerCoordinates.value,
+        area = currentMovableArea(),
+    )
 
     fun updateLive(canvasPan: Offset, zoom: Float, rotation: Float) {
         val canvasSize = layerCoordinates.value?.size ?: return
         if (canvasSize.width == 0 || canvasSize.height == 0) return
+        val rotated = rotationSnap.rotate(delta = rotation)
+        if (rotated.snapped) {
+            hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.TextHandleMove)
+        }
         val next = transform().transformed(
             panX = canvasPan.x / canvasSize.width,
             panY = canvasPan.y / canvasSize.height,
             zoom = zoom,
-            rotationDelta = rotation,
+            rotationDelta = rotated.delta,
         )
         liveTransform = next.keptInMovableArea()
     }
@@ -364,18 +362,10 @@ private fun PlacedStickerItem(
         // 첫 움직임이 크면 그것도 한 번 흔든 것이므로 함께 센다.
         shakeDetector.move(delta = overSlop, uptimeMillis = uptimeMillis)
         val layer = layerCoordinates.value ?: return false
-        val canvasArea = currentMovableArea()?.takeIf { coordinates -> coordinates.isAttached }
         deleteState.alignment.start(
             transform = transform(),
             layer = layer.size,
-            canvas = canvasArea
-                ?.let { area ->
-                    layer.localBoundingBoxOf(
-                        sourceCoordinates = area,
-                        clipBounds = false
-                    )
-                }
-                ?: layer.size.toSize().toRect(),
+            canvas = layer.boundsOf(area = currentMovableArea()),
             outline = outline,
             density = density,
             uptimeMillis = downUptimeMillis,
@@ -432,14 +422,7 @@ private fun PlacedStickerItem(
             return
         }
         commitLive()
-        val layer = layerCoordinates.value ?: return
-        if (!released || !manipulated) return
-        val overflowed = outline.overflows(
-            transform = transform(),
-            area = layer.size,
-            tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
-        )
-        if (overflowed) currentCallbacks.onOverflow()
+        if (released && manipulated && isOverflowing) currentCallbacks.onOverflow()
     }
 
     fun center(): Offset? {
@@ -459,7 +442,7 @@ private fun PlacedStickerItem(
                 pointerId = pointerId,
                 resizeCenter = resizeCenter,
                 onTap = onTap,
-                onTransform = { pan, zoom, rotation ->
+                onTransform = { pan, zoom, rotation, _ ->
                     if (pan != Offset.Zero || zoom != 1f || rotation != 0f) manipulated = true
                     updateLive(canvasPan = pan, zoom = zoom, rotation = rotation)
                 },
@@ -472,6 +455,7 @@ private fun PlacedStickerItem(
         if (claimed) {
             isPressed = true
             manipulated = false
+            rotationSnap.start(rotationDegrees = transform().rotationDegrees)
             currentCallbacks.onGestureStart(stickerId)
         }
     }
@@ -502,6 +486,24 @@ private fun PlacedStickerItem(
             },
         )
         onDispose { touchTargets.remove(key = stickerId) }
+    }
+
+    DisposableEffect(key1 = stickerId, key2 = overflowState, key3 = density) {
+        overflowState.register(id = stickerId, isOverflowing = { isOverflowing })
+        onDispose { overflowState.unregister(id = stickerId) }
+    }
+    DisposableEffect(key1 = backdropState) {
+        backdropState.registerSticker(id = stickerId) {
+            val image = outline.image.takeUnless { deleted }
+            image?.let {
+                PlacedImage(
+                    transform = transform(),
+                    fitted = image.size * overflowState.canvasSize.width.toFloat(),
+                    luminance = image.luminance,
+                )
+            }
+        }
+        onDispose { backdropState.unregisterSticker(id = stickerId) }
     }
 
     // 작은 스티커는 모서리 터치 영역이 가운데까지 덮으므로, 가운데를 누르면 크기 조절 대신 이동한다.
@@ -540,7 +542,7 @@ private fun PlacedStickerItem(
             zIndex = zIndex,
         )
         .graphicsLayer {
-            rotationZ = transform().rotationDegrees
+            rotationZ = transform().rotationDegrees + rotationSnap.visualOffset
             alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
         }
 
@@ -626,6 +628,7 @@ private const val PressTransitionMillis = 150
 @Preview(name = "EditStickerLayer", showBackground = true, widthDp = 320, heightDp = 400)
 @Composable
 private fun EditStickerLayerPreview() {
+    val overflowState = rememberCanvasOverflowState()
     EditStickerLayer(
         stickers = listOf(
             PlacedSticker(
@@ -653,6 +656,8 @@ private fun EditStickerLayerPreview() {
         interactive = true,
         callbacks = StickerLayerCallbacks.None,
         deleteState = rememberStickerDeleteState(),
+        overflowState = overflowState,
+        backdropState = remember { BackdropState(overflowState = overflowState) },
         movableArea = { null },
         modifier = Modifier
             .fillMaxSize()

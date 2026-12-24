@@ -36,6 +36,9 @@ object ScoopColors {
     /** 사진 위 텍스트 */
     val textOnPhoto: Color = PrimitiveColor.White
 
+    /** 사진 위에 놓인 비활성 텍스트·아이콘. 배경색과 상관없이 보이도록 회색 대신 반투명 흰색을 쓴다. */
+    val textDisabledOnPhoto: Color = PrimitiveColor.White.copy(alpha = 0.5f)
+
     /** 흰 배경 위 텍스트 */
     val textOnInverse: Color = PrimitiveColor.Gray900
 

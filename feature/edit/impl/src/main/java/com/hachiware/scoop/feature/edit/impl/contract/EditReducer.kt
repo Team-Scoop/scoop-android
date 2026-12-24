@@ -14,7 +14,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             sideEffects = listOf(
                 EditSideEffect.LoadEdit,
                 EditSideEffect.ObserveMyStickers,
-                EditSideEffect.LoadBackgroundGradient(imageUri = currentState.imageUri),
+                EditSideEffect.LoadPhotoColors(imageUri = currentState.imageUri),
             ),
         )
 
@@ -22,8 +22,11 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(title = event.title),
         )
 
-        is EditEvent.BackgroundGradientLoaded -> ReducerResult(
-            newState = currentState.copy(backgroundGradient = event.gradient),
+        is EditEvent.PhotoColorsLoaded -> ReducerResult(
+            newState = currentState.copy(
+                backgroundGradient = event.colors.gradient,
+                photoLuminance = event.colors.luminance,
+            ),
         )
 
         is EditEvent.TitleChanged -> ReducerResult(
@@ -93,6 +96,14 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             )
         }
 
+        is EditEvent.PhotoTransformCommitted -> ReducerResult(
+            newState = currentState.copy(
+                history = currentState.history.commit(
+                    next = currentState.history.present.copy(photoTransform = event.transform),
+                ),
+            ),
+        )
+
         is EditEvent.StickerOverflowed ->
             if (currentState.hasShownOverflowWarning || currentState.mode != EditMode.Editing) {
                 ReducerResult(newState = currentState)
@@ -158,10 +169,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(
                 newState = currentState.copy(isSaving = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.SaveImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.SaveImage(export = currentState.export),
                 ),
             )
         }
@@ -202,10 +210,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             else -> ReducerResult(
                 newState = currentState.copy(isSharing = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.CreateStoryImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.CreateStoryImage(export = currentState.export),
                 ),
             )
         }
@@ -221,10 +226,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(
                 newState = currentState.copy(isSharing = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.CreateShareSheetImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.CreateShareSheetImage(export = currentState.export),
                 ),
             )
         }

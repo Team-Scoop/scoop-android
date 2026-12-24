@@ -2,7 +2,10 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
+import com.hachiware.scoop.feature.edit.impl.export.EditExport
+import com.hachiware.scoop.feature.edit.impl.export.ImageLuminance
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 internal enum class EditMode {
@@ -35,13 +38,15 @@ internal data class EditUiState(
     val imageUri: String = "",
     val title: String = "",
     val backgroundGradient: PhotoGradient? = null,
+    /** 상태 바와 뒤로 가기 버튼의 색을 정할 때 쓴다. */
+    val photoLuminance: ImageLuminance? = null,
     val mode: EditMode = EditMode.Editing,
     val stickerCategory: StickerCategory = StickerCategory.YearEnd,
     /** 사용자가 저장한 스티커. 최근 것이 앞에 온다. */
     val myStickers: List<MySticker> = emptyList(),
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
-    /** 끌기 등을 마친 스티커가 사진 밖으로 나가 있음을 알리는 중이다. */
+    /** 끌기 등을 마친 스티커가 캔버스 밖으로 나가 있음을 알리는 중이다. */
     val isOverflowWarningVisible: Boolean = false,
     /** 위 경고는 편집 화면에 진입한 뒤 한 번만 띄운다. */
     val hasShownOverflowWarning: Boolean = false,
@@ -52,6 +57,16 @@ internal data class EditUiState(
     val isInstagramPopupVisible: Boolean = false,
 ) {
     val stickers: List<PlacedSticker> get() = history.present.stickers
+
+    val photoTransform: StickerTransform get() = history.present.photoTransform
+
+    val export: EditExport
+        get() = EditExport(
+            imageUri = imageUri,
+            photoTransform = photoTransform,
+            stickers = stickers,
+            background = backgroundGradient,
+        )
 
     val isProcessing: Boolean get() = isSaving || isSharing
 

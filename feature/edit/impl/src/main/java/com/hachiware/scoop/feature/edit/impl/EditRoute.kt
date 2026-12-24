@@ -19,11 +19,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.api.EditKey
-import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
+import com.hachiware.scoop.feature.edit.impl.canvas.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
+import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.share.instagramStoryIntent
 import com.hachiware.scoop.feature.edit.impl.share.isInstagramInstalled
 import com.hachiware.scoop.feature.edit.impl.share.openInstagramInPlayStore
@@ -69,7 +69,7 @@ internal fun EditRoute(
         sideEffect = viewModel.sideEffect,
         loadEdit = viewModel::loadEdit,
         observeMyStickers = viewModel::observeMyStickers,
-        loadBackgroundGradient = viewModel::loadBackgroundGradient,
+        loadPhotoColors = viewModel::loadPhotoColors,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
@@ -119,6 +119,7 @@ internal fun EditRoute(
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
             onTransformCommit = viewModel::onStickerTransformCommit,
+            onPhotoTransformCommit = viewModel::onPhotoTransformCommit,
             onOverflow = viewModel::onStickerOverflow,
             onDuplicateClick = viewModel::onStickerDuplicateClick,
             onDelete = viewModel::onStickerDelete,
@@ -132,12 +133,12 @@ private fun TrackSideEffect(
     sideEffect: Flow<EditSideEffect>,
     loadEdit: () -> Unit,
     observeMyStickers: () -> Unit,
-    loadBackgroundGradient: (imageUri: String) -> Unit,
+    loadPhotoColors: (imageUri: String) -> Unit,
     navigateBack: () -> Unit,
-    saveImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
+    saveImage: (export: EditExport) -> Unit,
     openImage: (imageUri: String) -> Unit,
-    createStoryImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
-    createShareSheetImage: (imageUri: String, stickers: List<PlacedSticker>) -> Unit,
+    createStoryImage: (export: EditExport) -> Unit,
+    createShareSheetImage: (export: EditExport) -> Unit,
     openInstagramStory: (imageUri: String) -> Unit,
     openPlayStore: () -> Unit,
     openShareSheet: (imageUri: String) -> Unit,
@@ -153,20 +154,12 @@ private fun TrackSideEffect(
             when (effect) {
                 is EditSideEffect.LoadEdit -> loadEdit()
                 is EditSideEffect.ObserveMyStickers -> observeMyStickers()
-                is EditSideEffect.LoadBackgroundGradient -> loadBackgroundGradient(effect.imageUri)
+                is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
-                is EditSideEffect.SaveImage -> saveImage(effect.imageUri, effect.stickers)
+                is EditSideEffect.SaveImage -> saveImage(effect.export)
                 is EditSideEffect.OpenImage -> currentOpenImage(effect.imageUri)
-                is EditSideEffect.CreateStoryImage -> createStoryImage(
-                    effect.imageUri,
-                    effect.stickers
-                )
-
-                is EditSideEffect.CreateShareSheetImage -> createShareSheetImage(
-                    effect.imageUri,
-                    effect.stickers,
-                )
-
+                is EditSideEffect.CreateStoryImage -> createStoryImage(effect.export)
+                is EditSideEffect.CreateShareSheetImage -> createShareSheetImage(effect.export)
                 is EditSideEffect.OpenInstagramStory -> currentOpenInstagramStory(effect.imageUri)
                 is EditSideEffect.OpenShareSheet -> currentOpenShareSheet(effect.imageUri)
                 is EditSideEffect.OpenPlayStore -> currentOpenPlayStore()

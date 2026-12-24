@@ -1,0 +1,104 @@
+package com.hachiware.scoop.feature.edit.impl.canvas
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import kotlinx.coroutines.flow.collectLatest
+
+private const val OutsideDimTransitionMillis = 200
+
+/**
+ * 사진이나 스티커가 캔버스 밖으로 나가 있는지 모은다.
+ * 제스처 도중에도 리컴포지션 없이 바뀌도록 사진과 스티커가 저마다 판단하는 함수를 등록한다.
+ */
+@Stable
+internal class CanvasOverflowState {
+    private val checks = mutableStateMapOf<Long, () -> Boolean>()
+
+    var canvasSize by mutableStateOf(value = IntSize.Zero)
+        private set
+
+    /** 캔버스와 그 바깥 여백을 모두 담는 편집 영역의 크기다. */
+    private var containerSize by mutableStateOf(value = IntSize.Zero)
+
+    /** 캔버스는 편집 영역 안에 있으므로, 사방으로 이만큼 넓히면 어디에 놓여도 편집 영역 끝까지 덮는다. */
+    val outsideReach: Float
+        get() = maxOf(
+            a = containerSize.width,
+            b = containerSize.height
+        ).toFloat()
+
+    val isOverflowing: Boolean by derivedStateOf { checks.values.any { check -> check() } }
+
+    /** 캔버스 밖을 어둡게 한 정도이며 0~1이다. */
+    val dimProgress = Animatable(initialValue = 0f)
+
+    fun onCanvasSizeChanged(size: IntSize) {
+        canvasSize = size
+    }
+
+    fun onContainerSizeChanged(size: IntSize) {
+        containerSize = size
+    }
+
+    fun register(id: Long, isOverflowing: () -> Boolean) {
+        checks[id] = isOverflowing
+    }
+
+    fun unregister(id: Long) {
+        checks.remove(key = id)
+    }
+}
+
+@Composable
+internal fun rememberCanvasOverflowState(): CanvasOverflowState {
+    val state = remember { CanvasOverflowState() }
+    LaunchedEffect(key1 = state) {
+        snapshotFlow { state.isOverflowing }.collectLatest { overflowing ->
+            state.dimProgress.animateTo(
+                targetValue = if (overflowing) 1f else 0f,
+                animationSpec = tween(durationMillis = OutsideDimTransitionMillis),
+            )
+        }
+    }
+    return state
+}
+
+/**
+ * 캔버스를 벗어난 것이 있는 동안 저장되지 않는 바깥을 어둡게 덮어 출력 영역을 보여준다.
+ * 캔버스 크기의 요소에 붙이며, 바깥은 부모가 자르는 곳까지 덮는다.
+ */
+internal fun Modifier.dimOutsideCanvas(state: CanvasOverflowState): Modifier =
+    onSizeChanged { size -> state.onCanvasSizeChanged(size = size) }
+        .drawWithContent {
+            drawContent()
+            val progress = state.dimProgress.value
+            if (progress == 0f) return@drawWithContent
+            val reach = state.outsideReach
+            clipRect(clipOp = ClipOp.Difference) {
+                drawRect(
+                    color = ScoopColors.overlayDimLight,
+                    topLeft = Offset(x = -reach, y = -reach),
+                    size = Size(width = size.width + reach * 2, height = size.height + reach * 2),
+                    alpha = progress,
+                )
+            }
+        }

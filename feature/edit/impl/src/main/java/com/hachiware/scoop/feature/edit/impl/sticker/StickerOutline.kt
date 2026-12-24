@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.sticker
 
 import android.content.res.Resources
 import android.graphics.BitmapFactory
@@ -7,7 +7,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalResources
+import com.hachiware.scoop.feature.edit.impl.export.ImageLuminance
+import com.hachiware.scoop.feature.edit.impl.export.imageLuminance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -19,7 +22,11 @@ import kotlin.math.sin
  * 스티커 이미지에서 투명하지 않은 부분의 볼록 껍질이다. 어느 각도로 돌려도 상하좌우 끝은 껍질의 꼭짓점이다.
  * 좌표는 스티커를 그리는 정사각 영역의 중심이 원점이고, 한 변의 길이가 1이다.
  */
-internal class StickerOutline(private val points: List<Offset>) {
+internal class StickerOutline(
+    private val points: List<Offset>,
+    /** 이미지를 읽기 전이거나 읽지 못했으면 null이다. */
+    val image: StickerImageLuminance? = null,
+) {
     fun bounds(rotationDegrees: Float): Rect {
         val radians = rotationDegrees * PI.toFloat() / 180f
         val cos = cos(x = radians)
@@ -44,7 +51,13 @@ internal class StickerOutline(private val points: List<Offset>) {
     }
 }
 
-// 껍질은 작아서 프로세스가 사는 동안 둔다.
+/** 스티커 이미지의 자리별 밝기다. [size]는 스티커를 그리는 정사각 영역의 한 변을 1로 한 이미지 크기다. */
+internal class StickerImageLuminance(
+    val size: Size,
+    val luminance: ImageLuminance,
+)
+
+// 껍질과 밝기는 작아서 프로세스가 사는 동안 둔다.
 private val outlines = ConcurrentHashMap<String, StickerOutline>()
 
 @Composable
@@ -100,6 +113,10 @@ private fun loadStickerOutline(resources: Resources, stickerKey: String): Sticke
         points = convexHull(points = corners).map { corner ->
             Offset(x = (corner.x - width / 2f) / side, y = (corner.y - height / 2f) / side)
         },
+        image = StickerImageLuminance(
+            size = Size(width = width / side, height = height / side),
+            luminance = imageLuminance(pixels = pixels, width = width, height = height),
+        ),
     )
 }
 

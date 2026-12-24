@@ -1,4 +1,4 @@
-package com.hachiware.scoop.feature.edit.impl.component
+package com.hachiware.scoop.feature.edit.impl.canvas
 
 /**
  * 순환해서 고른 스티커가, 그때 함께 겹쳐 있던 스티커보다 먼저 터치를 받게 한다.
