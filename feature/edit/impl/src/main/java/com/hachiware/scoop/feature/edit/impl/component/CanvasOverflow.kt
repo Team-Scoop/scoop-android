@@ -1,6 +1,5 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
-import androidx.core.view.WindowCompat
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import kotlinx.coroutines.flow.collectLatest
 
@@ -68,23 +66,6 @@ internal fun rememberCanvasOverflowState(): CanvasOverflowState {
         }
     }
     return state
-}
-
-/** 캔버스 밖을 어둡게 덮는 동안 상태 바 아이콘을 밝게 하고, 그 뒤에는 원래 색으로 되돌린다. */
-@Composable
-internal fun LightStatusBarIconsWhileDimmed(state: CanvasOverflowState) {
-    val window = LocalActivity.current?.window ?: return
-    LaunchedEffect(key1 = window, key2 = state) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val hadDarkIcons = controller.isAppearanceLightStatusBars
-        try {
-            snapshotFlow { state.isOverflowing }.collect { overflowing ->
-                controller.isAppearanceLightStatusBars = hadDarkIcons && !overflowing
-            }
-        } finally {
-            controller.isAppearanceLightStatusBars = hadDarkIcons
-        }
-    }
 }
 
 /**

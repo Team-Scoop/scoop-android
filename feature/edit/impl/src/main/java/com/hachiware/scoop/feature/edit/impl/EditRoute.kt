@@ -69,7 +69,7 @@ internal fun EditRoute(
         sideEffect = viewModel.sideEffect,
         loadEdit = viewModel::loadEdit,
         observeMyStickers = viewModel::observeMyStickers,
-        loadBackgroundGradient = viewModel::loadBackgroundGradient,
+        loadPhotoColors = viewModel::loadPhotoColors,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
@@ -133,7 +133,7 @@ private fun TrackSideEffect(
     sideEffect: Flow<EditSideEffect>,
     loadEdit: () -> Unit,
     observeMyStickers: () -> Unit,
-    loadBackgroundGradient: (imageUri: String) -> Unit,
+    loadPhotoColors: (imageUri: String) -> Unit,
     navigateBack: () -> Unit,
     saveImage: (export: EditExport) -> Unit,
     openImage: (imageUri: String) -> Unit,
@@ -154,7 +154,7 @@ private fun TrackSideEffect(
             when (effect) {
                 is EditSideEffect.LoadEdit -> loadEdit()
                 is EditSideEffect.ObserveMyStickers -> observeMyStickers()
-                is EditSideEffect.LoadBackgroundGradient -> loadBackgroundGradient(effect.imageUri)
+                is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
                 is EditSideEffect.SaveImage -> saveImage(effect.export)
                 is EditSideEffect.OpenImage -> currentOpenImage(effect.imageUri)

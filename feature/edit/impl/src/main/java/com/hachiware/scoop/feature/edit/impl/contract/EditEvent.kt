@@ -2,12 +2,12 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
-import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
+import com.hachiware.scoop.feature.edit.impl.export.PhotoColors
 
 internal sealed interface EditEvent {
     data object RequestEdit : EditEvent
     data class EditLoaded(val title: String) : EditEvent
-    data class BackgroundGradientLoaded(val gradient: PhotoGradient) : EditEvent
+    data class PhotoColorsLoaded(val colors: PhotoColors) : EditEvent
     data class TitleChanged(val title: String) : EditEvent
     data object NextClicked : EditEvent
     data object BackClicked : EditEvent

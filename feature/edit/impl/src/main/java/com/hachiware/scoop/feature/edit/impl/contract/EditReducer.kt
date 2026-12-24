@@ -14,7 +14,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             sideEffects = listOf(
                 EditSideEffect.LoadEdit,
                 EditSideEffect.ObserveMyStickers,
-                EditSideEffect.LoadBackgroundGradient(imageUri = currentState.imageUri),
+                EditSideEffect.LoadPhotoColors(imageUri = currentState.imageUri),
             ),
         )
 
@@ -22,8 +22,11 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(title = event.title),
         )
 
-        is EditEvent.BackgroundGradientLoaded -> ReducerResult(
-            newState = currentState.copy(backgroundGradient = event.gradient),
+        is EditEvent.PhotoColorsLoaded -> ReducerResult(
+            newState = currentState.copy(
+                backgroundGradient = event.colors.gradient,
+                photoLuminance = event.colors.luminance,
+            ),
         )
 
         is EditEvent.TitleChanged -> ReducerResult(

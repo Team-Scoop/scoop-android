@@ -75,15 +75,15 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    fun loadBackgroundGradient(imageUri: String) {
+    fun loadPhotoColors(imageUri: String) {
         viewModelScope.launch {
             try {
-                val gradient = imageRenderer.loadGradient(imageUri = imageUri)
-                sendEvent(event = EditEvent.BackgroundGradientLoaded(gradient = gradient))
+                val colors = imageRenderer.loadPhotoColors(imageUri = imageUri)
+                sendEvent(event = EditEvent.PhotoColorsLoaded(colors = colors))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                Log.w("EditViewModel", "배경색을 뽑지 못했다.", exception)
+                Log.w("EditViewModel", "사진의 색을 읽지 못했다.", exception)
             }
         }
     }

@@ -86,6 +86,7 @@ internal fun EditStickerLayer(
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
     overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
     photo: @Composable (layerCoordinates: LayoutCoordinatesHolder) -> Unit = {},
@@ -192,6 +193,7 @@ internal fun EditStickerLayer(
                     callbacks = callbacks,
                     deleteState = deleteState,
                     overflowState = overflowState,
+                    backdropState = backdropState,
                     movableArea = movableArea,
                     touchTargets = touchTargets,
                     onBodyDown = { pointerId ->
@@ -225,6 +227,7 @@ private fun PlacedStickerItem(
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
     overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     movableArea: () -> LayoutCoordinates?,
     touchTargets: MutableMap<Long, StickerTouchTarget>,
     onBodyDown: (pointerId: PointerId) -> Unit,
@@ -487,6 +490,19 @@ private fun PlacedStickerItem(
         overflowState.register(id = stickerId, isOverflowing = { isOverflowing })
         onDispose { overflowState.unregister(id = stickerId) }
     }
+    DisposableEffect(key1 = backdropState) {
+        backdropState.registerSticker(id = stickerId) {
+            val image = outline.image.takeUnless { deleted }
+            image?.let {
+                PlacedImage(
+                    transform = transform(),
+                    fitted = image.size * overflowState.canvasSize.width.toFloat(),
+                    luminance = image.luminance,
+                )
+            }
+        }
+        onDispose { backdropState.unregisterSticker(id = stickerId) }
+    }
 
     // 작은 스티커는 모서리 터치 영역이 가운데까지 덮으므로, 가운데를 누르면 크기 조절 대신 이동한다.
     fun PointerInputScope.isCenterDrag(down: PointerInputChange, corner: Offset): Boolean {
@@ -610,6 +626,7 @@ private const val PressTransitionMillis = 150
 @Preview(name = "EditStickerLayer", showBackground = true, widthDp = 320, heightDp = 400)
 @Composable
 private fun EditStickerLayerPreview() {
+    val overflowState = rememberCanvasOverflowState()
     EditStickerLayer(
         stickers = listOf(
             PlacedSticker(
@@ -637,7 +654,8 @@ private fun EditStickerLayerPreview() {
         interactive = true,
         callbacks = StickerLayerCallbacks.None,
         deleteState = rememberStickerDeleteState(),
-        overflowState = rememberCanvasOverflowState(),
+        overflowState = overflowState,
+        backdropState = remember { BackdropState(overflowState = overflowState) },
         movableArea = { null },
         modifier = Modifier
             .fillMaxSize()

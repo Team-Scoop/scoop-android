@@ -28,8 +28,8 @@ import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** 그라데이션 색은 평균만 필요하므로 이 크기의 정사각형으로 줄여 읽는다. */
-private const val GradientSampleSide = 64
+/** 그라데이션 색과 자리별 밝기는 평균만 필요하므로 이 크기의 정사각형으로 줄여 읽는다. */
+private const val ColorSampleSide = 64
 
 /** 크게 확대한 고해상도 사진에서 메모리가 부족하지 않도록 긴 변을 이 크기까지만 읽는다. */
 private const val MaxPhotoSide = 4096f
@@ -52,14 +52,15 @@ internal class EditImageRenderer @Inject constructor(
             result
         }
 
-    suspend fun loadGradient(imageUri: String): PhotoGradient =
+    suspend fun loadPhotoColors(imageUri: String): PhotoColors =
         withContext(context = Dispatchers.IO) {
             val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
-            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+            val sample = ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-                decoder.setTargetSize(GradientSampleSide, GradientSampleSide)
-            }.toPhotoGradient()
+                decoder.setTargetSize(ColorSampleSide, ColorSampleSide)
+            }
+            PhotoColors(gradient = sample.toPhotoGradient(), luminance = sample.toImageLuminance())
         }
 
     private fun decodePhoto(export: EditExport, size: ExportSize): Bitmap {

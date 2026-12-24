@@ -77,6 +77,7 @@ internal fun EditPhoto(
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
     overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     layerCoordinates: LayoutCoordinatesHolder,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
@@ -119,6 +120,22 @@ internal fun EditPhoto(
     DisposableEffect(key1 = imageUri, key2 = overflowState, key3 = density) {
         overflowState.register(id = PhotoGestureId, isOverflowing = { isOverflowing })
         onDispose { overflowState.unregister(id = PhotoGestureId) }
+    }
+    DisposableEffect(key1 = imageUri, key2 = backdropState) {
+        backdropState.photo = {
+            val luminance = backdropState.photoLuminance
+            val canvasSize = overflowState.canvasSize
+            if (luminance == null || aspectRatio == null || canvasSize == IntSize.Zero) {
+                null
+            } else {
+                PlacedImage(
+                    transform = current(),
+                    fitted = fittedSize(width = canvasSize.width, height = canvasSize.height),
+                    luminance = luminance,
+                )
+            }
+        }
+        onDispose { backdropState.photo = { null } }
     }
 
     fun updateLive(pan: Offset, zoom: Float, rotation: Float, pivot: Offset?) {

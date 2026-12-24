@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -54,7 +56,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButtonSize
-import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
 import com.hachiware.scoop.core.designsystem.component.ScoopNextButton
 import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopRedoButton
@@ -65,8 +66,11 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.component.BackdropState
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import com.hachiware.scoop.feature.edit.impl.component.CanvasContainerShape
+import com.hachiware.scoop.feature.edit.impl.component.CanvasOverflowState
+import com.hachiware.scoop.feature.edit.impl.component.EditBackButton
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditPhoto
@@ -75,15 +79,16 @@ import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
-import com.hachiware.scoop.feature.edit.impl.component.LightStatusBarIconsWhileDimmed
 import com.hachiware.scoop.feature.edit.impl.component.PhotoGestureTarget
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
+import com.hachiware.scoop.feature.edit.impl.component.StatusBarContrast
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteArea
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteDim
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
+import com.hachiware.scoop.feature.edit.impl.component.boundsFromRoot
 import com.hachiware.scoop.feature.edit.impl.component.canvasSize
 import com.hachiware.scoop.feature.edit.impl.component.dimOutsideCanvas
 import com.hachiware.scoop.feature.edit.impl.component.photoGestures
@@ -152,6 +157,13 @@ internal fun EditScreen(
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val photoGestureTarget = remember { PhotoGestureTarget() }
+    val overflowState = rememberCanvasOverflowState()
+    val backdropState = remember(key1 = overflowState) { BackdropState(overflowState = overflowState) }
+    SideEffect {
+        backdropState.gradient = uiState.backgroundGradient
+        backdropState.photoLuminance = uiState.photoLuminance
+        backdropState.stickerOrder = uiState.stickers.map { sticker -> sticker.id }
+    }
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
 
     EditSaveResultArea(
@@ -212,6 +224,8 @@ internal fun EditScreen(
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
                         photoGestureTarget = photoGestureTarget,
+                        overflowState = overflowState,
+                        backdropState = backdropState,
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
@@ -223,7 +237,12 @@ internal fun EditScreen(
                             .matchParentSize()
                             .clip(shape = CanvasContainerShape),
                     )
-                    ScoopBackButton(
+                    StatusBarContrast(
+                        state = backdropState,
+                        modifier = Modifier.align(alignment = Alignment.TopCenter),
+                    )
+                    EditBackButton(
+                        state = backdropState,
                         onClick = onBackClick,
                         modifier = Modifier
                             .align(alignment = Alignment.TopStart)
@@ -432,12 +451,11 @@ private fun EditCanvas(
     stickerCallbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
     photoGestureTarget: PhotoGestureTarget,
+    overflowState: CanvasOverflowState,
+    backdropState: BackdropState,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
-    val overflowState = rememberCanvasOverflowState()
-    LightStatusBarIconsWhileDimmed(state = overflowState)
-
     Box(
         modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
@@ -449,9 +467,11 @@ private fun EditCanvas(
             callbacks = stickerCallbacks,
             deleteState = deleteState,
             overflowState = overflowState,
+            backdropState = backdropState,
             movableArea = movableArea,
             modifier = Modifier
                 .canvasSize(aspectRatio = ExportSize.Story.aspectRatio)
+                .onGloballyPositioned { coordinates -> backdropState.canvasBounds = coordinates.boundsFromRoot() }
                 .dimOutsideCanvas(state = overflowState),
         ) { layerCoordinates ->
             EditPhoto(
@@ -461,6 +481,7 @@ private fun EditCanvas(
                 callbacks = stickerCallbacks,
                 deleteState = deleteState,
                 overflowState = overflowState,
+                backdropState = backdropState,
                 layerCoordinates = layerCoordinates,
                 movableArea = movableArea,
                 modifier = Modifier.fillMaxSize(),

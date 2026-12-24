@@ -5,7 +5,7 @@ import com.hachiware.scoop.feature.edit.impl.export.EditExport
 internal sealed interface EditSideEffect {
     data object LoadEdit : EditSideEffect
     data object ObserveMyStickers : EditSideEffect
-    data class LoadBackgroundGradient(val imageUri: String) : EditSideEffect
+    data class LoadPhotoColors(val imageUri: String) : EditSideEffect
     data object NavigateBack : EditSideEffect
     data class SaveImage(val export: EditExport) : EditSideEffect
     data class OpenImage(val imageUri: String) : EditSideEffect
