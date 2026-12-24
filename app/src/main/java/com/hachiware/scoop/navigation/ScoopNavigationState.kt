@@ -5,6 +5,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -50,6 +51,11 @@ internal fun rememberScoopNavigationState(
         )
     }
 
+    // 화면을 회전해도 내려가 있던 바텀 바가 다시 올라왔다 내려가지 않도록 저장한다.
+    val bottomBarVisibilities = topLevelRoutes.associateWith {
+        rememberSaveable { mutableStateOf(value = true) }
+    }
+
     return remember(startRoute, homeRoute, topLevelRoutes) {
         ScoopNavigationState(
             startRoute = startRoute,
@@ -57,6 +63,7 @@ internal fun rememberScoopNavigationState(
             topLevelRoutes = topLevelRoutes,
             activeRootRoute = activeRootRoute,
             backStacks = backStacks,
+            bottomBarVisibilities = bottomBarVisibilities,
         )
     }
 }
@@ -67,6 +74,7 @@ internal class ScoopNavigationState(
     val topLevelRoutes: Set<NavKey>,
     activeRootRoute: MutableState<NavKey>,
     val backStacks: Map<NavKey, NavBackStack<NavKey>>,
+    private val bottomBarVisibilities: Map<NavKey, MutableState<Boolean>>,
 ) {
     var activeRootRoute: NavKey by activeRootRoute
         private set
@@ -74,8 +82,9 @@ internal class ScoopNavigationState(
     val currentDestination: NavKey?
         get() = backStacks[activeRootRoute]?.lastOrNull()
 
+    /** 탭의 첫 화면이고, 그 화면이 [setBottomBarVisible]로 바텀 바를 내리지 않았으면 `true`다. */
     val shouldShowBottomBar: Boolean
-        get() = currentDestination != null && currentDestination in topLevelRoutes
+        get() = bottomBarVisibilities[currentDestination]?.value ?: false
 
     private val stacksInUse: List<NavKey>
         get() = if (activeRootRoute in topLevelRoutes && activeRootRoute != homeRoute) {
@@ -83,6 +92,14 @@ internal class ScoopNavigationState(
         } else {
             listOf(element = activeRootRoute)
         }
+
+    /**
+     * 탭의 첫 화면이 선택 모드 등으로 바텀 바를 내리거나 다시 올린다.
+     * 탭마다 따로 기억하므로 다른 탭의 바텀 바에는 영향을 주지 않는다.
+     */
+    fun setBottomBarVisible(route: NavKey, visible: Boolean) {
+        bottomBarVisibilities[route]?.value = visible
+    }
 
     fun navigate(route: NavKey) {
         if (route in topLevelRoutes) {

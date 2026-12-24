@@ -1,5 +1,6 @@
 package com.hachiware.scoop.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
@@ -10,10 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
@@ -24,6 +22,7 @@ import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
 import androidx.navigation3.ui.defaultTransitionSpec
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
+import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.core.ui.transition.LocalSharedTransitionScope
@@ -95,14 +94,15 @@ internal fun ScoopNavHost() {
         homeRoute = HomeKey,
         topLevelRoutes = tabs.toSet(),
     )
-    var isHomeBottomBarVisible by remember { mutableStateOf(value = true) }
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
         registerSplashScreen(
             onFinished = { navigationState.navigateClearingStart(route = HomeKey) },
         )
         registerHomeScreen(
-            onBottomBarVisibilityChange = { visible -> isHomeBottomBarVisible = visible },
+            onBottomBarVisibilityChange = { visible ->
+                navigationState.setBottomBarVisible(route = HomeKey, visible = visible)
+            },
             onBannerClick = { keyword, previewImageResId ->
                 navigationState.navigate(
                     route = HomeTabTemplateDetailKey(
@@ -161,7 +161,11 @@ internal fun ScoopNavHost() {
             },
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
-        registerArchiveScreen()
+        registerArchiveScreen(
+            onBottomBarVisibilityChange = { visible ->
+                navigationState.setBottomBarVisible(route = ArchiveKey, visible = visible)
+            },
+        )
         registerSampleScreen(onClickBack = navigationState::goBack)
         registerEditScreen(
             onBackClick = navigationState::goBack,
@@ -178,8 +182,7 @@ internal fun ScoopNavHost() {
         )
     }
     val currentDestination = navigationState.currentDestination
-    val isBottomBarVisible = (navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey) &&
-        !(currentDestination is HomeKey && !isHomeBottomBarVisible)
+    val isBottomBarVisible = navigationState.shouldShowBottomBar || currentDestination is StickerTabListKey
     val entriesByRoot = navigationState.rememberEntriesByRoot(entryProvider = entryProvider)
     val overlaySceneStrategy = remember { OverlayInPaneSceneStrategy<NavKey>() }
     val defaultTransition = remember { defaultTransitionSpec<NavKey>() }
@@ -217,12 +220,19 @@ internal fun ScoopNavHost() {
             }
         }
 
-        if (isBottomBarVisible) {
+        AnimatedVisibility(
+            visible = isBottomBarVisible,
+            modifier = Modifier.align(alignment = Alignment.BottomCenter),
+            enter = ScoopBottomBarDefaults.EnterTransition,
+            exit = ScoopBottomBarDefaults.ExitTransition,
+        ) {
             ScoopBottomBar(
                 items = bottomBarItems,
                 selectedKey = navigationState.activeRootRoute,
-                onItemClick = { targetKey -> navigationState.navigate(route = targetKey) },
-                modifier = Modifier.align(alignment = Alignment.BottomCenter),
+                onItemClick = { targetKey ->
+                    // 내려가는 동안 눌린 탭은 이미 떠난 화면의 입력이므로 무시한다.
+                    if (isBottomBarVisible) navigationState.navigate(route = targetKey)
+                },
             )
         }
     }
