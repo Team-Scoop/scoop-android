@@ -22,6 +22,14 @@ class PhotoGeometryTest {
     }
 
     @Test
+    fun emptyCanvasFitsToZero() {
+        // 비율을 알기 전에는 캔버스 비율을 쓰므로 크기가 0이면 NaN이 들어온다.
+        assertEquals(Size.Zero, fittedPhotoSize(aspectRatio = Float.NaN, canvasWidth = 0f, canvasHeight = 0f))
+        assertEquals(Size.Zero, fittedPhotoSize(aspectRatio = 1.5f, canvasWidth = 0f, canvasHeight = 0f))
+        assertEquals(Size.Zero, fittedPhotoSize(aspectRatio = 0f, canvasWidth = 0f, canvasHeight = 1f))
+    }
+
+    @Test
     fun transformKeepsPivotInPlace() {
         val pivot = Offset(x = 100f, y = 200f)
         assertOffset(expected = pivot, actual = pivot.transformedAround(pivot = pivot, zoom = 3f, rotationDegrees = 70f))

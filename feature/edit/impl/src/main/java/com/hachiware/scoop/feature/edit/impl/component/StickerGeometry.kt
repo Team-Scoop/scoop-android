@@ -34,13 +34,13 @@ internal class LayoutCoordinatesHolder {
     var value: LayoutCoordinates? = null
 }
 
-/** 비율이 [aspectRatio]인 사진 전체가 캔버스 안에 가장 크게 들어가는 크기다. */
-internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeight: Float): Size =
-    if (aspectRatio >= canvasWidth / canvasHeight) {
-        Size(width = canvasWidth, height = canvasWidth / aspectRatio)
-    } else {
-        Size(width = canvasHeight * aspectRatio, height = canvasHeight)
-    }
+/** 비율이 [aspectRatio]인 사진 전체가 캔버스 안에 가장 크게 들어가는 크기다. 캔버스에 자리가 없으면 0이다. */
+internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeight: Float): Size = when {
+    // 낮은 창에서 스티커 패널을 열면 캔버스 높이가 0이 될 수 있고, 그대로 나누면 NaN이 된다.
+    canvasWidth <= 0f || canvasHeight <= 0f -> Size.Zero
+    aspectRatio >= canvasWidth / canvasHeight -> Size(width = canvasWidth, height = canvasWidth / aspectRatio)
+    else -> Size(width = canvasHeight * aspectRatio, height = canvasHeight)
+}
 
 /** 이보다 좁게 남는 틈은 선처럼 보이므로 캔버스를 늘려 채운다. */
 private val CanvasGapTolerance = 1.dp
