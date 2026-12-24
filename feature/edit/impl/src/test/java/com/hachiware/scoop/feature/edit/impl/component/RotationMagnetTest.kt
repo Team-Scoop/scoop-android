@@ -9,7 +9,8 @@ class RotationMagnetTest {
     private fun magnet(rotationDegrees: Float) =
         RotationMagnet().apply { start(rotationDegrees = rotationDegrees) }
 
-    private fun assertDegrees(expected: Float, actual: Float) = assertEquals(expected, actual, 0.001f)
+    private fun assertDegrees(expected: Float, actual: Float) =
+        assertEquals(expected, actual, 0.001f)
 
     @Test
     fun snapsWhenReachingEveryRightAngle() {

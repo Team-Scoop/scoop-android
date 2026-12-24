@@ -43,7 +43,8 @@ class BackdropContrastTest {
 
     @Test
     fun landscapePhotoLeavesGradientBehindButton() {
-        val luminance = backdrop(fitted = Size(width = 900f, height = 500f)).averageLuminance(region = button)
+        val luminance =
+            backdrop(fitted = Size(width = 900f, height = 500f)).averageLuminance(region = button)
 
         assertTrue(luminance < 0.07f)
         assertFalse(needsDarkContent(luminance = luminance, wasDark = true))
@@ -64,17 +65,28 @@ class BackdropContrastTest {
 
         assertEquals(1f, bright, 0.001f)
         assertEquals(0.325f, dimmed, 0.001f)
-        assertEquals(1f, backdrop(scale = 1.5f, outsideDim = 0.4f).averageLuminance(region = button), 0.001f)
+        assertEquals(
+            1f,
+            backdrop(scale = 1.5f, outsideDim = 0.4f).averageLuminance(region = button),
+            0.001f
+        )
     }
 
     @Test
     fun readsPhotoAtRotatedPosition() {
         val topBright = ImageLuminance(columns = 1, rows = 2, values = floatArrayOf(1f, 0f))
 
-        assertEquals(1f, backdrop(photoLuminance = topBright).averageLuminance(region = button), 0.001f)
+        assertEquals(
+            1f,
+            backdrop(photoLuminance = topBright).averageLuminance(region = button),
+            0.001f
+        )
         assertEquals(
             0f,
-            backdrop(photoLuminance = topBright, rotationDegrees = 180f).averageLuminance(region = button),
+            backdrop(
+                photoLuminance = topBright,
+                rotationDegrees = 180f
+            ).averageLuminance(region = button),
             0.001f,
         )
     }
@@ -115,15 +127,27 @@ class BackdropContrastTest {
         val dark = stickerBehindButton(luminance = 0f)
         val bright = stickerBehindButton(luminance = 0.8f)
 
-        assertEquals(0f, backdrop(stickers = listOf(dark, bright)).averageLuminance(region = button), 0.001f)
-        assertEquals(0.8f, backdrop(stickers = listOf(bright, dark)).averageLuminance(region = button), 0.001f)
+        assertEquals(
+            0f,
+            backdrop(stickers = listOf(dark, bright)).averageLuminance(region = button),
+            0.001f
+        )
+        assertEquals(
+            0.8f,
+            backdrop(stickers = listOf(bright, dark)).averageLuminance(region = button),
+            0.001f
+        )
     }
 
     @Test
     fun transparentPartOfStickerShowsPhoto() {
         val transparent = stickerBehindButton(luminance = Float.NaN)
 
-        assertEquals(1f, backdrop(stickers = listOf(transparent)).averageLuminance(region = button), 0.001f)
+        assertEquals(
+            1f,
+            backdrop(stickers = listOf(transparent)).averageLuminance(region = button),
+            0.001f
+        )
     }
 
     @Test

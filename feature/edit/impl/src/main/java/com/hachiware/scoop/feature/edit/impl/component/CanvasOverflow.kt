@@ -40,7 +40,11 @@ internal class CanvasOverflowState {
     private var containerSize by mutableStateOf(value = IntSize.Zero)
 
     /** 캔버스는 편집 영역 안에 있으므로, 사방으로 이만큼 넓히면 어디에 놓여도 편집 영역 끝까지 덮는다. */
-    val outsideReach: Float get() = maxOf(a = containerSize.width, b = containerSize.height).toFloat()
+    val outsideReach: Float
+        get() = maxOf(
+            a = containerSize.width,
+            b = containerSize.height
+        ).toFloat()
 
     val isOverflowing: Boolean by derivedStateOf { checks.values.any { check -> check() } }
 

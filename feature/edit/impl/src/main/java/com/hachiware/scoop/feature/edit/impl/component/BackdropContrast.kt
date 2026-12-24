@@ -84,10 +84,15 @@ internal fun Backdrop.averageLuminance(region: Rect): Float {
 }
 
 private fun Backdrop.luminanceAt(point: Offset): Float {
-    val luminance = images.firstNotNullOfOrNull { image -> image.luminanceAt(point = point, canvas = canvas) } ?: run {
-        val fraction = ((point.y - canvas.top) / canvas.height).coerceIn(minimumValue = 0f, maximumValue = 1f)
-        gradientTop + (gradientBottom - gradientTop) * fraction
-    }
+    val luminance =
+        images.firstNotNullOfOrNull { image -> image.luminanceAt(point = point, canvas = canvas) }
+            ?: run {
+                val fraction = ((point.y - canvas.top) / canvas.height).coerceIn(
+                    minimumValue = 0f,
+                    maximumValue = 1f
+                )
+                gradientTop + (gradientBottom - gradientTop) * fraction
+            }
     return if (canvas.contains(offset = point)) luminance else luminance * (1f - outsideDim).pow(x = DisplayGamma)
 }
 
@@ -144,15 +149,19 @@ internal class BackdropState(private val overflowState: CanvasOverflowState) {
         val gradient = gradient
         return Backdrop(
             canvas = canvasBounds,
-            gradientTop = (gradient?.let { Color(color = it.top) } ?: ScoopColors.bgBase).luminance(),
-            gradientBottom = (gradient?.let { Color(color = it.bottom) } ?: ScoopColors.bgBase).luminance(),
-            images = stickerOrder.asReversed().mapNotNull { id -> stickers[id]?.invoke() } + listOfNotNull(photo()),
+            gradientTop = (gradient?.let { Color(color = it.top) }
+                ?: ScoopColors.bgBase).luminance(),
+            gradientBottom = (gradient?.let { Color(color = it.bottom) }
+                ?: ScoopColors.bgBase).luminance(),
+            images = stickerOrder.asReversed()
+                .mapNotNull { id -> stickers[id]?.invoke() } + listOfNotNull(photo()),
             outsideDim = if (overflowState.isOverflowing) ScoopColors.overlayDimLight.alpha else 0f,
         ).averageLuminance(region = region)
     }
 }
 
-internal fun LayoutCoordinates.boundsFromRoot(): Rect = Rect(offset = positionInRoot(), size = size.toSize())
+internal fun LayoutCoordinates.boundsFromRoot(): Rect =
+    Rect(offset = positionInRoot(), size = size.toSize())
 
 /** 상태 바 자리를 재고, 화면에 있는 동안 그 뒤에 비치는 밝기에 맞춰 아이콘 색을 바꾼다. */
 @Composable
@@ -161,7 +170,9 @@ internal fun StatusBarContrast(state: BackdropState, modifier: Modifier = Modifi
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsTopHeight(insets = WindowInsets.statusBars)
-            .onGloballyPositioned { coordinates -> state.statusBarBounds = coordinates.boundsFromRoot() },
+            .onGloballyPositioned { coordinates ->
+                state.statusBarBounds = coordinates.boundsFromRoot()
+            },
     )
     val window = LocalActivity.current?.window ?: return
     LaunchedEffect(key1 = window, key2 = state) {
@@ -191,7 +202,8 @@ internal fun EditBackButton(
     var isDark by remember { mutableStateOf(value = false) }
     LaunchedEffect(key1 = state) {
         snapshotFlow { state.luminanceBehind(region = state.backButtonBounds) }.collect { luminance ->
-            if (luminance != null) isDark = needsDarkContent(luminance = luminance, wasDark = isDark)
+            if (luminance != null) isDark =
+                needsDarkContent(luminance = luminance, wasDark = isDark)
         }
     }
     val contentColor = animateColorAsState(

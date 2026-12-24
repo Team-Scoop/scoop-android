@@ -159,7 +159,8 @@ internal class StickerDeleteState(animationScope: CoroutineScope) {
     }
 
     /** 마지막으로 손가락이 닿은 위치를 [layer] 기준으로 바꾼다. */
-    fun downPositionIn(layer: LayoutCoordinates): Offset? = positionIn(layer = layer, position = downPosition)
+    fun downPositionIn(layer: LayoutCoordinates): Offset? =
+        positionIn(layer = layer, position = downPosition)
 
     /** 제스처로 받은 [position]을 [layer] 기준으로 바꾼다. */
     fun positionIn(layer: LayoutCoordinates, position: Offset): Offset? {

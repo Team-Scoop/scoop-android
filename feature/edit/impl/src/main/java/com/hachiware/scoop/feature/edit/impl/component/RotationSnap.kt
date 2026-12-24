@@ -47,7 +47,7 @@ internal class RotationMagnet {
         val held = snapped?.takeIf { target -> abs(x = pointer - target) <= RotationHoldDegrees }
         val next = held ?: nearestRightAngle(degrees = pointer).takeIf { target ->
             target in minOf(a = previous, b = pointer)..maxOf(a = previous, b = pointer) &&
-                abs(x = pointer - target) <= RotationHoldDegrees
+                    abs(x = pointer - target) <= RotationHoldDegrees
         }
         val left = snapped?.takeIf { target -> target != next }
         val rotated = next ?: pointer
@@ -61,7 +61,8 @@ internal class RotationMagnet {
         return result
     }
 
-    private fun nearestRightAngle(degrees: Float): Float = round(x = degrees / RightAngle) * RightAngle
+    private fun nearestRightAngle(degrees: Float): Float =
+        round(x = degrees / RightAngle) * RightAngle
 }
 
 /** 사진과 스티커가 함께 쓰는 회전 정렬이다. 떨어질 때 건너뛴 각도는 [visualOffset]으로 부드럽게 따라잡는다. */

@@ -8,7 +8,8 @@ import org.junit.Test
 class EditReducerPhotoTest {
     private val reducer = EditReducer()
     private val initial = EditUiState()
-    private val moved = initial.photoTransform.copy(centerX = 0.2f, scale = 2f, rotationDegrees = 30f)
+    private val moved =
+        initial.photoTransform.copy(centerX = 0.2f, scale = 2f, rotationDegrees = 30f)
 
     private fun EditUiState.after(event: EditEvent): EditUiState =
         reducer.reduce(currentState = this, event = event).newState

@@ -141,7 +141,11 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
             } else if (moved) {
                 val center = resizeCenter()
                 if (center != null) {
-                    gesture.resize(center = center, from = previous - center, to = change.position - center)
+                    gesture.resize(
+                        center = center,
+                        from = previous - center,
+                        to = change.position - center
+                    )
                 }
                 previous = change.position
             }
@@ -215,7 +219,12 @@ private const val MinResizeDistancePx = 1f
 private fun StickerGesture.resize(center: Offset, from: Offset, to: Offset) {
     val distance = from.getDistance()
     if (distance <= MinResizeDistancePx) return
-    onTransform(Offset.Zero, to.getDistance() / distance, angleBetween(from = from, to = to), center)
+    onTransform(
+        Offset.Zero,
+        to.getDistance() / distance,
+        angleBetween(from = from, to = to),
+        center
+    )
 }
 
 private fun angleBetween(from: Offset, to: Offset): Float {

@@ -48,7 +48,10 @@ internal class PhotoGestureTarget {
  * 스티커나 버튼이 받지 않은 터치를 사진 제스처로 넘긴다. 사진 위든 바깥의 빈 곳이든 똑같이 동작한다.
  * 누른 뒤의 이동·확대·회전은 [stickerTransformGestures]가 처리한다.
  */
-internal fun Modifier.photoGestures(target: PhotoGestureTarget, deleteState: StickerDeleteState): Modifier =
+internal fun Modifier.photoGestures(
+    target: PhotoGestureTarget,
+    deleteState: StickerDeleteState
+): Modifier =
     pointerInput(key1 = target, key2 = deleteState) {
         try {
             awaitEachGesture {
@@ -87,7 +90,8 @@ internal fun EditPhoto(
     val density = LocalDensity.current
     val context = LocalContext.current
     val request = remember(key1 = context, key2 = imageUri) {
-        ImageRequest.Builder(context = context).data(data = imageUri).size(size = PhotoDecodeSide).build()
+        ImageRequest.Builder(context = context).data(data = imageUri).size(size = PhotoDecodeSide)
+            .build()
     }
     var aspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
     var liveTransform by remember { mutableStateOf<StickerTransform?>(value = null) }
@@ -140,11 +144,14 @@ internal fun EditPhoto(
         val canvasSize = layer.size
         if (aspectRatio == null || canvasSize.width == 0 || canvasSize.height == 0) return
         val placed = current()
-        val center = Offset(x = placed.centerX * canvasSize.width, y = placed.centerY * canvasSize.height)
+        val center =
+            Offset(x = placed.centerX * canvasSize.width, y = placed.centerY * canvasSize.height)
         // 배율이 한계에 닿으면 더 커지지 않은 만큼은 중심도 옮기지 않는다.
-        val appliedZoom = (placed.scale * zoom).coerceIn(range = EditDocument.PhotoScaleRange) / placed.scale
-        val layerPivot = pivot?.let { position -> deleteState.positionIn(layer = layer, position = position) }
-            ?: center
+        val appliedZoom =
+            (placed.scale * zoom).coerceIn(range = EditDocument.PhotoScaleRange) / placed.scale
+        val layerPivot =
+            pivot?.let { position -> deleteState.positionIn(layer = layer, position = position) }
+                ?: center
         val rotated = rotationSnap.rotate(delta = rotation)
         if (rotated.released != 0f) rotationPivot = layerPivot + pan
         if (rotated.snapped) {

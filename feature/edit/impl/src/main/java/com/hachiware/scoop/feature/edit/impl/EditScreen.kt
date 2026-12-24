@@ -156,7 +156,8 @@ internal fun EditScreen(
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val photoGestureTarget = remember { PhotoGestureTarget() }
     val overflowState = rememberCanvasOverflowState()
-    val backdropState = remember(key1 = overflowState) { BackdropState(overflowState = overflowState) }
+    val backdropState =
+        remember(key1 = overflowState) { BackdropState(overflowState = overflowState) }
     SideEffect {
         backdropState.gradient = uiState.backgroundGradient
         backdropState.photoLuminance = uiState.photoLuminance
@@ -431,7 +432,10 @@ private fun EditBackground(
                             endY = size.height,
                         ),
                         topLeft = Offset(x = -reach, y = -reach),
-                        size = Size(width = size.width + reach * 2, height = size.height + reach * 2),
+                        size = Size(
+                            width = size.width + reach * 2,
+                            height = size.height + reach * 2
+                        ),
                     )
                 },
         )
@@ -472,7 +476,9 @@ private fun EditCanvas(
             movableArea = movableArea,
             modifier = Modifier
                 .canvasSize(aspectRatio = ExportSize.Story.aspectRatio)
-                .onGloballyPositioned { coordinates -> backdropState.canvasBounds = coordinates.boundsFromRoot() }
+                .onGloballyPositioned { coordinates ->
+                    backdropState.canvasBounds = coordinates.boundsFromRoot()
+                }
                 .dimOutsideCanvas(state = overflowState),
         ) { layerCoordinates ->
             EditPhoto(

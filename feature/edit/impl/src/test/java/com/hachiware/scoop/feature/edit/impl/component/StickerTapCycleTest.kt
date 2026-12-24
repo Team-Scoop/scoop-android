@@ -47,7 +47,11 @@ class StickerTapCycleTest {
 
     @Test
     fun cycleStartedFromMiddleStickerContinuesDownward() {
-        cycle.start(position = position, touchedId = 3L, overlappedIds = listOf(elements = arrayOf(4L, 3L, 1L)))
+        cycle.start(
+            position = position,
+            touchedId = 3L,
+            overlappedIds = listOf(elements = arrayOf(4L, 3L, 1L))
+        )
 
         assertEquals(1L, cycle.next())
         assertEquals(4L, cycle.next())

@@ -35,12 +35,17 @@ internal class LayoutCoordinatesHolder {
 }
 
 /** 비율이 [aspectRatio]인 사진 전체가 캔버스 안에 가장 크게 들어가는 크기다. 캔버스에 자리가 없으면 0이다. */
-internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeight: Float): Size = when {
-    // 낮은 창에서 스티커 패널을 열면 캔버스 높이가 0이 될 수 있고, 그대로 나누면 NaN이 된다.
-    canvasWidth <= 0f || canvasHeight <= 0f -> Size.Zero
-    aspectRatio >= canvasWidth / canvasHeight -> Size(width = canvasWidth, height = canvasWidth / aspectRatio)
-    else -> Size(width = canvasHeight * aspectRatio, height = canvasHeight)
-}
+internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeight: Float): Size =
+    when {
+        // 낮은 창에서 스티커 패널을 열면 캔버스 높이가 0이 될 수 있고, 그대로 나누면 NaN이 된다.
+        canvasWidth <= 0f || canvasHeight <= 0f -> Size.Zero
+        aspectRatio >= canvasWidth / canvasHeight -> Size(
+            width = canvasWidth,
+            height = canvasWidth / aspectRatio
+        )
+
+        else -> Size(width = canvasHeight * aspectRatio, height = canvasHeight)
+    }
 
 /** 이보다 좁게 남는 틈은 선처럼 보이므로 캔버스를 늘려 채운다. */
 private val CanvasGapTolerance = 1.dp
@@ -118,7 +123,10 @@ internal fun Offset.transformedAround(pivot: Offset, zoom: Float, rotationDegree
  * 사진이 저장되는 [canvasSize] 크기의 캔버스에서 사라지지 않을 만큼만 옮길 수 있게 한다. [fitted]는 배율이 1일 때의 크기다.
  * 배율이 1 이하이면 중심이 캔버스 안에 있어야 하고, 확대하면 커진 만큼 더 멀리 옮길 수 있다.
  */
-internal fun StickerTransform.photoKeptInCanvas(fitted: Size, canvasSize: IntSize): StickerTransform {
+internal fun StickerTransform.photoKeptInCanvas(
+    fitted: Size,
+    canvasSize: IntSize
+): StickerTransform {
     if (canvasSize.width == 0 || canvasSize.height == 0) return this
     val width = canvasSize.width.toFloat()
     val height = canvasSize.height.toFloat()
@@ -165,9 +173,9 @@ internal fun photoCenterKeptIn(
     val halfWidth = area.width / 2f
     val halfHeight = area.height / 2f
     val touches = abs(x = fromArea.x) <= halfWidth + reachX * absCos + reachY * absSin &&
-        abs(x = fromArea.y) <= halfHeight + reachX * absSin + reachY * absCos &&
-        abs(x = fromPhoto.x) <= reachX + halfWidth * absCos + halfHeight * absSin &&
-        abs(x = fromPhoto.y) <= reachY + halfWidth * absSin + halfHeight * absCos
+            abs(x = fromArea.y) <= halfHeight + reachX * absSin + reachY * absCos &&
+            abs(x = fromPhoto.x) <= reachX + halfWidth * absCos + halfHeight * absSin &&
+            abs(x = fromPhoto.y) <= reachY + halfWidth * absSin + halfHeight * absCos
     if (touches) return center
 
     // 떨어진 두 사각형의 가장 가까운 두 점 가운데 하나는 꼭짓점이다.
@@ -229,9 +237,9 @@ internal fun StickerTransform.photoOverflows(
     val x = centerX * area.width
     val y = centerY * area.height
     return x - halfWidth < -tolerancePx ||
-        y - halfHeight < -tolerancePx ||
-        x + halfWidth > area.width + tolerancePx ||
-        y + halfHeight > area.height + tolerancePx
+            y - halfHeight < -tolerancePx ||
+            x + halfWidth > area.width + tolerancePx ||
+            y + halfHeight > area.height + tolerancePx
 }
 
 /** [area] 크기의 캔버스에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */

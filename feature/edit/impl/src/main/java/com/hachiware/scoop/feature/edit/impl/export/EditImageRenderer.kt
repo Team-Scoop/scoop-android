@@ -52,7 +52,12 @@ internal class EditImageRenderer @Inject constructor(
             val canvas = Canvas(result)
             canvas.drawBackground(gradient = background, size = size)
             canvas.drawPhoto(photo = photo, transform = export.photoTransform, size = size)
-            export.stickers.forEach { sticker -> canvas.drawSticker(sticker = sticker, size = size) }
+            export.stickers.forEach { sticker ->
+                canvas.drawSticker(
+                    sticker = sticker,
+                    size = size
+                )
+            }
             result
         }
 
@@ -137,7 +142,12 @@ internal class EditImageRenderer @Inject constructor(
             rotate(transform.rotationDegrees)
             val bounds = RectF(-halfWidth, -halfHeight, halfWidth, halfHeight)
             // 돌린 사진의 가장자리가 계단처럼 보이지 않게 한다.
-            drawBitmap(photo, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+            drawBitmap(
+                photo,
+                null,
+                bounds,
+                Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+            )
         }
     }
 
