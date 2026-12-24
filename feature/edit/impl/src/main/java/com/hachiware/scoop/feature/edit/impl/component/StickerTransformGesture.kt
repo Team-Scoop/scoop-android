@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
@@ -23,7 +24,8 @@ internal class StickerGesture(
     val resizeCenter: (() -> Offset?)?,
     /** 한 손가락으로 누른 뒤 움직이지 않고 떼면 호출한다. */
     val onTap: (() -> Unit)?,
-    val onTransform: (pan: Offset, zoom: Float, rotation: Float) -> Unit,
+    /** `pivot`은 움직이기 전 손가락들의 가운데다. 모서리를 잡았으면 [resizeCenter]다. */
+    val onTransform: (pan: Offset, zoom: Float, rotation: Float, pivot: Offset) -> Unit,
     /**
      * `overSlop`은 touch slop을 넘어서 움직인 만큼이다.
      * 시각은 손가락이 닿은 때와 끌기를 알아챈 때다. 끄는 속도를 재는 데 쓴다.
@@ -107,7 +109,7 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
         val rotation = event.calculateRotation()
         val pan = event.calculatePan()
         if (zoom != 1f || rotation != 0f || pan != Offset.Zero) {
-            gesture.onTransform(pan, zoom, rotation)
+            gesture.onTransform(pan, zoom, rotation, event.calculateCentroid(useCurrent = false))
         }
         changes.forEach { change ->
             change.consume()
@@ -139,7 +141,7 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
             } else if (moved) {
                 val center = resizeCenter()
                 if (center != null) {
-                    gesture.resize(from = previous - center, to = change.position - center)
+                    gesture.resize(center = center, from = previous - center, to = change.position - center)
                 }
                 previous = change.position
             }
@@ -210,10 +212,10 @@ private suspend fun AwaitPointerEventScope.trackStickerGesture(
 /** 중심에 너무 가까우면 배율이 튀므로 계산하지 않는다. */
 private const val MinResizeDistancePx = 1f
 
-private fun StickerGesture.resize(from: Offset, to: Offset) {
+private fun StickerGesture.resize(center: Offset, from: Offset, to: Offset) {
     val distance = from.getDistance()
     if (distance <= MinResizeDistancePx) return
-    onTransform(Offset.Zero, to.getDistance() / distance, angleBetween(from = from, to = to))
+    onTransform(Offset.Zero, to.getDistance() / distance, angleBetween(from = from, to = to), center)
 }
 
 private fun angleBetween(from: Offset, to: Offset): Float {

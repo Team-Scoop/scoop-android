@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
@@ -54,9 +55,12 @@ internal data class EditUiState(
 ) {
     val stickers: List<PlacedSticker> get() = history.present.stickers
 
+    val photoTransform: StickerTransform get() = history.present.photoTransform
+
     val export: EditExport
         get() = EditExport(
             imageUri = imageUri,
+            photoTransform = photoTransform,
             stickers = stickers,
             background = backgroundGradient,
         )

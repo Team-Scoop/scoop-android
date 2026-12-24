@@ -24,6 +24,7 @@ internal sealed interface EditEvent {
         val bringToFront: Boolean,
     ) : EditEvent
 
+    data class PhotoTransformCommitted(val transform: StickerTransform) : EditEvent
     data object StickerOverflowed : EditEvent
     data object OverflowWarningDismissed : EditEvent
     data class StickerDuplicateClicked(val id: Long) : EditEvent

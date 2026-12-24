@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButtonSize
 import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
@@ -67,15 +65,18 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
+import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import com.hachiware.scoop.feature.edit.impl.component.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
+import com.hachiware.scoop.feature.edit.impl.component.EditPhoto
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
+import com.hachiware.scoop.feature.edit.impl.component.PhotoGestureTarget
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteArea
@@ -83,6 +84,7 @@ import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteDim
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
+import com.hachiware.scoop.feature.edit.impl.component.photoGestures
 import com.hachiware.scoop.feature.edit.impl.component.rememberStickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
@@ -147,6 +149,7 @@ internal fun EditScreen(
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
+    val photoGestureTarget = remember { PhotoGestureTarget() }
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
 
     EditSaveResultArea(
@@ -174,14 +177,19 @@ internal fun EditScreen(
                             clip = !deleteState.isActive
                         }
                         .onPlaced { coordinates -> canvasAreaCoordinates.value = coordinates }
-                        // 사진 바깥의 빈 곳이다. 사진 안과 스티커·버튼의 탭은 자식이 먼저 소비한다.
+                        // 사진과 그 바깥의 빈 곳이다. 스티커·버튼을 누른 터치는 자식이 먼저 소비한다.
                         .then(
-                            other = if (uiState.mode != EditMode.Sharing) {
-                                Modifier.pointerInput(key1 = Unit) {
+                            other = when (uiState.mode) {
+                                EditMode.Editing -> Modifier.photoGestures(
+                                    target = photoGestureTarget,
+                                    deleteState = deleteState,
+                                )
+
+                                EditMode.Sticker -> Modifier.pointerInput(key1 = Unit) {
                                     detectTapGestures { currentStickerCallbacks.onCanvasTap() }
                                 }
-                            } else {
-                                Modifier
+
+                                EditMode.Sharing -> Modifier
                             },
                         ),
                 ) {
@@ -193,12 +201,14 @@ internal fun EditScreen(
                     )
                     EditCanvas(
                         imageUri = uiState.imageUri,
+                        photoTransform = uiState.photoTransform,
                         stickers = uiState.stickers,
                         selectedStickerId = uiState.selectedStickerId,
-                        // 스티커 패널이 열려 있으면 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
-                        stickerInteractive = uiState.mode == EditMode.Editing,
+                        // 스티커 패널이 열려 있으면 사진과 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
+                        interactive = uiState.mode == EditMode.Editing,
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
+                        photoGestureTarget = photoGestureTarget,
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
@@ -401,17 +411,19 @@ private fun EditBackground(
 }
 
 /**
- * 저장·공유하는 결과물과 같은 비율의 영역이다. 스티커의 좌표와 넘침 판정이 모두 이 영역을 기준으로 한다.
+ * 저장·공유하는 결과물과 같은 비율의 영역이다. 사진과 스티커의 좌표, 스티커 넘침 판정이 모두 이 영역을 기준으로 한다.
  * 사진이 상태 바 뒤로 들어가지 않도록 위쪽 여백을 두고, 아래쪽 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
 private fun EditCanvas(
     imageUri: String,
+    photoTransform: StickerTransform,
     stickers: List<PlacedSticker>,
     selectedStickerId: Long?,
-    stickerInteractive: Boolean,
+    interactive: Boolean,
     stickerCallbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    photoGestureTarget: PhotoGestureTarget,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
@@ -419,21 +431,24 @@ private fun EditCanvas(
         modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.aspectRatio(ratio = ExportSize.Story.aspectRatio)) {
-            AsyncImage(
-                model = imageUri,
-                contentDescription = "편집 중인 사진",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-            )
-            EditStickerLayer(
-                stickers = stickers,
-                selectedStickerId = selectedStickerId,
-                interactive = stickerInteractive,
+        EditStickerLayer(
+            stickers = stickers,
+            selectedStickerId = selectedStickerId,
+            interactive = interactive,
+            callbacks = stickerCallbacks,
+            deleteState = deleteState,
+            movableArea = movableArea,
+            modifier = Modifier.aspectRatio(ratio = ExportSize.Story.aspectRatio),
+        ) { layerCoordinates ->
+            EditPhoto(
+                imageUri = imageUri,
+                transform = photoTransform,
+                gestureTarget = photoGestureTarget,
                 callbacks = stickerCallbacks,
                 deleteState = deleteState,
+                layerCoordinates = layerCoordinates,
                 movableArea = movableArea,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

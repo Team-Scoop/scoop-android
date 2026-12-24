@@ -31,6 +31,9 @@ import kotlin.math.roundToInt
 /** 그라데이션 색은 평균만 필요하므로 이 크기의 정사각형으로 줄여 읽는다. */
 private const val GradientSampleSide = 64
 
+/** 크게 확대한 고해상도 사진에서 메모리가 부족하지 않도록 긴 변을 이 크기까지만 읽는다. */
+private const val MaxPhotoSide = 4096f
+
 /** 선택 테두리·도구와 원본 파일의 메타정보가 남지 않도록, 화면을 캡처하지 않고 사진과 스티커를 다시 그린다. */
 // TODO: 원본 사진 디코딩은 데이터 레이어의 역할이지만, 이를 쓰는 합성이 이 모듈의 스티커 키 해석과 파일 스티커 로딩에 의존해 여기에 둔다.
 //  ViewModel 테스트가 필요하면 인터페이스로 분리해 가짜 구현으로 바꿀 수 있게 한다.
@@ -40,11 +43,11 @@ internal class EditImageRenderer @Inject constructor(
     suspend fun render(export: EditExport): Bitmap =
         withContext(context = Dispatchers.IO) {
             val size = ExportSize.Story
-            val photo = decodePhoto(imageUri = export.imageUri, size = size)
+            val photo = decodePhoto(export = export, size = size)
             val result = createBitmap(width = size.width, height = size.height)
             val canvas = Canvas(result)
             canvas.drawBackground(gradient = export.background, size = size)
-            canvas.drawPhoto(photo = photo, size = size)
+            canvas.drawPhoto(photo = photo, transform = export.photoTransform, size = size)
             export.stickers.forEach { sticker -> canvas.drawSticker(sticker = sticker, size = size) }
             result
         }
@@ -59,8 +62,8 @@ internal class EditImageRenderer @Inject constructor(
             }.toPhotoGradient()
         }
 
-    private fun decodePhoto(imageUri: String, size: ExportSize): Bitmap {
-        val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
+    private fun decodePhoto(export: EditExport, size: ExportSize): Bitmap {
+        val source = ImageDecoder.createSource(context.contentResolver, export.imageUri.toUri())
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val width = info.size.width
             val height = info.size.height
@@ -72,7 +75,10 @@ internal class EditImageRenderer @Inject constructor(
                 canvasWidth = size.width.toFloat(),
                 canvasHeight = size.height.toFloat(),
             )
-            val scale = fitted.width / width
+            val scale = minOf(
+                a = fitted.width * export.photoTransform.scale / width,
+                b = MaxPhotoSide / max(a = width, b = height),
+            )
             if (scale < 1f) {
                 decoder.setTargetSize(
                     (width * scale).roundToInt().coerceAtLeast(minimumValue = 1),
@@ -100,17 +106,23 @@ internal class EditImageRenderer @Inject constructor(
         drawRect(0f, 0f, size.width.toFloat(), size.height.toFloat(), paint)
     }
 
-    /** 화면처럼 사진 전체가 보이도록 가운데에 놓는다. */
-    private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
+    /** 화면의 [com.hachiware.scoop.feature.edit.impl.component.EditPhoto]와 같은 배치 규칙을 유지해야 한다. */
+    private fun Canvas.drawPhoto(photo: Bitmap, transform: StickerTransform, size: ExportSize) {
         val fitted = fittedPhotoSize(
             aspectRatio = photo.width.toFloat() / photo.height,
             canvasWidth = size.width.toFloat(),
             canvasHeight = size.height.toFloat(),
         )
-        val left = (size.width - fitted.width) / 2f
-        val top = (size.height - fitted.height) / 2f
-        val bounds = RectF(left, top, left + fitted.width, top + fitted.height)
-        drawBitmap(photo, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG))
+        val halfWidth = fitted.width * transform.scale / 2f
+        val halfHeight = fitted.height * transform.scale / 2f
+
+        withSave {
+            translate(transform.centerX * size.width, transform.centerY * size.height)
+            rotate(transform.rotationDegrees)
+            val bounds = RectF(-halfWidth, -halfHeight, halfWidth, halfHeight)
+            // 돌린 사진의 가장자리가 계단처럼 보이지 않게 한다.
+            drawBitmap(photo, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        }
     }
 
     /** [drawSticker]와 같은 규칙으로, 긴 변이 스티커 크기가 되게 놓는다. */

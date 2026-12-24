@@ -6,6 +6,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -14,6 +15,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import kotlin.math.PI
@@ -39,6 +41,131 @@ internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeigh
     } else {
         Size(width = canvasHeight * aspectRatio, height = canvasHeight)
     }
+
+/** [area]가 차지하는 자리를 이 레이어 기준으로 바꾼다. 알 수 없으면 레이어 전체로 본다. */
+internal fun LayoutCoordinates.boundsOf(area: LayoutCoordinates?): Rect =
+    area?.takeIf { coordinates -> coordinates.isAttached }
+        ?.let { coordinates ->
+            localBoundingBoxOf(sourceCoordinates = coordinates, clipBounds = false)
+        }
+        ?: size.toSize().toRect()
+
+/** 중심이 [area] 밖으로 더 나가지 않게 한다. [origin]부터 이미 밖에 있었으면 끌어당기지는 않는다. */
+internal fun StickerTransform.keptInMovableArea(
+    origin: StickerTransform,
+    layer: LayoutCoordinates?,
+    area: LayoutCoordinates?,
+): StickerTransform {
+    if (layer == null || !layer.isAttached || area == null || !area.isAttached) return this
+    val bounds = layer.boundsOf(area = area)
+    val width = layer.size.width.toFloat()
+    val height = layer.size.height.toFloat()
+    return copy(
+        centerX = centerX.coerceIn(
+            minimumValue = minOf(a = bounds.left / width, b = origin.centerX),
+            maximumValue = maxOf(a = bounds.right / width, b = origin.centerX),
+        ),
+        centerY = centerY.coerceIn(
+            minimumValue = minOf(a = bounds.top / height, b = origin.centerY),
+            maximumValue = maxOf(a = bounds.bottom / height, b = origin.centerY),
+        ),
+    )
+}
+
+/** [pivot]을 제자리에 둔 채 [zoom]배로 키우고 [rotationDegrees]만큼 돌렸을 때 이 점이 옮겨 가는 곳이다. */
+internal fun Offset.transformedAround(pivot: Offset, zoom: Float, rotationDegrees: Float): Offset {
+    val from = (this - pivot) * zoom
+    val radians = rotationDegrees * PI.toFloat() / 180f
+    val cos = cos(x = radians)
+    val sin = sin(x = radians)
+    return pivot + Offset(x = from.x * cos - from.y * sin, y = from.x * sin + from.y * cos)
+}
+
+/**
+ * 사진을 [area]에서 놓치지 않을 만큼만 옮길 수 있게 한다. [fitted]는 배율이 1일 때의 크기다.
+ * 배율이 1 이하이면 스티커처럼 중심이 [area] 안에 있어야 하고, 확대하면 커진 만큼 더 멀리 옮길 수 있다.
+ */
+internal fun StickerTransform.photoKeptInMovableArea(
+    fitted: Size,
+    layer: LayoutCoordinates?,
+    area: LayoutCoordinates?,
+): StickerTransform {
+    if (layer == null || !layer.isAttached || area == null || !area.isAttached) return this
+    val width = layer.size.width.toFloat()
+    val height = layer.size.height.toFloat()
+    val center = photoCenterKeptIn(
+        area = layer.boundsOf(area = area),
+        center = Offset(x = centerX * width, y = centerY * height),
+        fitted = fitted,
+        scale = scale,
+        rotationDegrees = rotationDegrees,
+    )
+    return copy(centerX = center.x / width, centerY = center.y / height)
+}
+
+/**
+ * 사진 가장자리에서 [fitted]의 절반만큼 안쪽인 사각형이 [area]에 닿도록 중심을 가장 가까운 곳으로 옮긴다.
+ * 그래서 확대해도 가장자리에 남는 폭은 배율이 1일 때와 같다.
+ */
+internal fun photoCenterKeptIn(
+    area: Rect,
+    center: Offset,
+    fitted: Size,
+    scale: Float,
+    rotationDegrees: Float,
+): Offset {
+    val growth = (scale - 1f).coerceAtLeast(minimumValue = 0f) / 2f
+    val reachX = fitted.width * growth
+    val reachY = fitted.height * growth
+    val radians = rotationDegrees * PI.toFloat() / 180f
+    val cos = cos(x = radians)
+    val sin = sin(x = radians)
+
+    fun toPhoto(point: Offset): Offset = (point - center).let { from ->
+        Offset(x = from.x * cos + from.y * sin, y = from.y * cos - from.x * sin)
+    }
+
+    fun toArea(point: Offset): Offset =
+        center + Offset(x = point.x * cos - point.y * sin, y = point.x * sin + point.y * cos)
+
+    // 두 사각형의 변 방향 가운데 하나라도 떨어져 보이면 닿지 않은 것이다.
+    val fromArea = center - area.center
+    val fromPhoto = toPhoto(point = area.center)
+    val absCos = abs(x = cos)
+    val absSin = abs(x = sin)
+    val halfWidth = area.width / 2f
+    val halfHeight = area.height / 2f
+    val touches = abs(x = fromArea.x) <= halfWidth + reachX * absCos + reachY * absSin &&
+        abs(x = fromArea.y) <= halfHeight + reachX * absSin + reachY * absCos &&
+        abs(x = fromPhoto.x) <= reachX + halfWidth * absCos + halfHeight * absSin &&
+        abs(x = fromPhoto.y) <= reachY + halfWidth * absSin + halfHeight * absCos
+    if (touches) return center
+
+    // 떨어진 두 사각형의 가장 가까운 두 점 가운데 하나는 꼭짓점이다.
+    val fromAreaCorners = listOf(area.topLeft, area.topRight, area.bottomRight, area.bottomLeft)
+        .map { corner ->
+            val point = toPhoto(point = corner)
+            val nearest = Offset(
+                x = point.x.coerceIn(minimumValue = -reachX, maximumValue = reachX),
+                y = point.y.coerceIn(minimumValue = -reachY, maximumValue = reachY),
+            )
+            corner - toArea(point = nearest)
+        }
+    val fromPhotoCorners = listOf(
+        Offset(x = -reachX, y = -reachY),
+        Offset(x = reachX, y = -reachY),
+        Offset(x = reachX, y = reachY),
+        Offset(x = -reachX, y = reachY),
+    ).map { point ->
+        val corner = toArea(point = point)
+        val nearest = Offset(
+            x = corner.x.coerceIn(minimumValue = area.left, maximumValue = area.right),
+            y = corner.y.coerceIn(minimumValue = area.top, maximumValue = area.bottom),
+        )
+        nearest - corner
+    }
+    return center + (fromAreaCorners + fromPhotoCorners).minBy { shift -> shift.getDistanceSquared() }
+}
 
 /** 이만큼까지는 캔버스 밖으로 나가도 벗어난 것으로 보지 않는다. */
 internal val StickerOverflowTolerance = 4.dp

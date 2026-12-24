@@ -208,6 +208,10 @@ internal class EditViewModel @AssistedInject constructor(
         )
     }
 
+    fun onPhotoTransformCommit(transform: StickerTransform) {
+        sendEvent(event = EditEvent.PhotoTransformCommitted(transform = transform))
+    }
+
     fun onStickerOverflow() {
         sendEvent(event = EditEvent.StickerOverflowed)
     }

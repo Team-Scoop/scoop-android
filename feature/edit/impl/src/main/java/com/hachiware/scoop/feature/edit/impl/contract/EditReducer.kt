@@ -93,6 +93,14 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             )
         }
 
+        is EditEvent.PhotoTransformCommitted -> ReducerResult(
+            newState = currentState.copy(
+                history = currentState.history.commit(
+                    next = currentState.history.present.copy(photoTransform = event.transform),
+                ),
+            ),
+        )
+
         is EditEvent.StickerOverflowed ->
             if (currentState.hasShownOverflowWarning || currentState.mode != EditMode.Editing) {
                 ReducerResult(newState = currentState)

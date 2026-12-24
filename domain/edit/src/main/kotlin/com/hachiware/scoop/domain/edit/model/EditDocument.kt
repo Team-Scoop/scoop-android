@@ -17,10 +17,11 @@ data class StickerTransform(
         panY: Float,
         zoom: Float,
         rotationDelta: Float,
+        scaleRange: ClosedFloatingPointRange<Float> = MinStickerScale..MaxStickerScale,
     ): StickerTransform = StickerTransform(
         centerX = centerX + panX,
         centerY = centerY + panY,
-        scale = (scale * zoom).coerceIn(range = MinStickerScale..MaxStickerScale),
+        scale = (scale * zoom).coerceIn(range = scaleRange),
         rotationDegrees = (rotationDegrees + rotationDelta) % FullRotation,
     )
 
@@ -38,10 +39,14 @@ data class PlacedSticker(
     val transform: StickerTransform,
 )
 
-/** [stickers]의 순서가 그리는 순서다. 영속화할 수 있도록 원시값만 담는다. */
+/**
+ * [stickers]의 순서가 그리는 순서다. 영속화할 수 있도록 원시값만 담는다.
+ * 사진은 항상 맨 아래에 있고, [photoTransform]의 배율은 사진 전체가 캔버스에 맞게 들어가는 크기를 1로 한다.
+ */
 data class EditDocument(
     val stickers: List<PlacedSticker> = emptyList(),
     val nextStickerId: Long = 0L,
+    val photoTransform: StickerTransform = InitialPhotoTransform,
 ) {
     fun addSticker(stickerKey: String): EditDocument {
         val center = CascadeSteps
@@ -105,6 +110,16 @@ data class EditDocument(
     companion object {
         const val DefaultStickerScale = 0.3f
         private const val CanvasCenter = 0.5f
+
+        /** 스티커가 처음 크기에서 줄고 커질 수 있는 정도와 같다. */
+        val PhotoScaleRange = StickerTransform.MinStickerScale / DefaultStickerScale..
+            StickerTransform.MaxStickerScale / DefaultStickerScale
+        private val InitialPhotoTransform = StickerTransform(
+            centerX = CanvasCenter,
+            centerY = CanvasCenter,
+            scale = 1f,
+            rotationDegrees = 0f,
+        )
 
         private const val CascadeOffset = 0.04f
         private const val MaxCascadeStep = 5

@@ -119,6 +119,7 @@ internal fun EditRoute(
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
             onTransformCommit = viewModel::onStickerTransformCommit,
+            onPhotoTransformCommit = viewModel::onPhotoTransformCommit,
             onOverflow = viewModel::onStickerOverflow,
             onDuplicateClick = viewModel::onStickerDuplicateClick,
             onDelete = viewModel::onStickerDelete,
