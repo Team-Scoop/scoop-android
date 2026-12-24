@@ -44,7 +44,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -97,9 +96,6 @@ private val BottomBarBottomSpacing = 50.dp
 private const val ModeTransitionMillis = 300
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
-
-/** 스티커 패널이 열리면 사진을 최대한 키우되, 캔버스의 둥근 모서리에 사진이 잘리지 않을 만큼 남긴다. */
-private val StickerCanvasBottomPadding = ScoopSpacing.spacing16
 
 private val StickerDimHeight = 52.dp
 private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
@@ -212,10 +208,7 @@ internal fun EditScreen(
                         movableArea = { canvasAreaCoordinates.value },
                         modifier = Modifier
                             .fillMaxSize()
-                            .canvasPadding(
-                                horizontal = { canvasHorizontalPadding.value },
-                                bottom = { StickerCanvasBottomPadding * stickerModeProgress.value },
-                            ),
+                            .canvasPadding(horizontal = { canvasHorizontalPadding.value }),
                     )
                     StickerDeleteDim(
                         state = deleteState,
@@ -330,16 +323,15 @@ internal fun EditScreen(
 }
 
 /** 여백이 움직이는 동안 리컴포지션이 일어나지 않도록 레이아웃 단계에서 읽는다. */
-private fun Modifier.canvasPadding(horizontal: () -> Dp, bottom: () -> Dp): Modifier =
+private fun Modifier.canvasPadding(horizontal: () -> Dp): Modifier =
     layout { measurable, constraints ->
         val horizontalPx = horizontal().roundToPx()
-        val bottomPx = bottom().roundToPx()
         val placeable = measurable.measure(
-            constraints = constraints.offset(horizontal = -horizontalPx * 2, vertical = -bottomPx),
+            constraints = constraints.offset(horizontal = -horizontalPx * 2),
         )
         layout(
             width = constraints.constrainWidth(width = placeable.width + horizontalPx * 2),
-            height = constraints.constrainHeight(height = placeable.height + bottomPx),
+            height = placeable.height,
         ) {
             placeable.place(x = horizontalPx, y = 0)
         }
@@ -403,7 +395,7 @@ private fun EditBackground(
 
 /**
  * 저장·공유하는 결과물과 같은 비율의 영역이다. 사진과 스티커의 좌표, 스티커 넘침 판정이 모두 이 영역을 기준으로 한다.
- * 상태 바를 뺀 자리에서 좌우나 상하 중 한쪽이 가득 차는 크기로 가운데에 놓는다. 그 밖의 여백은 [canvasPadding]으로 받는다.
+ * 상태 바를 뺀 자리에서 좌우나 상하 중 한쪽이 가득 차는 크기로 가운데에 놓는다. 좌우 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
 private fun EditCanvas(
