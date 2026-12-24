@@ -240,6 +240,7 @@ private fun PlacedStickerItem(
     val currentContinueTapCycle by rememberUpdatedState(newValue = continueTapCycle)
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
+    val rotationSnap = rememberRotationSnapState()
     val density = LocalDensity.current
     val outline by rememberStickerOutline(stickerKey = sticker.stickerKey)
     val painter = rememberStickerPainter(stickerKey = sticker.stickerKey) ?: return
@@ -286,11 +287,15 @@ private fun PlacedStickerItem(
     fun updateLive(canvasPan: Offset, zoom: Float, rotation: Float) {
         val canvasSize = layerCoordinates.value?.size ?: return
         if (canvasSize.width == 0 || canvasSize.height == 0) return
+        val rotated = rotationSnap.rotate(delta = rotation)
+        if (rotated.snapped) {
+            hapticFeedback.performHapticFeedback(hapticFeedbackType = HapticFeedbackType.TextHandleMove)
+        }
         val next = transform().transformed(
             panX = canvasPan.x / canvasSize.width,
             panY = canvasPan.y / canvasSize.height,
             zoom = zoom,
-            rotationDelta = rotation,
+            rotationDelta = rotated.delta,
         )
         liveTransform = next.keptInMovableArea()
     }
@@ -440,6 +445,7 @@ private fun PlacedStickerItem(
         if (claimed) {
             isPressed = true
             manipulated = false
+            rotationSnap.start(rotationDegrees = transform().rotationDegrees)
             currentCallbacks.onGestureStart(stickerId)
         }
     }
@@ -508,7 +514,7 @@ private fun PlacedStickerItem(
             zIndex = zIndex,
         )
         .graphicsLayer {
-            rotationZ = transform().rotationDegrees
+            rotationZ = transform().rotationDegrees + rotationSnap.visualOffset
             alpha = if (deleted || isDragged && deleteState.isCaptured) 0f else 1f
         }
 
