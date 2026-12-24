@@ -9,6 +9,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.util.Log
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withSave
@@ -25,6 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -44,9 +46,11 @@ internal class EditImageRenderer @Inject constructor(
         withContext(context = Dispatchers.IO) {
             val size = ExportSize.Story
             val photo = decodePhoto(export = export, size = size)
+            // 화면이 색을 다 읽기 전에 저장해도 결과물이 달라지지 않도록 직접 읽는다.
+            val background = export.background ?: loadGradientOrNull(imageUri = export.imageUri)
             val result = createBitmap(width = size.width, height = size.height)
             val canvas = Canvas(result)
-            canvas.drawBackground(gradient = export.background, size = size)
+            canvas.drawBackground(gradient = background, size = size)
             canvas.drawPhoto(photo = photo, transform = export.photoTransform, size = size)
             export.stickers.forEach { sticker -> canvas.drawSticker(sticker = sticker, size = size) }
             result
@@ -61,6 +65,17 @@ internal class EditImageRenderer @Inject constructor(
                 decoder.setTargetSize(ColorSampleSide, ColorSampleSide)
             }
             PhotoColors(gradient = sample.toPhotoGradient(), luminance = sample.toImageLuminance())
+        }
+
+    /** 배경색을 읽지 못해도 사진과 스티커는 저장할 수 있게 한다. */
+    private suspend fun loadGradientOrNull(imageUri: String): PhotoGradient? =
+        try {
+            loadPhotoColors(imageUri = imageUri).gradient
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.w("EditImageRenderer", "사진의 색을 읽지 못해 기본 배경색을 쓴다.", exception)
+            null
         }
 
     private fun decodePhoto(export: EditExport, size: ExportSize): Bitmap {
