@@ -78,6 +78,8 @@ import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
+import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.home.impl.component.CurrentTemplateLabel
 import com.hachiware.scoop.feature.home.impl.component.HomeTemplateSelectorOverlay
 import com.hachiware.scoop.feature.home.impl.component.templateLabelAccentPaletteFor
@@ -257,9 +259,11 @@ internal fun HomeScreen(
                 ScoopBrandTopBar(
                     onSearchClick = onSearchClick,
                     containerColor = Color.Transparent,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = if (uiState.isTemplateSelectorVisible) 0f else 1f
-                    },
+                    modifier = Modifier
+                        .navSharedElement(key = BrandTopBarSharedKey)
+                        .graphicsLayer {
+                            alpha = if (uiState.isTemplateSelectorVisible) 0f else 1f
+                        },
                 )
             },
             containerColor = Color.Transparent,

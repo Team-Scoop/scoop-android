@@ -11,6 +11,8 @@ import androidx.compose.ui.draw.clipToBounds
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBrandTopBar
+import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
+import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.sticker.impl.component.StickerCategoryWheel
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerUiState
 
@@ -24,7 +26,10 @@ internal fun StickerScreen(
 ) {
     Scaffold(
         topBar = {
-            ScoopBrandTopBar(onSearchClick = onSearchClick)
+            ScoopBrandTopBar(
+                onSearchClick = onSearchClick,
+                modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
+            )
         },
         containerColor = ScoopColors.bgBase,
     ) { innerPadding ->

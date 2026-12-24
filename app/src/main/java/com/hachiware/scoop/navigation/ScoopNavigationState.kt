@@ -116,11 +116,12 @@ internal class ScoopNavigationState(
         }
     }
 
+    /** 현재 보이지 않는 탭까지 포함해 루트별 엔트리를 만든다. */
     @Composable
-    fun toEntries(
+    fun rememberEntriesByRoot(
         entryProvider: (NavKey) -> NavEntry<NavKey>,
-    ): List<NavEntry<NavKey>> {
-        val decoratedEntries = backStacks.mapValues { (_, stack) ->
+    ): Map<NavKey, List<NavEntry<NavKey>>> =
+        backStacks.mapValues { (_, stack) ->
             val decorators = buildList {
                 add(element = rememberSaveableStateHolderNavEntryDecorator<NavKey>())
                 add(element = rememberViewModelStoreNavEntryDecorator())
@@ -132,8 +133,9 @@ internal class ScoopNavigationState(
             )
         }
 
-        return stacksInUse.flatMap { route ->
-            decoratedEntries[route].orEmpty()
-        }
-    }
+    /** [rememberEntriesByRoot]의 결과에서 현재 뒤로가기 경로에 해당하는 엔트리만 이어 붙인다. */
+    fun entriesInUse(
+        entriesByRoot: Map<NavKey, List<NavEntry<NavKey>>>,
+    ): List<NavEntry<NavKey>> =
+        stacksInUse.flatMap { route -> entriesByRoot[route].orEmpty() }
 }
