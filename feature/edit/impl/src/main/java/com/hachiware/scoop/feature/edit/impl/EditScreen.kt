@@ -32,14 +32,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,6 +65,7 @@ import com.hachiware.scoop.core.designsystem.component.ScoopSecondaryActionButto
 import com.hachiware.scoop.core.designsystem.component.ScoopUndoButton
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
+import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.feature.edit.impl.component.BottomDimGradient
 import com.hachiware.scoop.feature.edit.impl.component.CanvasContainerShape
@@ -403,7 +401,7 @@ private fun EditBackground(
 }
 
 /**
- * 스티커 좌표가 사진 표시 영역과 일치하도록 사진과 스티커 레이어를 같은 비율의 영역에 겹친다.
+ * 저장·공유하는 결과물과 같은 비율의 영역이다. 스티커의 좌표와 넘침 판정이 모두 이 영역을 기준으로 한다.
  * 사진이 상태 바 뒤로 들어가지 않도록 위쪽 여백을 두고, 아래쪽 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
@@ -417,41 +415,26 @@ private fun EditCanvas(
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
-    var imageAspectRatio by remember(key1 = imageUri) { mutableStateOf<Float?>(value = null) }
-    val aspectRatio = imageAspectRatio
-
     Box(
         modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.aspectRatio(
-                ratio = aspectRatio
-            )
-        ) {
+        Box(modifier = Modifier.aspectRatio(ratio = ExportSize.Story.aspectRatio)) {
             AsyncImage(
                 model = imageUri,
                 contentDescription = "편집 중인 사진",
-                modifier = if (aspectRatio == null) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
-                onSuccess = { state ->
-                    val size = state.painter.intrinsicSize
-                    if (size.isSpecified && size.width > 0f && size.height > 0f) {
-                        imageAspectRatio = size.width / size.height
-                    }
-                },
             )
-            if (aspectRatio != null) {
-                EditStickerLayer(
-                    stickers = stickers,
-                    selectedStickerId = selectedStickerId,
-                    interactive = stickerInteractive,
-                    callbacks = stickerCallbacks,
-                    deleteState = deleteState,
-                    movableArea = movableArea,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
+            EditStickerLayer(
+                stickers = stickers,
+                selectedStickerId = selectedStickerId,
+                interactive = stickerInteractive,
+                callbacks = stickerCallbacks,
+                deleteState = deleteState,
+                movableArea = movableArea,
+                modifier = Modifier.matchParentSize(),
+            )
         }
     }
 }

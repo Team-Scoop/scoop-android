@@ -158,10 +158,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(
                 newState = currentState.copy(isSaving = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.SaveImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.SaveImage(export = currentState.export),
                 ),
             )
         }
@@ -202,10 +199,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             else -> ReducerResult(
                 newState = currentState.copy(isSharing = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.CreateStoryImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.CreateStoryImage(export = currentState.export),
                 ),
             )
         }
@@ -221,10 +215,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(
                 newState = currentState.copy(isSharing = true, saveResult = null),
                 sideEffects = listOf(
-                    element = EditSideEffect.CreateShareSheetImage(
-                        imageUri = currentState.imageUri,
-                        stickers = currentState.stickers,
-                    ),
+                    element = EditSideEffect.CreateShareSheetImage(export = currentState.export),
                 ),
             )
         }

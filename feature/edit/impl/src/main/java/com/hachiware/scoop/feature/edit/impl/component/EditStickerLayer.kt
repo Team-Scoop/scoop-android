@@ -50,7 +50,7 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 internal data class StickerLayerCallbacks(
     val onGestureStart: (id: Long) -> Unit,
     val onTransformCommit: (id: Long, transform: StickerTransform, bringToFront: Boolean) -> Unit,
-    /** 조작을 마친 스티커가 사진 밖으로 나가 있으면 한 번 호출한다. */
+    /** 조작을 마친 스티커가 캔버스 밖으로 나가 있으면 한 번 호출한다. */
     val onOverflow: () -> Unit,
     val onDuplicateClick: (id: Long) -> Unit,
     val onDelete: (id: Long) -> Unit,

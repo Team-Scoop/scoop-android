@@ -30,10 +30,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** 사진 가장자리에서 안내선까지의 거리다. 스티커의 끝이 선에 닿으면 붙는다. */
+/** 캔버스 가장자리에서 안내선까지의 거리다. 스티커의 끝이 선에 닿으면 붙는다. */
 private val EdgeInset = 20.dp
 
-/** 스티커의 끝이 사진 가장자리까지 이 거리부터 [EdgeInset]까지 다가가는 동안 안내선이 점점 진해진다. */
+/** 스티커의 끝이 캔버스 가장자리까지 이 거리부터 [EdgeInset]까지 다가가는 동안 안내선이 점점 진해진다. */
 private val EdgeApproach = 30.dp
 
 /** 붙은 자리에서 손가락이 이만큼 벗어나면 떨어진다. */
@@ -196,7 +196,7 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
 
     /**
      * 정렬 기준은 회전한 상태에서 [outline]의 불투명 픽셀이 닿는 상하좌우 끝이다.
-     * 가장자리는 사진 크기인 [layer]의 가장자리이고, 중앙은 [canvas]의 중앙이며, 안내선은 [canvas] 전체에 긋는다.
+     * 가장자리는 저장되는 영역인 [layer]의 가장자리이고, 중앙은 [canvas]의 중앙이며, 안내선은 [canvas] 전체에 긋는다.
      */
     fun start(
         transform: StickerTransform,

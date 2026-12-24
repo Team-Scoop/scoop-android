@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -31,10 +32,18 @@ internal class LayoutCoordinatesHolder {
     var value: LayoutCoordinates? = null
 }
 
-/** 이만큼까지는 사진 밖으로 나가도 벗어난 것으로 보지 않는다. */
+/** 비율이 [aspectRatio]인 사진 전체가 캔버스 안에 가장 크게 들어가는 크기다. */
+internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeight: Float): Size =
+    if (aspectRatio >= canvasWidth / canvasHeight) {
+        Size(width = canvasWidth, height = canvasWidth / aspectRatio)
+    } else {
+        Size(width = canvasHeight * aspectRatio, height = canvasHeight)
+    }
+
+/** 이만큼까지는 캔버스 밖으로 나가도 벗어난 것으로 보지 않는다. */
 internal val StickerOverflowTolerance = 4.dp
 
-/** 스티커의 보이는 부분이 [area] 크기의 사진 밖으로 [tolerancePx]보다 많이 나갔는지 판단한다. */
+/** 스티커의 보이는 부분이 [area] 크기의 캔버스 밖으로 [tolerancePx]보다 많이 나갔는지 판단한다. */
 internal fun StickerOutline.overflows(
     transform: StickerTransform,
     area: IntSize,
@@ -50,7 +59,7 @@ internal fun StickerOutline.overflows(
             centerY + bounds.bottom * side > area.height + tolerancePx
 }
 
-/** [area] 크기의 사진에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */
+/** [area] 크기의 캔버스에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */
 internal fun StickerTransform.touchAreaContains(
     position: Offset,
     area: IntSize,

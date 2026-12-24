@@ -6,7 +6,6 @@ import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.core.ui.mvi.StateInMode
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.EditHistory
-import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
@@ -19,6 +18,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -88,10 +88,10 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    fun saveImage(imageUri: String, stickers: List<PlacedSticker>) {
+    fun saveImage(export: EditExport) {
         viewModelScope.launch {
             try {
-                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val image = imageRenderer.render(export = export)
                 val savedUri = saveEditImageUseCase(image = image)
                 sendEvent(event = EditEvent.SaveSucceeded(imageUri = savedUri))
             } catch (exception: CancellationException) {
@@ -103,27 +103,26 @@ internal class EditViewModel @AssistedInject constructor(
         }
     }
 
-    fun createStoryImage(imageUri: String, stickers: List<PlacedSticker>) {
-        createShareImage(imageUri = imageUri, stickers = stickers) { shareUri ->
+    fun createStoryImage(export: EditExport) {
+        createShareImage(export = export) { shareUri ->
             EditEvent.ShareImageReady(imageUri = shareUri)
         }
     }
 
-    fun createShareSheetImage(imageUri: String, stickers: List<PlacedSticker>) {
-        createShareImage(imageUri = imageUri, stickers = stickers) { shareUri ->
+    fun createShareSheetImage(export: EditExport) {
+        createShareImage(export = export) { shareUri ->
             EditEvent.ShareSheetImageReady(imageUri = shareUri)
         }
     }
 
     /** 저장되는 사진과 같은 결과물을 다른 앱으로 보내기 위해 캐시에 만든다. */
     private fun createShareImage(
-        imageUri: String,
-        stickers: List<PlacedSticker>,
+        export: EditExport,
         readyEvent: (shareUri: String) -> EditEvent,
     ) {
         viewModelScope.launch {
             try {
-                val image = imageRenderer.render(imageUri = imageUri, stickers = stickers)
+                val image = imageRenderer.render(export = export)
                 val shareUri = createShareImageUseCase(image = image)
                 sendEvent(event = readyEvent(shareUri))
             } catch (exception: CancellationException) {

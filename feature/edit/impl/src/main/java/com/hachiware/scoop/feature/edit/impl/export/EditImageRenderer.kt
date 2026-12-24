@@ -3,17 +3,21 @@ package com.hachiware.scoop.feature.edit.impl.export
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withSave
 import androidx.core.net.toUri
+import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.feature.edit.impl.component.fittedPhotoSize
 import com.hachiware.scoop.feature.edit.impl.component.loadFileSticker
 import com.hachiware.scoop.feature.edit.impl.component.stickerDrawableRes
 import com.hachiware.scoop.feature.edit.impl.component.stickerFilePath
@@ -33,14 +37,15 @@ private const val GradientSampleSide = 64
 internal class EditImageRenderer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    suspend fun render(imageUri: String, stickers: List<PlacedSticker>): Bitmap =
+    suspend fun render(export: EditExport): Bitmap =
         withContext(context = Dispatchers.IO) {
-            val (photo, size) = decodePhoto(imageUri = imageUri)
+            val size = ExportSize.Story
+            val photo = decodePhoto(imageUri = export.imageUri, size = size)
             val result = createBitmap(width = size.width, height = size.height)
             val canvas = Canvas(result)
-            canvas.drawColor(Color.WHITE)
+            canvas.drawBackground(gradient = export.background, size = size)
             canvas.drawPhoto(photo = photo, size = size)
-            stickers.forEach { sticker -> canvas.drawSticker(sticker = sticker, size = size) }
+            export.stickers.forEach { sticker -> canvas.drawSticker(sticker = sticker, size = size) }
             result
         }
 
@@ -54,18 +59,20 @@ internal class EditImageRenderer @Inject constructor(
             }.toPhotoGradient()
         }
 
-    private fun decodePhoto(imageUri: String): Pair<Bitmap, ExportSize> {
+    private fun decodePhoto(imageUri: String, size: ExportSize): Bitmap {
         val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
-        var exportSize: ExportSize? = null
-        val photo = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val width = info.size.width
             val height = info.size.height
-            val size = ExportSize.of(canvasWidth = width, canvasHeight = height)
-            exportSize = size
             // 그림을 소프트웨어 캔버스에 그리므로 하드웨어 비트맵은 쓸 수 없다.
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-            val scale = max(a = size.width.toFloat() / width, b = size.height.toFloat() / height)
+            val fitted = fittedPhotoSize(
+                aspectRatio = width.toFloat() / height,
+                canvasWidth = size.width.toFloat(),
+                canvasHeight = size.height.toFloat(),
+            )
+            val scale = fitted.width / width
             if (scale < 1f) {
                 decoder.setTargetSize(
                     (width * scale).roundToInt().coerceAtLeast(minimumValue = 1),
@@ -73,22 +80,37 @@ internal class EditImageRenderer @Inject constructor(
                 )
             }
         }
-        return photo to checkNotNull(value = exportSize)
     }
 
-    private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
-        val scale =
-            max(a = size.width.toFloat() / photo.width, b = size.height.toFloat() / photo.height)
-        val width = photo.width * scale
-        val height = photo.height * scale
-        val left = (size.width - width) / 2f
-        val top = (size.height - height) / 2f
-        drawBitmap(
-            photo,
-            null,
-            RectF(left, top, left + width, top + height),
-            Paint(Paint.FILTER_BITMAP_FLAG)
+    private fun Canvas.drawBackground(gradient: PhotoGradient?, size: ExportSize) {
+        if (gradient == null) {
+            drawColor(ScoopColors.bgBase.toArgb())
+            return
+        }
+        val paint = Paint(Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            size.height.toFloat(),
+            gradient.top,
+            gradient.bottom,
+            Shader.TileMode.CLAMP,
         )
+        drawRect(0f, 0f, size.width.toFloat(), size.height.toFloat(), paint)
+    }
+
+    /** 화면처럼 사진 전체가 보이도록 가운데에 놓는다. */
+    private fun Canvas.drawPhoto(photo: Bitmap, size: ExportSize) {
+        val fitted = fittedPhotoSize(
+            aspectRatio = photo.width.toFloat() / photo.height,
+            canvasWidth = size.width.toFloat(),
+            canvasHeight = size.height.toFloat(),
+        )
+        val left = (size.width - fitted.width) / 2f
+        val top = (size.height - fitted.height) / 2f
+        val bounds = RectF(left, top, left + fitted.width, top + fitted.height)
+        drawBitmap(photo, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG))
     }
 
     /** [drawSticker]와 같은 규칙으로, 긴 변이 스티커 크기가 되게 놓는다. */

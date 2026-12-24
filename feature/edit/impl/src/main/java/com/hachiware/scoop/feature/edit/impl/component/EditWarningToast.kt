@@ -32,7 +32,7 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 private const val OverflowWarningTransitionMillis = 300
 private const val OverflowWarningHoldMillis = 1_500L
 
-/** 스티커가 사진 밖으로 나가 있음을 알리고, 일정 시간이 지나면 닫기를 요청한다. */
+/** 스티커가 저장되는 영역 밖으로 나가 있음을 알리고, 일정 시간이 지나면 닫기를 요청한다. */
 @Composable
 internal fun EditOverflowWarning(
     visible: Boolean,
