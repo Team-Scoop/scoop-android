@@ -85,6 +85,7 @@ internal fun EditStickerLayer(
     interactive: Boolean,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    overflowState: CanvasOverflowState,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
     photo: @Composable (layerCoordinates: LayoutCoordinatesHolder) -> Unit = {},
@@ -190,6 +191,7 @@ internal fun EditStickerLayer(
                     layerCoordinates = layerCoordinates,
                     callbacks = callbacks,
                     deleteState = deleteState,
+                    overflowState = overflowState,
                     movableArea = movableArea,
                     touchTargets = touchTargets,
                     onBodyDown = { pointerId ->
@@ -222,6 +224,7 @@ private fun PlacedStickerItem(
     layerCoordinates: LayoutCoordinatesHolder,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    overflowState: CanvasOverflowState,
     movableArea: () -> LayoutCoordinates?,
     touchTargets: MutableMap<Long, StickerTouchTarget>,
     onBodyDown: (pointerId: PointerId) -> Unit,
@@ -253,6 +256,15 @@ private fun PlacedStickerItem(
     var raised by remember { mutableStateOf(value = false) }
     val shakeDetector = remember(key1 = density) {
         StickerShakeDetector(minSwingPx = with(receiver = density) { ShakeMinSwing.toPx() })
+    }
+    val isOverflowing by remember(key1 = density, key2 = overflowState) {
+        derivedStateOf {
+            outline.overflows(
+                transform = transform(),
+                area = overflowState.canvasSize,
+                tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
+            )
+        }
     }
     val isDragged by remember { derivedStateOf { deleteState.draggedSticker?.id == stickerId } }
 
@@ -405,14 +417,7 @@ private fun PlacedStickerItem(
             return
         }
         commitLive()
-        val layer = layerCoordinates.value ?: return
-        if (!released || !manipulated) return
-        val overflowed = outline.overflows(
-            transform = transform(),
-            area = layer.size,
-            tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
-        )
-        if (overflowed) currentCallbacks.onOverflow()
+        if (released && manipulated && isOverflowing) currentCallbacks.onOverflow()
     }
 
     fun center(): Offset? {
@@ -476,6 +481,11 @@ private fun PlacedStickerItem(
             },
         )
         onDispose { touchTargets.remove(key = stickerId) }
+    }
+
+    DisposableEffect(key1 = stickerId, key2 = overflowState, key3 = density) {
+        overflowState.register(id = stickerId, isOverflowing = { isOverflowing })
+        onDispose { overflowState.unregister(id = stickerId) }
     }
 
     // 작은 스티커는 모서리 터치 영역이 가운데까지 덮으므로, 가운데를 누르면 크기 조절 대신 이동한다.
@@ -627,6 +637,7 @@ private fun EditStickerLayerPreview() {
         interactive = true,
         callbacks = StickerLayerCallbacks.None,
         deleteState = rememberStickerDeleteState(),
+        overflowState = rememberCanvasOverflowState(),
         movableArea = { null },
         modifier = Modifier
             .fillMaxSize()

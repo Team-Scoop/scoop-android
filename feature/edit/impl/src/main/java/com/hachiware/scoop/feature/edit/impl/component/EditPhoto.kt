@@ -3,8 +3,10 @@ package com.hachiware.scoop.feature.edit.impl.component
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,8 +24,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.hachiware.scoop.domain.edit.model.EditDocument
@@ -72,6 +76,7 @@ internal fun EditPhoto(
     gestureTarget: PhotoGestureTarget,
     callbacks: StickerLayerCallbacks,
     deleteState: StickerDeleteState,
+    overflowState: CanvasOverflowState,
     layerCoordinates: LayoutCoordinatesHolder,
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
@@ -81,6 +86,7 @@ internal fun EditPhoto(
     val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     val rotationSnap = rememberRotationSnapState()
+    val density = LocalDensity.current
     val context = LocalContext.current
     val request = remember(key1 = context, key2 = imageUri) {
         ImageRequest.Builder(context = context).data(data = imageUri).size(size = PhotoDecodeSide).build()
@@ -99,6 +105,21 @@ internal fun EditPhoto(
         canvasWidth = width.toFloat(),
         canvasHeight = height.toFloat(),
     )
+
+    val isOverflowing by remember(key1 = imageUri, key2 = density, key3 = overflowState) {
+        derivedStateOf {
+            val canvasSize = overflowState.canvasSize
+            aspectRatio != null && canvasSize != IntSize.Zero && current().photoOverflows(
+                fitted = fittedSize(width = canvasSize.width, height = canvasSize.height),
+                area = canvasSize,
+                tolerancePx = with(receiver = density) { StickerOverflowTolerance.toPx() },
+            )
+        }
+    }
+    DisposableEffect(key1 = imageUri, key2 = overflowState, key3 = density) {
+        overflowState.register(id = PhotoGestureId, isOverflowing = { isOverflowing })
+        onDispose { overflowState.unregister(id = PhotoGestureId) }
+    }
 
     fun updateLive(pan: Offset, zoom: Float, rotation: Float, pivot: Offset?) {
         val layer = layerCoordinates.value ?: return

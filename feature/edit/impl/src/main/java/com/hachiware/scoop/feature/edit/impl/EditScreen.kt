@@ -22,13 +22,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,7 +47,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -76,6 +73,7 @@ import com.hachiware.scoop.feature.edit.impl.component.EditStickerLayer
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.LayoutCoordinatesHolder
+import com.hachiware.scoop.feature.edit.impl.component.LightStatusBarIconsWhileDimmed
 import com.hachiware.scoop.feature.edit.impl.component.PhotoGestureTarget
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
@@ -84,7 +82,10 @@ import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteDim
 import com.hachiware.scoop.feature.edit.impl.component.StickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.component.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
+import com.hachiware.scoop.feature.edit.impl.component.canvasSize
+import com.hachiware.scoop.feature.edit.impl.component.dimOutsideCanvas
 import com.hachiware.scoop.feature.edit.impl.component.photoGestures
+import com.hachiware.scoop.feature.edit.impl.component.rememberCanvasOverflowState
 import com.hachiware.scoop.feature.edit.impl.component.rememberStickerDeleteState
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
@@ -146,7 +147,6 @@ internal fun EditScreen(
         label = "StickerModeProgress",
     )
 
-    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val deleteState = rememberStickerDeleteState()
     val canvasAreaCoordinates = remember { LayoutCoordinatesHolder() }
     val photoGestureTarget = remember { PhotoGestureTarget() }
@@ -214,16 +214,7 @@ internal fun EditScreen(
                             .fillMaxSize()
                             .canvasPadding(
                                 horizontal = { canvasHorizontalPadding.value },
-                                bottom = {
-                                    lerp(
-                                        start = statusBarInset,
-                                        stop = minOf(
-                                            a = statusBarInset,
-                                            b = StickerCanvasBottomPadding
-                                        ),
-                                        fraction = stickerModeProgress.value,
-                                    )
-                                },
+                                bottom = { StickerCanvasBottomPadding * stickerModeProgress.value },
                             ),
                     )
                     StickerDeleteDim(
@@ -412,7 +403,7 @@ private fun EditBackground(
 
 /**
  * 저장·공유하는 결과물과 같은 비율의 영역이다. 사진과 스티커의 좌표, 스티커 넘침 판정이 모두 이 영역을 기준으로 한다.
- * 사진이 상태 바 뒤로 들어가지 않도록 위쪽 여백을 두고, 아래쪽 여백은 [canvasPadding]으로 받는다.
+ * 상태 바를 뺀 자리에서 좌우나 상하 중 한쪽이 가득 차는 크기로 가운데에 놓는다. 그 밖의 여백은 [canvasPadding]으로 받는다.
  */
 @Composable
 private fun EditCanvas(
@@ -427,6 +418,9 @@ private fun EditCanvas(
     movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
+    val overflowState = rememberCanvasOverflowState()
+    LightStatusBarIconsWhileDimmed(state = overflowState)
+
     Box(
         modifier = modifier.statusBarsPadding(),
         contentAlignment = Alignment.Center,
@@ -437,8 +431,11 @@ private fun EditCanvas(
             interactive = interactive,
             callbacks = stickerCallbacks,
             deleteState = deleteState,
+            overflowState = overflowState,
             movableArea = movableArea,
-            modifier = Modifier.aspectRatio(ratio = ExportSize.Story.aspectRatio),
+            modifier = Modifier
+                .canvasSize(aspectRatio = ExportSize.Story.aspectRatio)
+                .dimOutsideCanvas(state = overflowState),
         ) { layerCoordinates ->
             EditPhoto(
                 imageUri = imageUri,
@@ -446,6 +443,7 @@ private fun EditCanvas(
                 gestureTarget = photoGestureTarget,
                 callbacks = stickerCallbacks,
                 deleteState = deleteState,
+                overflowState = overflowState,
                 layerCoordinates = layerCoordinates,
                 movableArea = movableArea,
                 modifier = Modifier.fillMaxSize(),

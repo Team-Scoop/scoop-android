@@ -196,7 +196,7 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
 
     /**
      * 정렬 기준은 회전한 상태에서 [outline]의 불투명 픽셀이 닿는 상하좌우 끝이다.
-     * 가장자리는 저장되는 영역인 [layer]의 가장자리이고, 중앙은 [canvas]의 중앙이며, 안내선은 [canvas] 전체에 긋는다.
+     * 중앙과 가장자리는 저장되는 영역인 [layer]를 기준으로 하고, 안내선은 [canvas] 전체에 긋는다.
      */
     fun start(
         transform: StickerTransform,
@@ -241,14 +241,14 @@ internal class StickerAlignmentState(private val scope: CoroutineScope) {
         }
 
         xAxis = axis(
-            middle = canvas.center.x,
+            middle = layer.width / 2f,
             max = layer.width.toFloat(),
             startExtent = -opaque.left * side,
             endExtent = opaque.right * side,
             start = transform.centerX * layer.width,
         )
         yAxis = axis(
-            middle = canvas.center.y,
+            middle = layer.height / 2f,
             max = layer.height.toFloat(),
             startExtent = -opaque.top * side,
             endExtent = opaque.bottom * side,
@@ -408,8 +408,8 @@ private fun AlignmentGuideLine(
         val alpha = fade.value * (line?.opacity ?: 1f)
         if (alpha == 0f) return@Canvas
         val bounds = canvasBounds()
-        // 사라지는 동안의 중앙선은 안내선 정보가 없어 위치를 캔버스에서 구한다.
-        val position = line?.position ?: if (vertical) bounds.center.x else bounds.center.y
+        // 사라지는 동안의 중앙선은 안내선 정보가 없어 레이어의 중앙에 긋는다.
+        val position = line?.position ?: if (vertical) size.width / 2f else size.height / 2f
         drawLine(
             color = color.value,
             start = if (vertical) Offset(

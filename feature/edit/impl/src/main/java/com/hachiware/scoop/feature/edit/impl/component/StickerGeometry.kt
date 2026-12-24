@@ -42,6 +42,39 @@ internal fun fittedPhotoSize(aspectRatio: Float, canvasWidth: Float, canvasHeigh
         Size(width = canvasHeight * aspectRatio, height = canvasHeight)
     }
 
+/** 이보다 좁게 남는 틈은 선처럼 보이므로 캔버스를 늘려 채운다. */
+private val CanvasGapTolerance = 1.dp
+
+/** 비율이 [aspectRatio]이고 가장 크게 들어가는 캔버스 크기다. 남는 틈이 [gapTolerancePx] 이하이면 틈까지 채운다. */
+internal fun filledCanvasSize(
+    maxWidth: Int,
+    maxHeight: Int,
+    aspectRatio: Float,
+    gapTolerancePx: Float,
+): IntSize {
+    val width = (maxHeight * aspectRatio).roundToInt()
+    val height = (maxWidth / aspectRatio).roundToInt()
+    return IntSize(
+        width = if (width >= maxWidth - gapTolerancePx) maxWidth else width,
+        height = if (height >= maxHeight - gapTolerancePx) maxHeight else height,
+    )
+}
+
+/** 주어진 자리에서 좌우나 상하 중 한쪽이 가득 차게 한다. */
+internal fun Modifier.canvasSize(aspectRatio: Float): Modifier =
+    layout { measurable, constraints ->
+        val size = filledCanvasSize(
+            maxWidth = constraints.maxWidth,
+            maxHeight = constraints.maxHeight,
+            aspectRatio = aspectRatio,
+            gapTolerancePx = CanvasGapTolerance.toPx(),
+        )
+        val placeable = measurable.measure(
+            constraints = Constraints.fixed(width = size.width, height = size.height),
+        )
+        layout(width = size.width, height = size.height) { placeable.place(x = 0, y = 0) }
+    }
+
 /** [area]가 차지하는 자리를 이 레이어 기준으로 바꾼다. 알 수 없으면 레이어 전체로 본다. */
 internal fun LayoutCoordinates.boundsOf(area: LayoutCoordinates?): Rect =
     area?.takeIf { coordinates -> coordinates.isAttached }
@@ -184,6 +217,25 @@ internal fun StickerOutline.overflows(
             centerY + bounds.top * side < -tolerancePx ||
             centerX + bounds.right * side > area.width + tolerancePx ||
             centerY + bounds.bottom * side > area.height + tolerancePx
+}
+
+/** 배율이 1일 때 [fitted] 크기인 사진이 [area] 크기의 캔버스 밖으로 [tolerancePx]보다 많이 나갔는지 판단한다. */
+internal fun StickerTransform.photoOverflows(
+    fitted: Size,
+    area: IntSize,
+    tolerancePx: Float,
+): Boolean {
+    val radians = rotationDegrees * PI.toFloat() / 180f
+    val cos = abs(x = cos(x = radians))
+    val sin = abs(x = sin(x = radians))
+    val halfWidth = (fitted.width * cos + fitted.height * sin) * scale / 2f
+    val halfHeight = (fitted.width * sin + fitted.height * cos) * scale / 2f
+    val x = centerX * area.width
+    val y = centerY * area.height
+    return x - halfWidth < -tolerancePx ||
+        y - halfHeight < -tolerancePx ||
+        x + halfWidth > area.width + tolerancePx ||
+        y + halfHeight > area.height + tolerancePx
 }
 
 /** [area] 크기의 캔버스에 놓인 스티커를 [position]에서 누를 수 있는지 판단한다. 사방에 [insetPx]만큼 넓힌 정사각 영역에서 눌린다. */
