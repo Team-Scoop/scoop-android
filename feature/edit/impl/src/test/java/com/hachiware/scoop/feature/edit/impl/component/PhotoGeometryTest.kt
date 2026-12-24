@@ -131,6 +131,22 @@ class PhotoGeometryTest {
         assertOffset(expected = Offset(x = 100f, y = 200f), actual = kept(x = 100f, y = 200f, scale = 1f))
     }
 
+    private fun assertKeptInCanvas(expected: Offset, centerX: Float, centerY: Float) {
+        val moved = StickerTransform(centerX = centerX, centerY = centerY, scale = 1f, rotationDegrees = 0f)
+            .photoKeptInCanvas(
+                fitted = fitted(aspectRatio = 1.5f),
+                canvasSize = IntSize(width = 900, height = 1600),
+            )
+        assertEquals(expected.x, moved.centerX, 0.001f)
+        assertEquals(expected.y, moved.centerY, 0.001f)
+    }
+
+    @Test
+    fun photoCenterStaysInCanvas() {
+        assertKeptInCanvas(expected = Offset(x = 1f, y = 0f), centerX = 3f, centerY = -2f)
+        assertKeptInCanvas(expected = Offset(x = 0.2f, y = 0.9f), centerX = 0.2f, centerY = 0.9f)
+    }
+
     @Test
     fun enlargedPhotoKeepsSameVisibleStripAtEveryEdge() {
         listOf(2f, 3f, 10f).forEach { scale ->

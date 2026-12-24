@@ -115,19 +115,15 @@ internal fun Offset.transformedAround(pivot: Offset, zoom: Float, rotationDegree
 }
 
 /**
- * 사진을 [area]에서 놓치지 않을 만큼만 옮길 수 있게 한다. [fitted]는 배율이 1일 때의 크기다.
- * 배율이 1 이하이면 스티커처럼 중심이 [area] 안에 있어야 하고, 확대하면 커진 만큼 더 멀리 옮길 수 있다.
+ * 사진이 저장되는 [canvasSize] 크기의 캔버스에서 사라지지 않을 만큼만 옮길 수 있게 한다. [fitted]는 배율이 1일 때의 크기다.
+ * 배율이 1 이하이면 중심이 캔버스 안에 있어야 하고, 확대하면 커진 만큼 더 멀리 옮길 수 있다.
  */
-internal fun StickerTransform.photoKeptInMovableArea(
-    fitted: Size,
-    layer: LayoutCoordinates?,
-    area: LayoutCoordinates?,
-): StickerTransform {
-    if (layer == null || !layer.isAttached || area == null || !area.isAttached) return this
-    val width = layer.size.width.toFloat()
-    val height = layer.size.height.toFloat()
+internal fun StickerTransform.photoKeptInCanvas(fitted: Size, canvasSize: IntSize): StickerTransform {
+    if (canvasSize.width == 0 || canvasSize.height == 0) return this
+    val width = canvasSize.width.toFloat()
+    val height = canvasSize.height.toFloat()
     val center = photoCenterKeptIn(
-        area = layer.boundsOf(area = area),
+        area = canvasSize.toSize().toRect(),
         center = Offset(x = centerX * width, y = centerY * height),
         fitted = fitted,
         scale = scale,

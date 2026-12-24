@@ -483,7 +483,6 @@ private fun EditCanvas(
                 overflowState = overflowState,
                 backdropState = backdropState,
                 layerCoordinates = layerCoordinates,
-                movableArea = movableArea,
                 modifier = Modifier.fillMaxSize(),
             )
         }

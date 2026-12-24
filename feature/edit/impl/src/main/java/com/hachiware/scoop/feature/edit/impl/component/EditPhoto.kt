@@ -21,7 +21,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -79,12 +78,10 @@ internal fun EditPhoto(
     overflowState: CanvasOverflowState,
     backdropState: BackdropState,
     layerCoordinates: LayoutCoordinatesHolder,
-    movableArea: () -> LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
     val committedTransform by rememberUpdatedState(newValue = transform)
     val currentCallbacks by rememberUpdatedState(newValue = callbacks)
-    val currentMovableArea by rememberUpdatedState(newValue = movableArea)
     val hapticFeedback = LocalHapticFeedback.current
     val rotationSnap = rememberRotationSnapState()
     val density = LocalDensity.current
@@ -164,10 +161,9 @@ internal fun EditPhoto(
             zoom = zoom,
             rotationDelta = rotated.delta,
             scaleRange = EditDocument.PhotoScaleRange,
-        ).photoKeptInMovableArea(
+        ).photoKeptInCanvas(
             fitted = fittedSize(width = canvasSize.width, height = canvasSize.height),
-            layer = layer,
-            area = currentMovableArea(),
+            canvasSize = canvasSize,
         )
     }
 
