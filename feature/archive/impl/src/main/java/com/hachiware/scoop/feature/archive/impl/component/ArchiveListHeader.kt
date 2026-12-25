@@ -8,13 +8,17 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
@@ -37,6 +41,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -98,10 +103,16 @@ internal fun ArchiveListHeader(
             .fillMaxWidth()
             .height(height = headerHeight)
             .padding(horizontal = ScoopLayout.screenPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading()
+        // 큰 글꼴에서도 정렬 버튼이 밀려나지 않도록 왼쪽에는 버튼을 놓고 남은 너비만 준다.
+        Box(
+            modifier = Modifier.weight(weight = 1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            leading()
+        }
         SortButton(text = sortLabel, onClick = onSortClick)
     }
 }
@@ -110,6 +121,7 @@ internal fun ArchiveListHeader(
  * 스티커 탭의 필터 칩. 고른 칩이 항상 맨 앞에 놓인다.
  *
  * 뒤의 칩을 고르면 그 칩이 앞자리로 미끄러지고, 앞에 있던 칩은 제자리에서 사라졌다가 뒷자리에서 다시 나타난다.
+ * 큰 글꼴에서 두 칩이 너비를 넘치면 옆으로 스크롤한다.
  */
 @Composable
 internal fun ArchiveStickerFilterChips(
@@ -121,7 +133,20 @@ internal fun ArchiveStickerFilterChips(
         ArchiveStickerFilter.entries.map { filter -> FilterChipMotion(isFront = filter == selectedFilter) }
     }
 
+    val scrollState = rememberScrollState()
+
     LaunchedEffect(key1 = selectedFilter) {
+        // 스크롤한 채로 뒤의 칩을 골라도 앞자리로 온 칩이 보이게 한다.
+        launch {
+            scrollState.animateScrollTo(
+                value = 0,
+                animationSpec = tween(
+                    durationMillis = ChipSlideMillis,
+                    delayMillis = ChipSlideDelayMillis,
+                    easing = ChipSlideEasing,
+                ),
+            )
+        }
         motions.forEachIndexed { index, motion ->
             launch {
                 if (index == selectedFilter.ordinal) motion.moveToFront() else motion.reappearAtBack()
@@ -140,7 +165,9 @@ internal fun ArchiveStickerFilterChips(
                 )
             }
         },
-        modifier = modifier.selectableGroup(),
+        modifier = modifier
+            .horizontalScroll(state = scrollState)
+            .selectableGroup(),
     ) { measurables, constraints ->
         val gap = ScoopSpacing.spacing8.roundToPx()
         var usedWidth = 0
@@ -237,6 +264,8 @@ internal fun ArchiveTemplateCount(
         modifier = modifier,
         color = ScoopColors.textTertiary,
         style = ScoopTypography.label2Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -250,7 +279,7 @@ internal fun ArchiveSelectAllToggle(
 ) {
     Row(
         modifier = modifier
-            .height(height = ScoopSize.buttonSm)
+            .heightIn(min = ScoopSize.buttonSm)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -333,7 +362,7 @@ private fun SortButton(
 ) {
     Row(
         modifier = Modifier
-            .height(height = ScoopSize.buttonSm)
+            .heightIn(min = ScoopSize.buttonSm)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -347,6 +376,7 @@ private fun SortButton(
             text = text,
             color = ScoopColors.textTertiary,
             style = ScoopTypography.label2Medium,
+            maxLines = 1,
         )
         Icon(
             painter = painterResource(id = ResourceR.drawable.ic_chevron_right),
@@ -360,6 +390,13 @@ private fun SortButton(
 }
 
 @Preview(name = "ArchiveListHeader", showBackground = true, backgroundColor = 0xFF090A0C)
+@Preview(
+    name = "ArchiveListHeader · 큰 글꼴",
+    showBackground = true,
+    backgroundColor = 0xFF090A0C,
+    widthDp = 320,
+    fontScale = 2f,
+)
 @Composable
 private fun ArchiveListHeaderPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16)) {
