@@ -10,11 +10,11 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         event: ArchiveEvent,
     ): ReducerResult<ArchiveUiState, ArchiveSideEffect> = when (event) {
         is ArchiveEvent.TabClicked -> ReducerResult(
-            // 선택은 보이는 목록에만 유효하므로 다른 탭으로 가면 비운다.
+            // 선택은 보이는 목록에만 유효하므로 다른 탭으로 가면 선택 모드를 끝낸다.
             newState = if (event.tab == currentState.selectedTab) {
                 currentState
             } else {
-                currentState.copy(selectedTab = event.tab, selectedKeys = emptySet())
+                currentState.copy(selectedTab = event.tab, isSelectionMode = false, selectedKeys = emptySet())
             },
         )
 

@@ -22,19 +22,30 @@ import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteConfirmSheet
-import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionHeader
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveListHeader
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectAllToggle
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
-import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTabRow
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateCount
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
-import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
 import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import java.io.File
+
+/** 머리줄 왼쪽에 놓는 내용의 종류. */
+private enum class HeaderLeading { StickerFilter, TemplateCount, SelectAll }
+
+private val ArchiveUiState.headerLeading: HeaderLeading
+    get() = when {
+        isSelectionMode -> HeaderLeading.SelectAll
+        selectedTab == ArchiveTab.Sticker -> HeaderLeading.StickerFilter
+        else -> HeaderLeading.TemplateCount
+    }
 
 /** 보관함 탭 화면을 그린다. */
 @Composable
@@ -98,77 +109,76 @@ internal fun ArchiveScreen(
                     onTabClick = onTabClick,
                 )
 
+                VerticalSpacer(height = ScoopSpacing.spacing16)
+
+                // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
+                ArchiveListHeader(
+                    sortLabel = when (uiState.selectedTab) {
+                        ArchiveTab.Sticker -> stickerSortLabel(
+                            filter = uiState.stickerFilter,
+                            sortOrder = uiState.stickerSortOrder,
+                        )
+
+                        ArchiveTab.Template -> uiState.templateSortOrder.label
+                    },
+                    onSortClick = onSortClick,
+                ) {
+                    AnimatedContent(
+                        targetState = uiState.headerLeading,
+                        // 줄 안에서 크기까지 움직이지 않고 내용만 바뀌게 한다.
+                        transitionSpec = { (fadeIn() togetherWith fadeOut()) using null },
+                        contentAlignment = Alignment.CenterStart,
+                        label = "ArchiveListHeaderLeading",
+                    ) { leading ->
+                        when (leading) {
+                            HeaderLeading.SelectAll -> ArchiveSelectAllToggle(
+                                selectedCount = uiState.selectedKeys.size,
+                                isAllSelected = uiState.isAllSelected,
+                                onClick = onSelectAllClick,
+                            )
+
+                            HeaderLeading.StickerFilter -> ArchiveStickerFilterChips(
+                                selectedFilter = uiState.stickerFilter,
+                                onFilterClick = onStickerFilterClick,
+                            )
+
+                            HeaderLeading.TemplateCount -> ArchiveTemplateCount(
+                                templateCount = uiState.templates.size,
+                            )
+                        }
+                    }
+                }
+
                 AnimatedContent(
                     targetState = uiState.selectedTab,
                     modifier = Modifier.weight(weight = 1f),
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "ArchiveTabContent",
                 ) { tab ->
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        VerticalSpacer(height = ScoopSpacing.spacing16)
-                        when (tab) {
-                            ArchiveTab.Sticker -> {
-                                if (uiState.isSelectionMode) {
-                                    ArchiveSelectionHeader(
-                                        selectedCount = uiState.selectedKeys.size,
-                                        isAllSelected = uiState.isAllSelected,
-                                        sortLabel = stickerSortLabel(
-                                            filter = uiState.stickerFilter,
-                                            sortOrder = uiState.stickerSortOrder,
-                                        ),
-                                        onSelectAllClick = onSelectAllClick,
-                                        onSortClick = onSortClick,
-                                    )
-                                } else {
-                                    ArchiveStickerListHeader(
-                                        selectedFilter = uiState.stickerFilter,
-                                        sortOrder = uiState.stickerSortOrder,
-                                        onFilterClick = onStickerFilterClick,
-                                        onSortClick = onSortClick,
-                                    )
-                                }
-                                ArchiveStickerGrid(
-                                    stickers = when (uiState.stickerFilter) {
-                                        ArchiveStickerFilter.Saved -> savedStickerItems
-                                        ArchiveStickerFilter.Mine -> myStickerItems
-                                    },
-                                    isSelectionMode = uiState.isSelectionMode,
-                                    selectedKeys = uiState.selectedKeys,
-                                    onStickerClick = onItemClick,
-                                    onStickerLongClick = onItemLongClick,
-                                    state = when (uiState.stickerFilter) {
-                                        ArchiveStickerFilter.Saved -> savedStickerGridState
-                                        ArchiveStickerFilter.Mine -> myStickerGridState
-                                    },
-                                )
-                            }
+                    when (tab) {
+                        ArchiveTab.Sticker -> ArchiveStickerGrid(
+                            stickers = when (uiState.stickerFilter) {
+                                ArchiveStickerFilter.Saved -> savedStickerItems
+                                ArchiveStickerFilter.Mine -> myStickerItems
+                            },
+                            isSelectionMode = uiState.isSelectionMode,
+                            selectedKeys = uiState.selectedKeys,
+                            onStickerClick = onItemClick,
+                            onStickerLongClick = onItemLongClick,
+                            state = when (uiState.stickerFilter) {
+                                ArchiveStickerFilter.Saved -> savedStickerGridState
+                                ArchiveStickerFilter.Mine -> myStickerGridState
+                            },
+                        )
 
-                            ArchiveTab.Template -> {
-                                if (uiState.isSelectionMode) {
-                                    ArchiveSelectionHeader(
-                                        selectedCount = uiState.selectedKeys.size,
-                                        isAllSelected = uiState.isAllSelected,
-                                        sortLabel = uiState.templateSortOrder.label,
-                                        onSelectAllClick = onSelectAllClick,
-                                        onSortClick = onSortClick,
-                                    )
-                                } else {
-                                    ArchiveTemplateListHeader(
-                                        templateCount = uiState.templates.size,
-                                        sortOrder = uiState.templateSortOrder,
-                                        onSortClick = onSortClick,
-                                    )
-                                }
-                                ArchiveTemplateGrid(
-                                    templates = uiState.templates,
-                                    isSelectionMode = uiState.isSelectionMode,
-                                    selectedKeys = uiState.selectedKeys,
-                                    onTemplateClick = onItemClick,
-                                    onTemplateLongClick = onItemLongClick,
-                                    state = templateGridState,
-                                )
-                            }
-                        }
+                        ArchiveTab.Template -> ArchiveTemplateGrid(
+                            templates = uiState.templates,
+                            isSelectionMode = uiState.isSelectionMode,
+                            selectedKeys = uiState.selectedKeys,
+                            onTemplateClick = onItemClick,
+                            onTemplateLongClick = onItemLongClick,
+                            state = templateGridState,
+                        )
                     }
                 }
             }

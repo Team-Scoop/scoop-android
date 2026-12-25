@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -37,101 +38,91 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 
 private const val ChipColorTransitionMillis = 150
 
-/** 스티커 탭의 필터 칩과 정렬 버튼 줄. */
+/**
+ * 탭 아래의 목록 머리줄. 왼쪽 [leading]은 탭과 모드에 따라 바뀌고, 오른쪽 정렬 버튼은 두 탭이 함께 쓴다.
+ */
 @Composable
-internal fun ArchiveStickerListHeader(
-    selectedFilter: ArchiveStickerFilter,
-    sortOrder: ArchiveSortOrder,
-    onFilterClick: (ArchiveStickerFilter) -> Unit,
+internal fun ArchiveListHeader(
+    sortLabel: String,
     onSortClick: () -> Unit,
     modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = ScoopSize.buttonSm)
             .padding(horizontal = ScoopLayout.screenPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
-        ) {
-            ArchiveStickerFilter.entries.forEach { filter ->
-                FilterChip(
-                    text = filter.label,
-                    selected = filter == selectedFilter,
-                    onClick = { onFilterClick(filter) },
-                )
-            }
-        }
-        SortButton(text = stickerSortLabel(filter = selectedFilter, sortOrder = sortOrder), onClick = onSortClick)
+        leading()
+        SortButton(text = sortLabel, onClick = onSortClick)
     }
 }
 
-/** 템플릿 탭의 보관 개수와 정렬 버튼 줄. */
+/** 스티커 탭의 필터 칩. */
 @Composable
-internal fun ArchiveTemplateListHeader(
+internal fun ArchiveStickerFilterChips(
+    selectedFilter: ArchiveStickerFilter,
+    onFilterClick: (ArchiveStickerFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+    ) {
+        ArchiveStickerFilter.entries.forEach { filter ->
+            FilterChip(
+                text = filter.label,
+                selected = filter == selectedFilter,
+                onClick = { onFilterClick(filter) },
+            )
+        }
+    }
+}
+
+/** 템플릿 탭의 보관 개수. */
+@Composable
+internal fun ArchiveTemplateCount(
     templateCount: Int,
-    sortOrder: ArchiveSortOrder,
-    onSortClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = "보관한 템플릿 $templateCount",
+        modifier = modifier,
+        color = ScoopColors.textTertiary,
+        style = ScoopTypography.label2Medium,
+    )
+}
+
+/** 선택 모드의 전체 선택·해제 버튼과 선택 개수. */
+@Composable
+internal fun ArchiveSelectAllToggle(
+    selectedCount: Int,
+    isAllSelected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScoopLayout.screenPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .height(height = ScoopSize.buttonSm)
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                onClickLabel = if (isAllSelected) "전체 선택 해제" else "전체 선택",
+                role = Role.Checkbox,
+                onClick = onClick,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing6),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ArchiveSelectionIndicator(selected = isAllSelected)
         Text(
-            text = "보관한 템플릿 $templateCount",
+            text = "${selectedCount}개",
             color = ScoopColors.textTertiary,
             style = ScoopTypography.label2Medium,
         )
-        SortButton(text = sortOrder.label, onClick = onSortClick)
-    }
-}
-
-/** 선택 모드의 전체 선택·해제 버튼, 선택 개수, 정렬 버튼 줄. */
-@Composable
-internal fun ArchiveSelectionHeader(
-    selectedCount: Int,
-    isAllSelected: Boolean,
-    sortLabel: String,
-    onSelectAllClick: () -> Unit,
-    onSortClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height = ScoopSize.buttonSm)
-            .padding(horizontal = ScoopLayout.screenPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .height(height = ScoopSize.buttonSm)
-                .clickable(
-                    interactionSource = null,
-                    indication = null,
-                    onClickLabel = if (isAllSelected) "전체 선택 해제" else "전체 선택",
-                    role = Role.Checkbox,
-                    onClick = onSelectAllClick,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ArchiveSelectionIndicator(selected = isAllSelected)
-            Text(
-                text = "${selectedCount}개",
-                color = ScoopColors.textTertiary,
-                style = ScoopTypography.label2Medium,
-            )
-        }
-        SortButton(text = sortLabel, onClick = onSortClick)
     }
 }
 
@@ -212,16 +203,14 @@ private fun SortButton(
 @Composable
 private fun ArchiveListHeaderPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16)) {
-        ArchiveStickerListHeader(
-            selectedFilter = ArchiveStickerFilter.Saved,
-            sortOrder = ArchiveSortOrder.Recent,
-            onFilterClick = {},
-            onSortClick = {},
-        )
-        ArchiveTemplateListHeader(
-            templateCount = 6,
-            sortOrder = ArchiveSortOrder.Recent,
-            onSortClick = {},
-        )
+        ArchiveListHeader(sortLabel = ArchiveSortOrder.Recent.label, onSortClick = {}) {
+            ArchiveStickerFilterChips(selectedFilter = ArchiveStickerFilter.Saved, onFilterClick = {})
+        }
+        ArchiveListHeader(sortLabel = ArchiveSortOrder.Recent.label, onSortClick = {}) {
+            ArchiveTemplateCount(templateCount = 6)
+        }
+        ArchiveListHeader(sortLabel = ArchiveSortOrder.Recent.label, onSortClick = {}) {
+            ArchiveSelectAllToggle(selectedCount = 2, isAllSelected = false, onClick = {})
+        }
     }
 }
