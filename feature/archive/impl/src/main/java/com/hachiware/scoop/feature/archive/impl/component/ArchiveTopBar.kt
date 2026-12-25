@@ -1,5 +1,10 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -71,20 +76,31 @@ internal fun ArchiveTopBar(
                         .graphicsLayer { alpha = brandAlpha() },
                     tint = ScoopColors.textPrimary,
                 )
-                if (actionText != null) {
-                    Text(
-                        text = actionText,
-                        modifier = Modifier
-                            .graphicsLayer { alpha = titleAlpha() }
-                            .clickable(
-                                interactionSource = null,
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onActionClick,
-                            ),
-                        color = ScoopColors.textSecondary,
-                        style = ScoopTypography.label1Medium,
-                    )
+                // 사라지는 동안에도 글자가 남아 있도록 문구 자체를 전환 대상으로 둔다.
+                AnimatedContent(
+                    targetState = actionText,
+                    transitionSpec = {
+                        val spec = tween<Float>(durationMillis = ArchiveSelectionFadeMillis)
+                        (fadeIn(animationSpec = spec) togetherWith fadeOut(animationSpec = spec)) using null
+                    },
+                    contentAlignment = Alignment.CenterEnd,
+                    label = "ArchiveTopBarAction",
+                ) { text ->
+                    if (text != null) {
+                        Text(
+                            text = text,
+                            modifier = Modifier
+                                .graphicsLayer { alpha = titleAlpha() }
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onActionClick,
+                                ),
+                            color = ScoopColors.textSecondary,
+                            style = ScoopTypography.label1Medium,
+                        )
+                    }
                 }
             }
         },

@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -84,8 +85,8 @@ internal fun ArchiveStickerGrid(
                             modifier = Modifier
                                 .align(alignment = Alignment.TopStart)
                                 .padding(all = ScoopSpacing.spacing4),
-                            enter = fadeIn(),
-                            exit = fadeOut(),
+                            enter = fadeIn(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
+                            exit = fadeOut(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
                         ) {
                             ArchiveSelectionIndicator(selected = selected)
                         }

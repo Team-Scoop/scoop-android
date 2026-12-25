@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -129,8 +130,8 @@ private fun TemplateCard(
                 modifier = Modifier
                     .align(alignment = Alignment.TopStart)
                     .padding(all = ScoopSpacing.spacing8),
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
+                exit = fadeOut(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
             ) {
                 ArchiveSelectionIndicator(selected = selected)
             }

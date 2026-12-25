@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -25,6 +26,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteConfirmSh
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeletedToast
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectAllToggle
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionFadeMillis
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
@@ -131,7 +133,10 @@ internal fun ArchiveScreen(
                     AnimatedContent(
                         targetState = uiState.headerLeading,
                         // 줄 안에서 크기까지 움직이지 않고 내용만 바뀌게 한다.
-                        transitionSpec = { (fadeIn() togetherWith fadeOut()) using null },
+                        transitionSpec = {
+                            val spec = tween<Float>(durationMillis = ArchiveSelectionFadeMillis)
+                            (fadeIn(animationSpec = spec) togetherWith fadeOut(animationSpec = spec)) using null
+                        },
                         contentAlignment = Alignment.CenterStart,
                         label = "ArchiveListHeaderLeading",
                     ) { leading ->
