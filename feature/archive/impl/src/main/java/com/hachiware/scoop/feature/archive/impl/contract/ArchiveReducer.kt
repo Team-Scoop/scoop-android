@@ -33,8 +33,9 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         // 선택 모드에서는 선택을 바꾸고, 평소에는 스티커는 미리보기를, 템플릿은 상세를 연다.
         is ArchiveEvent.ItemClicked -> ReducerResult(
             newState = when {
+                event.list != currentState.visibleList -> currentState
                 currentState.isSelectionMode -> currentState.toggleSelection(key = event.key)
-                currentState.opensTemplateOnClick -> currentState.copy(openTemplateKey = event.key)
+                event.list == ArchiveList.Template -> currentState.copy(openTemplateKey = event.key)
                 else -> currentState.copy(previewKey = event.key)
             },
         )
@@ -49,8 +50,12 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.
         is ArchiveEvent.ItemLongClicked -> ReducerResult(
-            newState = currentState.toggleSelection(key = event.key)
-                .copy(isSelectionMode = true, lastDeletedCount = 0),
+            newState = if (event.list == currentState.visibleList) {
+                currentState.toggleSelection(key = event.key)
+                    .copy(isSelectionMode = true, lastDeletedCount = 0)
+            } else {
+                currentState
+            },
         )
 
         ArchiveEvent.SelectAllClicked -> ReducerResult(

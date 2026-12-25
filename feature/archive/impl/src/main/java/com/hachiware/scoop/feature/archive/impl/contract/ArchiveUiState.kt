@@ -39,10 +39,6 @@ internal data class ArchiveUiState(
     val isBottomBarVisible: Boolean
         get() = !isSelectionMode && openTemplateKey == null
 
-    /** 항목을 누르면 템플릿 상세가 열리는 상태인지 여부. */
-    val opensTemplateOnClick: Boolean
-        get() = !isSelectionMode && selectedTab == ArchiveTab.Template
-
     /** 상세를 연 템플릿. */
     val openTemplate: ArchivedTemplate?
         get() = openTemplateKey?.let { key ->

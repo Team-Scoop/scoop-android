@@ -48,6 +48,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
 import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
 import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
@@ -71,8 +72,8 @@ internal fun ArchiveScreen(
     onTabClick: (ArchiveTab) -> Unit = {},
     onStickerFilterClick: (ArchiveStickerFilter) -> Unit = {},
     onSortClick: () -> Unit = {},
-    onItemClick: (String) -> Unit = {},
-    onItemLongClick: (String) -> Unit = {},
+    onItemClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
+    onItemLongClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onPreviewDismiss: () -> Unit = {},
     onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
     onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
@@ -204,28 +205,34 @@ internal fun ArchiveScreen(
                         label = "ArchiveTabContent",
                     ) { tab ->
                         when (tab) {
-                            ArchiveTab.Sticker -> ArchiveStickerGrid(
-                                stickers = when (uiState.stickerFilter) {
-                                    ArchiveStickerFilter.Saved -> savedStickerItems
-                                    ArchiveStickerFilter.Mine -> myStickerItems
-                                },
-                                isSelectionMode = uiState.isSelectionMode,
-                                selectedKeys = uiState.selectedKeys,
-                                onStickerClick = onItemClick,
-                                onStickerLongClick = onItemLongClick,
-                                state = when (uiState.stickerFilter) {
-                                    ArchiveStickerFilter.Saved -> savedStickerGridState
-                                    ArchiveStickerFilter.Mine -> myStickerGridState
-                                },
-                            )
+                            ArchiveTab.Sticker -> {
+                                val list = when (uiState.stickerFilter) {
+                                    ArchiveStickerFilter.Saved -> ArchiveList.SavedSticker
+                                    ArchiveStickerFilter.Mine -> ArchiveList.MySticker
+                                }
+                                ArchiveStickerGrid(
+                                    stickers = when (uiState.stickerFilter) {
+                                        ArchiveStickerFilter.Saved -> savedStickerItems
+                                        ArchiveStickerFilter.Mine -> myStickerItems
+                                    },
+                                    isSelectionMode = uiState.isSelectionMode,
+                                    selectedKeys = uiState.selectedKeys,
+                                    onStickerClick = { key -> onItemClick(list, key) },
+                                    onStickerLongClick = { key -> onItemLongClick(list, key) },
+                                    state = when (uiState.stickerFilter) {
+                                        ArchiveStickerFilter.Saved -> savedStickerGridState
+                                        ArchiveStickerFilter.Mine -> myStickerGridState
+                                    },
+                                )
+                            }
 
                             ArchiveTab.Template -> ArchiveTemplateGrid(
                                 templates = shownTemplates,
                                 openTemplateKey = uiState.openTemplateKey,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                onTemplateClick = onItemClick,
-                                onTemplateLongClick = onItemLongClick,
+                                onTemplateClick = { key -> onItemClick(ArchiveList.Template, key) },
+                                onTemplateLongClick = { key -> onItemLongClick(ArchiveList.Template, key) },
                                 state = templateGridState,
                             )
                         }

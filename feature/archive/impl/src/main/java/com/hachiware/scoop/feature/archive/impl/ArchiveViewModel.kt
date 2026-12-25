@@ -8,6 +8,7 @@ import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveReducer
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
@@ -63,14 +64,14 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.SortClicked)
     }
 
-    fun onItemClick(key: String) {
-        val opensTemplate = uiState.value.opensTemplateOnClick
-        sendEvent(event = ArchiveEvent.ItemClicked(key = key))
+    fun onItemClick(list: ArchiveList, key: String) {
+        val opensTemplate = list == ArchiveList.Template && !uiState.value.isSelectionMode
+        sendEvent(event = ArchiveEvent.ItemClicked(list = list, key = key))
         if (opensTemplate) loadTemplateStickers(templateKey = key)
     }
 
-    fun onItemLongClick(key: String) {
-        sendEvent(event = ArchiveEvent.ItemLongClicked(key = key))
+    fun onItemLongClick(list: ArchiveList, key: String) {
+        sendEvent(event = ArchiveEvent.ItemLongClicked(list = list, key = key))
     }
 
     fun onPreviewDismiss() {

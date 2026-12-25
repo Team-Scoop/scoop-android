@@ -13,9 +13,10 @@ internal sealed interface ArchiveEvent {
 
     data object SortClicked : ArchiveEvent
 
-    data class ItemClicked(val key: String) : ArchiveEvent
+    /** [list]는 누른 항목이 있던 목록이다. 탭이 바뀌며 사라지는 목록에서 늦게 온 클릭을 가려낸다. */
+    data class ItemClicked(val list: ArchiveList, val key: String) : ArchiveEvent
 
-    data class ItemLongClicked(val key: String) : ArchiveEvent
+    data class ItemLongClicked(val list: ArchiveList, val key: String) : ArchiveEvent
 
     data object PreviewDismissed : ArchiveEvent
 

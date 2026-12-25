@@ -24,7 +24,7 @@ class ArchiveReducerDeletionTest {
     @Test
     fun undoRestoresPendingDeletion() {
         val state = loaded.delete(key = "1", deletionId = 1)
-            .reduce(ArchiveEvent.DeleteUndone)
+            .reduce(event = ArchiveEvent.DeleteUndone)
 
         assertEquals(listOf("1", "2", "3"), state.visibleKeys)
         assertNull(state.pendingDeletion)
@@ -33,8 +33,8 @@ class ArchiveReducerDeletionTest {
     @Test
     fun expiredDeletionStaysDeletedAfterUndo() {
         val state = loaded.delete(key = "1", deletionId = 1)
-            .reduce(ArchiveEvent.DeletionExpired(deletionId = 1))
-            .reduce(ArchiveEvent.DeleteUndone)
+            .reduce(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+            .reduce(event = ArchiveEvent.DeleteUndone)
 
         assertEquals(listOf("2", "3"), state.visibleKeys)
         assertNull(state.pendingDeletion)
@@ -44,8 +44,8 @@ class ArchiveReducerDeletionTest {
     fun nextDeletionCommitsPreviousOne() {
         val state = loaded.delete(key = "1", deletionId = 1)
             .delete(key = "2", deletionId = 2)
-            .reduce(ArchiveEvent.DeletionExpired(deletionId = 1))
-            .reduce(ArchiveEvent.DeleteUndone)
+            .reduce(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+            .reduce(event = ArchiveEvent.DeleteUndone)
 
         assertEquals(listOf("2", "3"), state.visibleKeys)
     }
@@ -53,15 +53,15 @@ class ArchiveReducerDeletionTest {
     @Test
     fun longClickResetsDeletedCount() {
         val state = loaded.delete(key = "1", deletionId = 1)
-            .reduce(ArchiveEvent.ItemLongClicked(key = "2"))
+            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "2"))
 
         assertEquals(0, state.lastDeletedCount)
     }
 
     private fun ArchiveUiState.delete(key: String, deletionId: Int): ArchiveUiState =
-        reduce(ArchiveEvent.ItemLongClicked(key = key))
-            .reduce(ArchiveEvent.DeleteClicked)
-            .reduce(ArchiveEvent.DeleteConfirmed(deletionId = deletionId))
+        reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = key))
+            .reduce(event = ArchiveEvent.DeleteClicked)
+            .reduce(event = ArchiveEvent.DeleteConfirmed(deletionId = deletionId))
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
         reducer.reduce(currentState = this, event = event).newState
