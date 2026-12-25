@@ -7,7 +7,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -277,22 +279,24 @@ private fun FilterChip(
     } else {
         snap()
     }
-    val containerColor by animateColorAsState(
+    // 색이 바뀌는 동안 다시 구성하지 않도록 두 값은 그리기 단계에서만 읽는다.
+    val containerColor = animateColorAsState(
         targetValue = if (highlighted) ScoopColors.brandDefault else ScoopColors.bgFill,
         animationSpec = colorSpec,
         label = "ArchiveFilterChipContainerColor",
     )
-    val textColor by animateColorAsState(
+    val textColor = animateColorAsState(
         targetValue = if (highlighted) ScoopColors.textOnBrand else ScoopColors.textTertiary,
         animationSpec = colorSpec,
         label = "ArchiveFilterChipTextColor",
     )
 
-    Text(
+    // Material의 Text는 색을 값으로만 받아, 그릴 때 색을 읽는 BasicText에 같은 기본 스타일을 합쳐 쓴다.
+    BasicText(
         text = text,
         modifier = Modifier
             .clip(shape = ScoopShapes.chip)
-            .background(color = containerColor)
+            .drawBehind { drawRect(color = containerColor.value) }
             .selectable(
                 selected = selected,
                 interactionSource = null,
@@ -301,8 +305,10 @@ private fun FilterChip(
                 onClick = onClick,
             )
             .padding(horizontal = ScoopSpacing.spacing10, vertical = ScoopSpacing.spacing8),
-        color = textColor,
-        style = if (highlighted) ScoopTypography.label1SemiBold else ScoopTypography.label1Medium,
+        style = LocalTextStyle.current.merge(
+            other = if (highlighted) ScoopTypography.label1SemiBold else ScoopTypography.label1Medium,
+        ),
+        color = { textColor.value },
     )
 }
 
