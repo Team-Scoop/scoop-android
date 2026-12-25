@@ -56,7 +56,6 @@ internal fun SharedTransitionScope.ArchiveTemplateGrid(
         state = state,
         contentPadding = PaddingValues(
             start = ScoopLayout.screenPadding,
-            top = ScoopSpacing.spacing16,
             end = ScoopLayout.screenPadding,
             bottom = ArchiveDeleteBarReservedSpace + ScoopSpacing.spacing16,
         ),

@@ -238,6 +238,9 @@ internal fun ArchiveScreen(
                         }
                     }
 
+                    // 스크롤해도 목록이 머리줄에 붙지 않도록 여백을 목록 밖에 둔다.
+                    VerticalSpacer(height = ScoopSpacing.spacing12)
+
                     AnimatedContent(
                         targetState = uiState.visibleList,
                         modifier = Modifier.weight(weight = 1f),

@@ -68,7 +68,6 @@ internal fun ArchiveStickerGrid(
         state = state,
         contentPadding = PaddingValues(
             start = ScoopLayout.screenPadding,
-            top = ScoopSpacing.spacing24,
             end = ScoopLayout.screenPadding,
             bottom = ArchiveDeleteBarReservedSpace + ScoopSpacing.spacing16 + extraBottomPadding,
         ),
