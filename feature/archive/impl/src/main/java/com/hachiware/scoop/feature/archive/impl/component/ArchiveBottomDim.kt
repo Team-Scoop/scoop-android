@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -23,6 +25,9 @@ private val DimHeightAboveBottomBar = 84.dp
 
 // 바텀 바가 오르내리는 시간과 맞춰야 dim의 아래 끝이 바의 위 끝을 따라간다.
 private const val DimMoveMillis = 250
+
+// 바텀 바가 있을 때는 dim을 옅게 깔고, 바가 내려가면 온전히 덮는다.
+private const val DimAlphaWithBottomBar = 0.7f
 
 /**
  * 목록 아래쪽을 어둡게 덮는 그라데이션. 위 끝은 고정하고, 아래 끝만 바텀 바를 따라 움직인다.
@@ -42,6 +47,11 @@ internal fun ArchiveBottomDim(
         animationSpec = tween(durationMillis = DimMoveMillis),
         label = "ArchiveBottomDimOffset",
     )
+    val dimAlpha by animateFloatAsState(
+        targetValue = if (isBottomBarVisible) DimAlphaWithBottomBar else 1f,
+        animationSpec = tween(durationMillis = DimMoveMillis),
+        label = "ArchiveBottomDimAlpha",
+    )
 
     Column(
         modifier = modifier
@@ -52,6 +62,7 @@ internal fun ArchiveBottomDim(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f)
+                .graphicsLayer { alpha = dimAlpha }
                 .background(brush = Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Black))),
         )
         // 바텀 바가 덮는 자리다. 바가 움직이는 동안에도 dim 아래로 목록이 비치지 않게 칠한다.
