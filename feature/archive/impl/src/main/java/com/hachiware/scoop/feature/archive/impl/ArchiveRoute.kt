@@ -61,6 +61,7 @@ internal fun ArchiveRoute(
         onSortClick = viewModel::onSortClick,
         onItemClick = viewModel::onItemClick,
         onItemLongClick = viewModel::onItemLongClick,
+        onPreviewDismiss = viewModel::onPreviewDismiss,
         onSelectAllClick = viewModel::onSelectAllClick,
         onSelectionCancel = viewModel::onSelectionCancel,
         onDeleteClick = viewModel::onDeleteClick,

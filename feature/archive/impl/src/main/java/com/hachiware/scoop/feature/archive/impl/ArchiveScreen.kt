@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
@@ -31,6 +32,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionFadeMi
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerPreviewSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTabRow
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateCount
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
@@ -61,6 +63,7 @@ internal fun ArchiveScreen(
     onSortClick: () -> Unit = {},
     onItemClick: (String) -> Unit = {},
     onItemLongClick: (String) -> Unit = {},
+    onPreviewDismiss: () -> Unit = {},
     onSelectAllClick: () -> Unit = {},
     onSelectionCancel: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -82,6 +85,7 @@ internal fun ArchiveScreen(
                 key = sticker.id.toString(),
                 imageModel = sticker.imageUrl,
                 contentDescription = sticker.name,
+                name = sticker.name,
             )
         }
     }
@@ -218,6 +222,28 @@ internal fun ArchiveScreen(
                 },
                 onDeleteClick = onDeleteClick,
                 modifier = Modifier.align(alignment = Alignment.BottomCenter),
+            )
+        }
+    }
+
+    val previewSticker = uiState.previewKey?.let { previewKey ->
+        when (uiState.stickerFilter) {
+            ArchiveStickerFilter.Saved -> savedStickerItems
+            ArchiveStickerFilter.Mine -> myStickerItems
+        }.firstOrNull { sticker -> sticker.key == previewKey }
+    }
+    if (previewSticker != null) {
+        ArchiveStickerPreviewSheet(
+            name = previewSticker.name,
+            // TODO: 복사와 '내 사진으로 꾸미기' 동작이 정해지면 연결한다.
+            onCopyClick = {},
+            onUseClick = {},
+            onDismissRequest = onPreviewDismiss,
+        ) { modifier ->
+            AsyncImage(
+                model = previewSticker.imageModel,
+                contentDescription = previewSticker.contentDescription,
+                modifier = modifier,
             )
         }
     }

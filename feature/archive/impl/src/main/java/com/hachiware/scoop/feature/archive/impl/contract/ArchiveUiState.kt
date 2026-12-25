@@ -8,6 +8,7 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplate
  * 보관함 화면의 UI 상태.
  *
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
+ * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
  * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
@@ -21,6 +22,7 @@ internal data class ArchiveUiState(
     val savedStickers: List<SavedSticker> = emptyList(),
     val myStickers: List<MySticker> = emptyList(),
     val templates: List<ArchivedTemplate> = emptyList(),
+    val previewKey: String? = null,
     val isSelectionMode: Boolean = false,
     val selectedKeys: Set<String> = emptySet(),
     val isDeleteConfirmVisible: Boolean = false,

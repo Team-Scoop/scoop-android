@@ -30,12 +30,17 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        // 선택 모드에서는 선택을 바꾸고, 평소에는 스티커만 미리보기를 연다.
         is ArchiveEvent.ItemClicked -> ReducerResult(
-            newState = if (currentState.isSelectionMode) {
-                currentState.toggleSelection(key = event.key)
-            } else {
-                currentState
+            newState = when {
+                currentState.isSelectionMode -> currentState.toggleSelection(key = event.key)
+                currentState.selectedTab == ArchiveTab.Sticker -> currentState.copy(previewKey = event.key)
+                else -> currentState
             },
+        )
+
+        ArchiveEvent.PreviewDismissed -> ReducerResult(
+            newState = currentState.copy(previewKey = null),
         )
 
         // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.

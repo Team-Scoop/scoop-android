@@ -30,11 +30,13 @@ private const val StickerColumnCount = 3
  * 그리드에 놓는 스티커 한 칸.
  *
  * @property imageModel Coil에 넘기는 이미지. 보관한 스티커는 URL, 나만의 스티커는 파일이다.
+ * @property name 미리보기에 적는 이름. 나만의 스티커는 이름이 없다.
  */
 internal data class ArchiveStickerItem(
     val key: String,
     val imageModel: Any,
     val contentDescription: String,
+    val name: String? = null,
 )
 
 /** 스티커 탭의 3열 목록. */

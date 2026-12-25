@@ -66,6 +66,10 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.ItemLongClicked(key = key))
     }
 
+    fun onPreviewDismiss() {
+        sendEvent(event = ArchiveEvent.PreviewDismissed)
+    }
+
     fun onSelectAllClick() {
         sendEvent(event = ArchiveEvent.SelectAllClicked)
     }

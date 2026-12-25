@@ -16,6 +16,8 @@ internal sealed interface ArchiveEvent {
 
     data class ItemLongClicked(val key: String) : ArchiveEvent
 
+    data object PreviewDismissed : ArchiveEvent
+
     data object SelectAllClicked : ArchiveEvent
 
     data object SelectionCancelled : ArchiveEvent
