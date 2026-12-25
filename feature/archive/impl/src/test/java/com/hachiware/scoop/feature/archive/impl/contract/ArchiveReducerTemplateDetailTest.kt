@@ -11,7 +11,7 @@ import org.junit.Test
 class ArchiveReducerTemplateDetailTest {
     private val reducer = ArchiveReducer()
     private val template = ArchivedTemplate(id = 1L, name = "템플릿", mood = "MINIMAL", imageUrl = "")
-    private val templateTab = ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(template))
+    private val templateTab = ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(element = template))
 
     @Test
     fun clickingTemplateOpensDetailAndHidesBottomBar() {
@@ -33,7 +33,9 @@ class ArchiveReducerTemplateDetailTest {
 
     @Test
     fun closingDetailKeepsLoadedStickers() {
-        val stickers = listOf(ArchivedTemplateSticker(id = 1L, name = "스티커", mood = "MINIMAL", imageUrl = ""))
+        val stickers = listOf(
+            element = ArchivedTemplateSticker(id = 1L, name = "스티커", mood = "MINIMAL", imageUrl = ""),
+        )
         val state = templateTab
             .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.Template, key = "1"))
             .reduce(event = ArchiveEvent.TemplateStickersLoaded(templateKey = "1", stickers = stickers))

@@ -51,7 +51,7 @@ class ArchiveReducerMyStickerTest {
         val first = reducer.reduce(currentState = loaded, event = ArchiveEvent.CreateStickerClicked)
         val second = reducer.reduce(currentState = first.newState, event = ArchiveEvent.CreateStickerClicked)
 
-        assertEquals(listOf(ArchiveSideEffect.LaunchStickerPhotoPicker), first.sideEffects)
+        assertEquals(listOf(element = ArchiveSideEffect.LaunchStickerPhotoPicker), first.sideEffects)
         assertTrue(second.sideEffects.isEmpty())
         assertTrue(first.newState.reduce(event = ArchiveEvent.PhotoPickerClosed).canUseStickers)
     }
