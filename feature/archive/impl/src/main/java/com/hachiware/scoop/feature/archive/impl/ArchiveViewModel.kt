@@ -3,6 +3,7 @@ package com.hachiware.scoop.feature.archive.impl
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
@@ -33,6 +34,7 @@ private const val MyStickersRetryMillis = 3_000L
 internal class ArchiveViewModel @Inject constructor(
     getSavedStickers: GetSavedStickersUseCase,
     observeMyStickers: ObserveMyStickersUseCase,
+    private val deleteMyStickers: DeleteMyStickersUseCase,
     getArchivedTemplates: GetArchivedTemplatesUseCase,
     private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
@@ -130,7 +132,20 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteClick() {
-        sendEvent(event = ArchiveEvent.DeleteClicked)
+        val state = uiState.value
+        if (state.selectedKeys.isEmpty()) return
+        val deletionId = ++lastDeletionId
+        sendEvent(event = ArchiveEvent.DeleteClicked(deletionId = deletionId))
+        // 영구 삭제는 확인 시트에서 이어진다. 앞서 뺀 항목의 실행 취소 시간은 그대로 둔다.
+        if (state.needsDeleteConfirm) return
+
+        deletionExpiryJob?.cancel()
+        deletionExpiryJob = viewModelScope.launch {
+            delay(timeMillis = DeleteUndoMillis)
+            // TODO: 보관 해제 API가 확정되면 확정된 삭제를 유스케이스로 반영한다.
+            //  다음 삭제에 밀려 확정되는 삭제와, 시간이 끝나기 전에 ViewModel이 사라지는 경우도 함께 처리한다.
+            sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+        }
     }
 
     fun onDeleteDismiss() {
@@ -138,16 +153,18 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteConfirm() {
-        if (uiState.value.selectedKeys.isEmpty()) return
-        val deletionId = ++lastDeletionId
-        sendEvent(event = ArchiveEvent.DeleteConfirmed(deletionId = deletionId))
+        val state = uiState.value
+        if (!state.isDeleteConfirmVisible) return
+        val keys = state.selectedKeys
+        sendEvent(event = ArchiveEvent.DeleteConfirmed(keys = keys))
 
-        deletionExpiryJob?.cancel()
-        deletionExpiryJob = viewModelScope.launch {
-            delay(timeMillis = DeleteUndoMillis)
-            // TODO: 삭제·보관 해제 API가 확정되면 확정된 삭제를 유스케이스로 반영한다.
-            //  다음 삭제에 밀려 확정되는 삭제와, 시간이 끝나기 전에 ViewModel이 사라지는 경우도 함께 처리한다.
-            sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+        viewModelScope.launch {
+            try {
+                deleteMyStickers(ids = keys)
+            } catch (exception: IOException) {
+                Log.w("ArchiveViewModel", "내 스티커를 지우지 못했다.", exception)
+                sendEvent(event = ArchiveEvent.MyStickerDeletionFailed(keys = keys))
+            }
         }
     }
 

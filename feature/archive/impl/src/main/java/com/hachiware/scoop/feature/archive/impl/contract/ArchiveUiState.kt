@@ -15,7 +15,7 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
  * @property stickerUse 고른 스티커로 사진을 꾸미러 가는 진행 상태.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
- * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
+ * @property removedKeys 삭제가 확정된 항목의 키. 실행 취소 시간이 지났거나 영구 삭제를 확인한 항목이다.
  * @property addedStickerKey 보관함을 연 뒤 마지막으로 새로 만든 스티커의 키. 바뀌면 목록을 맨 위로 올린다.
  * @property lastDeletedCount 방금 삭제한 항목 수. 내려가는 삭제 버튼이 누를 때의 모습을 유지하는 데 쓴다.
  */
@@ -50,6 +50,10 @@ internal data class ArchiveUiState(
     /** 만들기 버튼은 나만의 스티커 목록에만 있고, 하단에 삭제 버튼이나 토스트가 뜨면 자리를 비킨다. */
     val isCreateButtonVisible: Boolean
         get() = visibleList == ArchiveList.MySticker && !isSelectionMode && pendingDeletion == null
+
+    /** 직접 만든 스티커는 되돌릴 수 없어 확인을 거친다. 나머지는 바로 빼고 실행 취소를 제공한다. */
+    val needsDeleteConfirm: Boolean
+        get() = visibleList == ArchiveList.MySticker
 
     /** 상세를 연 템플릿. */
     val openTemplate: ArchivedTemplate?

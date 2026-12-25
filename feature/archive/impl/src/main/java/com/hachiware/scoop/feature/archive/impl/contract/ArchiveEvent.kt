@@ -39,11 +39,15 @@ internal sealed interface ArchiveEvent {
 
     data object SelectionCancelled : ArchiveEvent
 
-    data object DeleteClicked : ArchiveEvent
+    /** [deletionId]는 확인 없이 바로 빼는 목록에서 실행 취소할 삭제를 구분한다. */
+    data class DeleteClicked(val deletionId: Int) : ArchiveEvent
 
     data object DeleteDismissed : ArchiveEvent
 
-    data class DeleteConfirmed(val deletionId: Int) : ArchiveEvent
+    /** 나만의 스티커 [keys]의 영구 삭제를 확인했다. */
+    data class DeleteConfirmed(val keys: Set<String>) : ArchiveEvent
+
+    data class MyStickerDeletionFailed(val keys: Set<String>) : ArchiveEvent
 
     data object DeleteUndone : ArchiveEvent
 

@@ -25,6 +25,7 @@ internal val ArchiveDeleteBarReservedSpace: Dp = ScoopSize.buttonMd + DeleteBarB
 internal fun ArchiveDeleteBar(
     visible: Boolean,
     selectedCount: Int,
+    actionText: String,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,7 +44,7 @@ internal fun ArchiveDeleteBar(
                 .padding(top = ScoopSpacing.spacing12, bottom = DeleteBarBottomPadding),
         ) {
             ScoopPrimaryActionButton(
-                text = "${selectedCount}개 삭제하기",
+                text = "${selectedCount}개 $actionText",
                 onClick = onDeleteClick,
                 enabled = selectedCount > 0,
             )
@@ -54,5 +55,5 @@ internal fun ArchiveDeleteBar(
 @Preview(name = "ArchiveDeleteBar")
 @Composable
 private fun ArchiveDeleteBarPreview() {
-    ArchiveDeleteBar(visible = true, selectedCount = 2, onDeleteClick = {})
+    ArchiveDeleteBar(visible = true, selectedCount = 2, actionText = "삭제하기", onDeleteClick = {})
 }

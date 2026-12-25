@@ -117,8 +117,12 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.SelectionCancelled -> ReducerResult(newState = currentState.exitSelectionMode())
 
-        ArchiveEvent.DeleteClicked -> ReducerResult(
-            newState = currentState.copy(isDeleteConfirmVisible = currentState.selectedKeys.isNotEmpty()),
+        is ArchiveEvent.DeleteClicked -> ReducerResult(
+            newState = when {
+                currentState.selectedKeys.isEmpty() -> currentState
+                currentState.needsDeleteConfirm -> currentState.copy(isDeleteConfirmVisible = true)
+                else -> currentState.removeWithUndo(deletionId = event.deletionId)
+            },
         )
 
         ArchiveEvent.DeleteDismissed -> ReducerResult(
@@ -126,7 +130,18 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.DeleteConfirmed -> ReducerResult(
-            newState = currentState.delete(deletionId = event.deletionId),
+            newState = currentState
+                .withRemovedKeys(list = ArchiveList.MySticker, keys = event.keys)
+                .copy(lastDeletedCount = event.keys.size)
+                .exitSelectionMode(),
+        )
+
+        // 지우지 못한 스티커는 목록에 다시 보여 준다.
+        is ArchiveEvent.MyStickerDeletionFailed -> ReducerResult(
+            newState = currentState.copy(
+                removedKeys = currentState.removedKeys +
+                        (ArchiveList.MySticker to currentState.removedKeys[ArchiveList.MySticker].orEmpty() - event.keys),
+            ),
         )
 
         ArchiveEvent.DeleteUndone -> ReducerResult(
@@ -181,28 +196,25 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
     )
 
     // 실행 취소는 마지막 삭제만 할 수 있으므로 앞선 삭제는 여기서 확정한다.
-    private fun ArchiveUiState.delete(deletionId: Int): ArchiveUiState {
-        if (selectedKeys.isEmpty()) return exitSelectionMode()
-        return commitPendingDeletion()
-            .copy(
-                pendingDeletion = ArchiveDeletion(
-                    id = deletionId,
-                    list = visibleList,
-                    keys = selectedKeys
-                ),
-                lastDeletedCount = selectedKeys.size,
-            )
-            .exitSelectionMode()
-    }
+    private fun ArchiveUiState.removeWithUndo(deletionId: Int): ArchiveUiState = commitPendingDeletion()
+        .copy(
+            pendingDeletion = ArchiveDeletion(
+                id = deletionId,
+                list = visibleList,
+                keys = selectedKeys,
+            ),
+            lastDeletedCount = selectedKeys.size,
+        )
+        .exitSelectionMode()
 
     private fun ArchiveUiState.commitPendingDeletion(): ArchiveUiState {
         val deletion = pendingDeletion ?: return this
-        val keys = removedKeys[deletion.list].orEmpty() + deletion.keys
-        return copy(
-            pendingDeletion = null,
-            removedKeys = removedKeys + (deletion.list to keys),
-        )
+        return copy(pendingDeletion = null)
+            .withRemovedKeys(list = deletion.list, keys = deletion.keys)
     }
+
+    private fun ArchiveUiState.withRemovedKeys(list: ArchiveList, keys: Set<String>): ArchiveUiState =
+        copy(removedKeys = removedKeys + (list to removedKeys[list].orEmpty() + keys))
 
     private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
         copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)

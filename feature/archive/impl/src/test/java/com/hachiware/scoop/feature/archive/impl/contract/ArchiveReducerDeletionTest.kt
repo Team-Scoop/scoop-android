@@ -13,10 +13,11 @@ class ArchiveReducerDeletionTest {
     )
 
     @Test
-    fun confirmingDeletionHidesSelectionAndKeepsDeletedCount() {
+    fun deletingSavedStickerSkipsConfirmationAndKeepsDeletedCount() {
         val state = loaded.delete(key = "1", deletionId = 1)
 
         assertEquals(listOf("2", "3"), state.visibleKeys)
+        assertEquals(false, state.isDeleteConfirmVisible)
         assertEquals(false, state.isSelectionMode)
         assertEquals(1, state.lastDeletedCount)
     }
@@ -82,8 +83,7 @@ class ArchiveReducerDeletionTest {
 
     private fun ArchiveUiState.delete(key: String, deletionId: Int): ArchiveUiState =
         reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = key))
-            .reduce(event = ArchiveEvent.DeleteClicked)
-            .reduce(event = ArchiveEvent.DeleteConfirmed(deletionId = deletionId))
+            .reduce(event = ArchiveEvent.DeleteClicked(deletionId = deletionId))
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
         reducer.reduce(currentState = this, event = event).newState

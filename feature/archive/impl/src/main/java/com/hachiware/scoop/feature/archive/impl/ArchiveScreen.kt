@@ -343,6 +343,7 @@ internal fun ArchiveScreen(
                     } else {
                         uiState.selectedKeys.size
                     },
+                    actionText = if (uiState.visibleList == ArchiveList.SavedSticker) "빼기" else "삭제하기",
                     onDeleteClick = onDeleteClick,
                     modifier = Modifier.align(alignment = Alignment.BottomCenter),
                 )
@@ -383,12 +384,8 @@ internal fun ArchiveScreen(
     }
 
     if (uiState.isDeleteConfirmVisible) {
-        val isMySticker = uiState.selectedTab == ArchiveTab.Sticker &&
-                uiState.stickerFilter == ArchiveStickerFilter.Mine
         ArchiveDeleteConfirmSheet(
-            itemName = uiState.selectedTab.label,
-            itemCount = uiState.selectedKeys.size,
-            description = if (isMySticker) "직접 만든 스티커는 삭제하면 복구할 수 없어요" else null,
+            stickerCount = uiState.selectedKeys.size,
             onConfirmClick = onDeleteConfirm,
             onDismissRequest = onDeleteDismiss,
         )

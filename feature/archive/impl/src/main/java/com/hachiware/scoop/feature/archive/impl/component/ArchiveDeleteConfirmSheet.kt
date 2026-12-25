@@ -19,24 +19,16 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 
-/**
- * [itemName] [itemCount]개를 삭제하기 전에 확인하는 바텀시트.
- *
- * @param description 되돌릴 수 없는 삭제처럼 덧붙일 안내가 있을 때만 넘긴다.
- */
+/** 직접 만든 스티커 [stickerCount]개를 영구 삭제하기 전에 확인하는 바텀시트. */
 @Composable
 internal fun ArchiveDeleteConfirmSheet(
-    itemName: String,
-    itemCount: Int,
-    description: String?,
+    stickerCount: Int,
     onConfirmClick: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     ArchiveBottomSheet(onDismissRequest = onDismissRequest) {
         DeleteConfirmContent(
-            itemName = itemName,
-            itemCount = itemCount,
-            description = description,
+            stickerCount = stickerCount,
             onConfirmClick = onConfirmClick,
             onCancelClick = onDismissRequest,
         )
@@ -45,9 +37,7 @@ internal fun ArchiveDeleteConfirmSheet(
 
 @Composable
 private fun DeleteConfirmContent(
-    itemName: String,
-    itemCount: Int,
-    description: String?,
+    stickerCount: Int,
     onConfirmClick: () -> Unit,
     onCancelClick: () -> Unit,
 ) {
@@ -59,20 +49,18 @@ private fun DeleteConfirmContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "$itemName ${itemCount}개를 삭제할까요?",
+            text = "스티커 ${stickerCount}개를 삭제할까요?",
             color = ScoopColors.textPrimary,
             style = ScoopTypography.heading2,
             textAlign = TextAlign.Center,
         )
-        if (description != null) {
-            VerticalSpacer(height = ScoopSpacing.spacing4)
-            Text(
-                text = description,
-                color = ScoopColors.textTertiary,
-                style = ScoopTypography.body3,
-                textAlign = TextAlign.Center,
-            )
-        }
+        VerticalSpacer(height = ScoopSpacing.spacing4)
+        Text(
+            text = "직접 만든 스티커는 삭제하면 복구할 수 없어요",
+            color = ScoopColors.textTertiary,
+            style = ScoopTypography.body3,
+            textAlign = TextAlign.Center,
+        )
         VerticalSpacer(height = ScoopSpacing.spacing32)
         Row(horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing12)) {
             ScoopSecondaryActionButton(
@@ -94,9 +82,7 @@ private fun DeleteConfirmContent(
 private fun ArchiveDeleteConfirmSheetPreview() {
     ArchiveBottomSheetPreviewFrame {
         DeleteConfirmContent(
-            itemName = "스티커",
-            itemCount = 2,
-            description = "직접 만든 스티커는 삭제하면 복구할 수 없어요",
+            stickerCount = 2,
             onConfirmClick = {},
             onCancelClick = {},
         )

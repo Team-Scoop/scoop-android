@@ -68,14 +68,34 @@ class ArchiveReducerMyStickerTest {
                 key = "1"
             )
         )
-        val deleted = selecting.reduce(event = ArchiveEvent.DeleteConfirmed(deletionId = 1))
 
         assertTrue(loaded.isCreateButtonVisible)
         assertFalse(loaded.copy(stickerFilter = ArchiveStickerFilter.Saved).isCreateButtonVisible)
         assertFalse(loaded.copy(selectedTab = ArchiveTab.Template).isCreateButtonVisible)
         assertFalse(selecting.isCreateButtonVisible)
-        assertFalse(deleted.isCreateButtonVisible)
-        assertTrue(deleted.reduce(event = ArchiveEvent.DeleteUndone).isCreateButtonVisible)
+    }
+
+    @Test
+    fun deletionNeedsConfirmationAndCannotBeUndone() {
+        val confirming = loaded
+            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.MySticker, key = "1"))
+            .reduce(event = ArchiveEvent.DeleteClicked(deletionId = 1))
+        val deleted = confirming.reduce(event = ArchiveEvent.DeleteConfirmed(keys = confirming.selectedKeys))
+
+        assertTrue(confirming.isDeleteConfirmVisible)
+        assertEquals(loaded.visibleKeys, confirming.visibleKeys)
+        assertNull(deleted.pendingDeletion)
+        assertFalse(deleted.isSelectionMode)
+        assertEquals(listOf("3", "2"), deleted.reduce(event = ArchiveEvent.DeleteUndone).visibleKeys)
+    }
+
+    @Test
+    fun failedDeletionShowsStickerAgain() {
+        val state = loaded
+            .reduce(event = ArchiveEvent.DeleteConfirmed(keys = setOf(element = "1")))
+            .reduce(event = ArchiveEvent.MyStickerDeletionFailed(keys = setOf(element = "1")))
+
+        assertEquals(loaded.visibleKeys, state.visibleKeys)
     }
 
     private fun changed(vararg ids: Long): ArchiveEvent = ArchiveEvent.MyStickersChanged(
