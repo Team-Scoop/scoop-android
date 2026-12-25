@@ -1,8 +1,11 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,9 +15,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
+import com.hachiware.scoop.core.designsystem.component.ScoopStickerCard
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 
@@ -35,6 +40,10 @@ internal data class ArchiveStickerItem(
 @Composable
 internal fun ArchiveStickerGrid(
     stickers: List<ArchiveStickerItem>,
+    isSelectionMode: Boolean,
+    selectedKeys: Set<String>,
+    onStickerClick: (String) -> Unit,
+    onStickerLongClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
 ) {
@@ -52,14 +61,37 @@ internal fun ArchiveStickerGrid(
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),
     ) {
         items(items = stickers, key = { sticker -> sticker.key }) { sticker ->
-            AsyncImage(
-                model = sticker.imageModel,
-                contentDescription = sticker.contentDescription,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(ratio = 1f)
-                    .padding(all = ScoopSpacing.spacing6),
-            )
+            val selected = sticker.key in selectedKeys
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                ScoopStickerCard(
+                    onClick = { onStickerClick(sticker.key) },
+                    selected = selected,
+                    onLongClick = { onStickerLongClick(sticker.key) },
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AsyncImage(
+                            model = sticker.imageModel,
+                            contentDescription = sticker.contentDescription,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(all = ScoopSpacing.spacing6),
+                        )
+                        AnimatedVisibility(
+                            visible = isSelectionMode,
+                            modifier = Modifier
+                                .align(alignment = Alignment.TopStart)
+                                .padding(all = ScoopSpacing.spacing4),
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            ArchiveSelectionIndicator(selected = selected)
+                        }
+                    }
+                }
+            }
         }
     }
 }

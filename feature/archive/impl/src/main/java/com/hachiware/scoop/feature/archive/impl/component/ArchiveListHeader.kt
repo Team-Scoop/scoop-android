@@ -46,13 +46,6 @@ internal fun ArchiveStickerListHeader(
     onSortClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 나만의 스티커는 보관한 것이 아니라 만든 것이므로 최신순의 이름이 다르다.
-    val sortLabel = if (selectedFilter == ArchiveStickerFilter.Mine && sortOrder == ArchiveSortOrder.Recent) {
-        "최근 만든 순"
-    } else {
-        sortOrder.label
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +65,7 @@ internal fun ArchiveStickerListHeader(
                 )
             }
         }
-        SortButton(text = sortLabel, onClick = onSortClick)
+        SortButton(text = stickerSortLabel(filter = selectedFilter, sortOrder = sortOrder), onClick = onSortClick)
     }
 }
 
@@ -98,6 +91,58 @@ internal fun ArchiveTemplateListHeader(
         )
         SortButton(text = sortOrder.label, onClick = onSortClick)
     }
+}
+
+/** 선택 모드의 전체 선택·해제 버튼, 선택 개수, 정렬 버튼 줄. */
+@Composable
+internal fun ArchiveSelectionHeader(
+    selectedCount: Int,
+    isAllSelected: Boolean,
+    sortLabel: String,
+    onSelectAllClick: () -> Unit,
+    onSortClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height = ScoopSize.buttonSm)
+            .padding(horizontal = ScoopLayout.screenPadding),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(height = ScoopSize.buttonSm)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = if (isAllSelected) "전체 선택 해제" else "전체 선택",
+                    role = Role.Checkbox,
+                    onClick = onSelectAllClick,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArchiveSelectionIndicator(selected = isAllSelected)
+            Text(
+                text = "${selectedCount}개",
+                color = ScoopColors.textTertiary,
+                style = ScoopTypography.label2Medium,
+            )
+        }
+        SortButton(text = sortLabel, onClick = onSortClick)
+    }
+}
+
+/** 나만의 스티커는 보관한 것이 아니라 만든 것이므로 최신순의 이름이 다르다. */
+internal fun stickerSortLabel(
+    filter: ArchiveStickerFilter,
+    sortOrder: ArchiveSortOrder,
+): String = if (filter == ArchiveStickerFilter.Mine && sortOrder == ArchiveSortOrder.Recent) {
+    "최근 만든 순"
+} else {
+    sortOrder.label
 }
 
 @Composable

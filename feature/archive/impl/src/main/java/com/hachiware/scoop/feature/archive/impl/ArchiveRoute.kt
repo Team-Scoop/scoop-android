@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -49,6 +50,8 @@ internal fun ArchiveRoute(
         label = "ArchiveTopBarTitleProgress",
     ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
 
+    BackHandler(enabled = uiState.isSelectionMode, onBack = viewModel::onSelectionCancel)
+
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     ArchiveScreen(
         uiState = uiState,
@@ -56,6 +59,13 @@ internal fun ArchiveRoute(
         onTabClick = viewModel::onTabClick,
         onStickerFilterClick = viewModel::onStickerFilterClick,
         onSortClick = viewModel::onSortClick,
+        onItemClick = viewModel::onItemClick,
+        onItemLongClick = viewModel::onItemLongClick,
+        onSelectAllClick = viewModel::onSelectAllClick,
+        onSelectionCancel = viewModel::onSelectionCancel,
+        onDeleteClick = viewModel::onDeleteClick,
+        onDeleteDismiss = viewModel::onDeleteDismiss,
+        onDeleteConfirm = viewModel::onDeleteConfirm,
     )
 }
 

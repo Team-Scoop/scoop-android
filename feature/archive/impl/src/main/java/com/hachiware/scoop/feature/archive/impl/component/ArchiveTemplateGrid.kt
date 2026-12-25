@@ -1,6 +1,9 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -42,6 +47,10 @@ private val CaptionDimHeight = 64.dp
 @Composable
 internal fun ArchiveTemplateGrid(
     templates: List<ArchivedTemplate>,
+    isSelectionMode: Boolean,
+    selectedKeys: Set<String>,
+    onTemplateClick: (String) -> Unit,
+    onTemplateLongClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
 ) {
@@ -59,14 +68,36 @@ internal fun ArchiveTemplateGrid(
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing24),
     ) {
         items(items = templates, key = { template -> template.id }) { template ->
-            TemplateCard(template = template)
+            val key = template.id.toString()
+            TemplateCard(
+                template = template,
+                isSelectionMode = isSelectionMode,
+                selected = key in selectedKeys,
+                onClick = { onTemplateClick(key) },
+                onLongClick = { onTemplateLongClick(key) },
+            )
         }
     }
 }
 
 @Composable
-private fun TemplateCard(template: ArchivedTemplate) {
-    Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8)) {
+private fun TemplateCard(
+    template: ArchivedTemplate,
+    isSelectionMode: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.combinedClickable(
+            interactionSource = null,
+            indication = null,
+            role = Role.Button,
+            onLongClick = onLongClick,
+            onClick = onClick,
+        ),
+        verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,6 +123,17 @@ private fun TemplateCard(template: ArchivedTemplate) {
                         ),
                     ),
             )
+            // Column 안이라 ColumnScope 확장이 잡히지 않도록 패키지까지 적는다.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isSelectionMode,
+                modifier = Modifier
+                    .align(alignment = Alignment.TopStart)
+                    .padding(all = ScoopSpacing.spacing8),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                ArchiveSelectionIndicator(selected = selected)
+            }
         }
         Text(
             text = template.name,

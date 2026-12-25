@@ -11,4 +11,5 @@ dependencies {
     implementation(project(":feature:archive:api"))
     implementation(project(":domain:sticker"))
     implementation(project(":domain:template"))
+    implementation(libs.activity.compose)
 }

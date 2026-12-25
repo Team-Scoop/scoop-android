@@ -10,7 +10,12 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         event: ArchiveEvent,
     ): ReducerResult<ArchiveUiState, ArchiveSideEffect> = when (event) {
         is ArchiveEvent.TabClicked -> ReducerResult(
-            newState = currentState.copy(selectedTab = event.tab),
+            // 선택은 보이는 목록에만 유효하므로 다른 탭으로 가면 비운다.
+            newState = if (event.tab == currentState.selectedTab) {
+                currentState
+            } else {
+                currentState.copy(selectedTab = event.tab, selectedKeys = emptySet())
+            },
         )
 
         is ArchiveEvent.StickerFilterClicked -> ReducerResult(
@@ -25,6 +30,41 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        is ArchiveEvent.ItemClicked -> ReducerResult(
+            newState = if (currentState.isSelectionMode) {
+                currentState.toggleSelection(key = event.key)
+            } else {
+                currentState
+            },
+        )
+
+        // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.
+        is ArchiveEvent.ItemLongClicked -> ReducerResult(
+            newState = currentState.toggleSelection(key = event.key).copy(isSelectionMode = true),
+        )
+
+        ArchiveEvent.SelectAllClicked -> ReducerResult(
+            newState = currentState.copy(
+                selectedKeys = if (currentState.isAllSelected) emptySet() else currentState.visibleKeys.toSet(),
+            ),
+        )
+
+        ArchiveEvent.SelectionCancelled, ArchiveEvent.DeleteConfirmed -> ReducerResult(
+            newState = currentState.copy(
+                isSelectionMode = false,
+                selectedKeys = emptySet(),
+                isDeleteConfirmVisible = false,
+            ),
+        )
+
+        ArchiveEvent.DeleteClicked -> ReducerResult(
+            newState = currentState.copy(isDeleteConfirmVisible = currentState.selectedKeys.isNotEmpty()),
+        )
+
+        ArchiveEvent.DeleteDismissed -> ReducerResult(
+            newState = currentState.copy(isDeleteConfirmVisible = false),
+        )
+
         is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
             newState = currentState.copy(savedStickers = event.stickers),
         )
@@ -37,6 +77,9 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             newState = currentState.copy(templates = event.templates),
         )
     }
+    private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
+        copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)
+
     private fun ArchiveSortOrder.next(): ArchiveSortOrder =
         ArchiveSortOrder.entries[(ordinal + 1) % ArchiveSortOrder.entries.size]
 }

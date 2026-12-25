@@ -94,5 +94,5 @@ internal fun ArchiveTopBar(
 @Preview(name = "ArchiveTopBar")
 @Composable
 private fun ArchiveTopBarPreview() {
-    ArchiveTopBar(actionText = "선택")
+    ArchiveTopBar(actionText = "취소")
 }

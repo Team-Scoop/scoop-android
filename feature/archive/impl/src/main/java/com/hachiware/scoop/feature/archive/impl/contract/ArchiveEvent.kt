@@ -12,6 +12,20 @@ internal sealed interface ArchiveEvent {
 
     data object SortClicked : ArchiveEvent
 
+    data class ItemClicked(val key: String) : ArchiveEvent
+
+    data class ItemLongClicked(val key: String) : ArchiveEvent
+
+    data object SelectAllClicked : ArchiveEvent
+
+    data object SelectionCancelled : ArchiveEvent
+
+    data object DeleteClicked : ArchiveEvent
+
+    data object DeleteDismissed : ArchiveEvent
+
+    data object DeleteConfirmed : ArchiveEvent
+
     data class SavedStickersLoaded(val stickers: List<SavedSticker>) : ArchiveEvent
 
     data class MyStickersChanged(val stickers: List<MySticker>) : ArchiveEvent

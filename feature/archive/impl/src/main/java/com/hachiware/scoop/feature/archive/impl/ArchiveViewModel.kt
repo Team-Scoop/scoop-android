@@ -50,4 +50,33 @@ internal class ArchiveViewModel @Inject constructor(
     fun onSortClick() {
         sendEvent(event = ArchiveEvent.SortClicked)
     }
+
+    fun onItemClick(key: String) {
+        sendEvent(event = ArchiveEvent.ItemClicked(key = key))
+    }
+
+    fun onItemLongClick(key: String) {
+        sendEvent(event = ArchiveEvent.ItemLongClicked(key = key))
+    }
+
+    fun onSelectAllClick() {
+        sendEvent(event = ArchiveEvent.SelectAllClicked)
+    }
+
+    fun onSelectionCancel() {
+        sendEvent(event = ArchiveEvent.SelectionCancelled)
+    }
+
+    fun onDeleteClick() {
+        sendEvent(event = ArchiveEvent.DeleteClicked)
+    }
+
+    fun onDeleteDismiss() {
+        sendEvent(event = ArchiveEvent.DeleteDismissed)
+    }
+
+    fun onDeleteConfirm() {
+        // TODO: 삭제·보관 해제 API가 확정되면 선택한 항목을 지우는 유스케이스를 여기서 호출한다.
+        sendEvent(event = ArchiveEvent.DeleteConfirmed)
+    }
 }
