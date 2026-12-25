@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -35,11 +34,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.offset
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
@@ -69,8 +71,20 @@ private val ChipSlideEasing = CubicBezierEasing(a = 0.2f, b = 0f, c = 0f, d = 1f
 private const val ChipReappearDelayMillis = 70
 private const val ChipHiddenScale = 0.9f
 
+private val ChipVerticalPadding = ScoopSpacing.spacing8
+
+/** 머리줄에서 가장 높은 필터 칩의 높이. 글자 크기 설정을 따라 커진다. */
+private val headerHeight: Dp
+    @Composable
+    get() = with(receiver = LocalDensity.current) {
+        (ScoopTypography.label1Medium.lineHeight.toDp() + ChipVerticalPadding * 2)
+            .coerceAtLeast(minimumValue = ScoopSize.buttonSm)
+    }
+
 /**
  * 탭 아래의 목록 머리줄. 왼쪽 [leading]은 탭과 모드에 따라 바뀌고, 오른쪽 정렬 버튼은 두 탭이 함께 쓴다.
+ *
+ * [leading]이 바뀔 때 아래 목록이 움직이지 않도록 높이를 고정한다.
  */
 @Composable
 internal fun ArchiveListHeader(
@@ -82,7 +96,7 @@ internal fun ArchiveListHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = ScoopSize.buttonSm)
+            .height(height = headerHeight)
             .padding(horizontal = ScoopLayout.screenPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -304,7 +318,7 @@ private fun FilterChip(
                 role = Role.Tab,
                 onClick = onClick,
             )
-            .padding(horizontal = ScoopSpacing.spacing10, vertical = ScoopSpacing.spacing8),
+            .padding(horizontal = ScoopSpacing.spacing10, vertical = ChipVerticalPadding),
         style = LocalTextStyle.current.merge(
             other = if (highlighted) ScoopTypography.label1SemiBold else ScoopTypography.label1Medium,
         ),
