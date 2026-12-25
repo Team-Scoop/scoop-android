@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,11 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 private val PreviewStickerHeight = 150.dp
 private val PreviewStickerHorizontalPadding = 40.dp
 private val PreviewSheetBottomPadding = ScoopSpacing.spacing40
+
+/** 스티커와 버튼 사이의 간격. 시트가 낮으면 [MinPreviewToButtonGap]까지 줄인다. */
+private val PreviewToButtonGap = ScoopSpacing.spacing48
+private val MinPreviewToButtonGap = ScoopSpacing.spacing12
+private val ShrinkableGap = PreviewToButtonGap - MinPreviewToButtonGap
 
 /**
  * 고른 스티커를 크게 보여주고 복사하거나 사진에 적용하는 바텀시트.
@@ -86,6 +92,7 @@ private fun StickerPreviewContent(
         ) {
             Box(
                 modifier = Modifier
+                    .weight(weight = PreviewStickerHeight.value, fill = false)
                     .fillMaxWidth()
                     .height(height = PreviewStickerHeight)
                     .padding(horizontal = PreviewStickerHorizontalPadding),
@@ -105,7 +112,12 @@ private fun StickerPreviewContent(
                 )
             }
 
-            VerticalSpacer(height = ScoopSpacing.spacing48)
+            VerticalSpacer(height = MinPreviewToButtonGap)
+            Spacer(
+                modifier = Modifier
+                    .weight(weight = ShrinkableGap.value, fill = false)
+                    .height(height = ShrinkableGap),
+            )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
