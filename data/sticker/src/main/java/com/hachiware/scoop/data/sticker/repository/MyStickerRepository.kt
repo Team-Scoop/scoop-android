@@ -12,9 +12,12 @@ interface MyStickerRepository {
     val stickers: Flow<List<MyStickerModel>>
 
     suspend fun save(id: String, image: Bitmap)
+
+    /** 되돌릴 수 없다. */
+    suspend fun delete(ids: Set<String>)
 }
 
-// TODO: 스티커 API 모듈이 준비되면 원격 데이터 소스를 주입해 저장은 업로드로, 목록은 서버 조회로 바꾼다.
+// TODO: 스티커 API 모듈이 준비되면 원격 데이터 소스를 주입해 저장은 업로드로, 목록과 삭제는 서버 요청으로 바꾼다.
 //  지금은 기기에만 저장하므로 앱을 지우면 함께 사라진다.
 internal class DefaultMyStickerRepository(
     private val localDataSource: MyStickerLocalDataSource,
@@ -24,5 +27,9 @@ internal class DefaultMyStickerRepository(
 
     override suspend fun save(id: String, image: Bitmap) {
         localDataSource.insert(id = id, image = image)
+    }
+
+    override suspend fun delete(ids: Set<String>) {
+        localDataSource.delete(ids = ids)
     }
 }

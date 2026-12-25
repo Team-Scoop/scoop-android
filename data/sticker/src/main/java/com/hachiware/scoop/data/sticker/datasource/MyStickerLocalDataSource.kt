@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -30,6 +31,9 @@ interface MyStickerLocalDataSource {
     val stickers: Flow<List<MyStickerEntity>>
 
     suspend fun insert(id: String, image: Bitmap)
+
+    /** 목록과 이미지 파일을 함께 지운다. 되돌릴 수 없다. */
+    suspend fun delete(ids: Set<String>)
 }
 
 data class MyStickerEntity(
@@ -65,6 +69,17 @@ internal class DefaultMyStickerLocalDataSource(
                     preferences[StickerIdsKey] = ids.joinToString(separator = IdSeparator)
                 }
             }
+        }
+    }
+
+    override suspend fun delete(ids: Set<String>) {
+        // 화면을 벗어나 취소되어도 목록에서 빠진 파일이 남지 않도록 끝까지 마무리한다.
+        withContext(context = NonCancellable + Dispatchers.IO) {
+            dataStore.edit { preferences ->
+                val remainingIds = preferences.stickerIds() - ids
+                preferences[StickerIdsKey] = remainingIds.joinToString(separator = IdSeparator)
+            }
+            ids.forEach { id -> file(id = id).delete() }
         }
     }
 
