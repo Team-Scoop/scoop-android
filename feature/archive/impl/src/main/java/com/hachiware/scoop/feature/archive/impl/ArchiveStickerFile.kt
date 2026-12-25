@@ -29,6 +29,10 @@ private const val LogTag = "ArchiveSticker"
 internal suspend fun stickerImageFile(context: Context, sticker: ArchiveStickerItem): File? =
     sticker.imageModel as? File ?: cacheStickerImage(context = context, sticker = sticker)
 
+/** 캐시에 둔 스티커는 사진을 고르는 동안 시스템이 지울 수 있어, 아직 읽을 수 있는 파일의 경로만 남긴다. */
+internal fun List<String>.readableFilePaths(): List<String> =
+    filter { path -> File(path).run { canRead() && length() > 0L } }
+
 /** 스티커 이미지를 기기 클립보드에 복사한다. */
 internal suspend fun copyStickerToClipboard(context: Context, sticker: ArchiveStickerItem) {
     // 나만의 스티커 파일은 FileProvider가 내줄 수 없는 곳에 있어 캐시에 옮겨 담는다.

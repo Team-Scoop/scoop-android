@@ -86,8 +86,13 @@ internal fun ArchiveRoute(
         onResult = { uri ->
             viewModel.onPhotoPickerClose()
             if (uri != null && pendingStickerPaths.isNotEmpty()) {
-                viewModel.onPreviewDismiss()
-                onUseStickersClick(uri.toString(), pendingStickerPaths)
+                val stickerPaths = pendingStickerPaths.readableFilePaths()
+                if (stickerPaths.isEmpty()) {
+                    viewModel.onStickerPreparationFail()
+                } else {
+                    viewModel.onPreviewDismiss()
+                    onUseStickersClick(uri.toString(), stickerPaths)
+                }
             }
         },
     )

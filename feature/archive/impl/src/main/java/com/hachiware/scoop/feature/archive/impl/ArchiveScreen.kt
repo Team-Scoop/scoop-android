@@ -51,6 +51,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionFadeMi
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerLoadFailedToast
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerPreviewSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTabRow
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateCount
@@ -314,6 +315,20 @@ internal fun ArchiveScreen(
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
                         .padding(bottom = innerPadding.calculateBottomPadding()),
+                )
+
+                // 미리보기나 상세가 열려 있으면 그 안에서 안내한다. 프로세스가 다시 만들어지면 둘 다 닫혀 있다.
+                ArchiveStickerLoadFailedToast(
+                    visible = uiState.stickerUse == ArchiveStickerUse.Failed &&
+                        uiState.previewKey == null &&
+                        uiState.openTemplateKey == null,
+                    modifier = Modifier
+                        .align(alignment = Alignment.BottomCenter)
+                        .padding(horizontal = ScoopLayout.screenPadding)
+                        .padding(
+                            bottom = innerPadding.calculateBottomPadding() +
+                                ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
+                        ),
                 )
 
                 ArchiveDeleteBar(
