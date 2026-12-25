@@ -3,6 +3,9 @@ package com.hachiware.scoop.feature.archive.impl
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.archive.usecase.GetArchiveSortOrdersUseCase
+import com.hachiware.scoop.domain.archive.usecase.SaveStickerSortOrderUseCase
+import com.hachiware.scoop.domain.archive.usecase.SaveTemplateSortOrderUseCase
 import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
@@ -16,6 +19,7 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
+import com.hachiware.scoop.feature.archive.impl.contract.next
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -33,6 +37,9 @@ private const val MyStickersRetryMillis = 3_000L
 /** 보관함 화면의 상태를 관리한다. */
 @HiltViewModel
 internal class ArchiveViewModel @Inject constructor(
+    getSortOrders: GetArchiveSortOrdersUseCase,
+    private val saveStickerSortOrder: SaveStickerSortOrderUseCase,
+    private val saveTemplateSortOrder: SaveTemplateSortOrderUseCase,
     getSavedStickers: GetSavedStickersUseCase,
     observeMyStickers: ObserveMyStickersUseCase,
     private val deleteMyStickers: DeleteMyStickersUseCase,
@@ -48,10 +55,21 @@ internal class ArchiveViewModel @Inject constructor(
     private var stickerCopiedExpiryJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = getSavedStickers()))
+        // 저장한 기준으로 정렬한 목록이 처음부터 보이도록 목록은 정렬 기준을 읽은 다음에 보여 준다.
+        val sortOrdersJob = viewModelScope.launch {
+            try {
+                sendEvent(event = ArchiveEvent.SortOrdersLoaded(sortOrders = getSortOrders()))
+            } catch (exception: IOException) {
+                Log.w("ArchiveViewModel", "정렬 기준을 읽지 못해 최근 순으로 보여 준다.", exception)
+            }
         }
         viewModelScope.launch {
+            val stickers = getSavedStickers()
+            sortOrdersJob.join()
+            sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = stickers))
+        }
+        viewModelScope.launch {
+            sortOrdersJob.join()
             // 기기 저장소를 읽지 못해도 저장한 스티커와 템플릿은 쓸 수 있게 한다.
             observeMyStickers()
                 // 저장소가 회복되면 새로 만든 스티커가 보이도록 읽기 오류는 간격을 두고 다시 시도한다.
@@ -65,7 +83,9 @@ internal class ArchiveViewModel @Inject constructor(
                 .collect { stickers -> sendEvent(event = ArchiveEvent.MyStickersChanged(stickers = stickers)) }
         }
         viewModelScope.launch {
-            sendEvent(event = ArchiveEvent.TemplatesLoaded(templates = getArchivedTemplates()))
+            val templates = getArchivedTemplates()
+            sortOrdersJob.join()
+            sendEvent(event = ArchiveEvent.TemplatesLoaded(templates = templates))
         }
     }
 
@@ -77,8 +97,23 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.StickerFilterClicked(filter = filter))
     }
 
+    // 지금은 정렬 시트 없이 누를 때마다 기준만 순환한다.
     fun onSortClick() {
-        sendEvent(event = ArchiveEvent.SortClicked)
+        val state = uiState.value
+        val tab = state.selectedTab
+        val sortOrder = state.sortOrder.next()
+        sendEvent(event = ArchiveEvent.SortOrderChanged(tab = tab, sortOrder = sortOrder))
+
+        viewModelScope.launch {
+            try {
+                when (tab) {
+                    ArchiveTab.Sticker -> saveStickerSortOrder(sortOrder = sortOrder)
+                    ArchiveTab.Template -> saveTemplateSortOrder(sortOrder = sortOrder)
+                }
+            } catch (exception: IOException) {
+                Log.w("ArchiveViewModel", "정렬 기준을 저장하지 못했다.", exception)
+            }
+        }
     }
 
     fun onItemClick(list: ArchiveList, key: String) {

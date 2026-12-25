@@ -24,6 +24,8 @@ dependencies {
     implementation(project(":data:edit"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
+    implementation(project(":domain:archive"))
+    implementation(project(":data:archive"))
 
     // Baseline Profile
     baselineProfile(project(":baselineprofile"))

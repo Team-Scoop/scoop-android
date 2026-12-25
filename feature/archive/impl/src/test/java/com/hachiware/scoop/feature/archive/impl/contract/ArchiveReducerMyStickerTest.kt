@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

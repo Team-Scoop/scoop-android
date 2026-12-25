@@ -1,5 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrders
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
@@ -12,7 +14,11 @@ internal sealed interface ArchiveEvent {
 
     data class StickerFilterClicked(val filter: ArchiveStickerFilter) : ArchiveEvent
 
-    data object SortClicked : ArchiveEvent
+    /** [tab]의 정렬 기준을 [sortOrder]로 바꿨다. */
+    data class SortOrderChanged(val tab: ArchiveTab, val sortOrder: ArchiveSortOrder) : ArchiveEvent
+
+    /** 기기에 저장해 둔 탭별 정렬 기준을 불러왔다. */
+    data class SortOrdersLoaded(val sortOrders: ArchiveSortOrders) : ArchiveEvent
 
     /** [list]는 누른 항목이 있던 목록이다. 탭이 바뀌며 사라지는 목록에서 늦게 온 클릭을 가려낸다. */
     data class ItemClicked(val list: ArchiveList, val key: String) : ArchiveEvent

@@ -55,8 +55,9 @@ import com.hachiware.scoop.core.designsystem.size.ScoopSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
-import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSortOrder
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
+import com.hachiware.scoop.feature.archive.impl.contract.label
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt

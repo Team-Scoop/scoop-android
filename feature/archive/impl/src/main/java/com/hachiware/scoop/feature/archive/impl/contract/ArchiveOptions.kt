@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 
 /** 보관함 상단에서 고르는 탭. */
@@ -37,9 +38,13 @@ internal sealed interface ArchiveStickerUse {
     data object Failed : ArchiveStickerUse
 }
 
-/** 스티커와 템플릿 목록의 정렬 기준. */
-internal enum class ArchiveSortOrder(val label: String) {
-    Recent(label = "최근 보관한 순"),
-    Frequent(label = "자주 쓴 순"),
-    Oldest(label = "오래된 순"),
-}
+internal val ArchiveSortOrder.label: String
+    get() = when (this) {
+        ArchiveSortOrder.Recent -> "최근 보관한 순"
+        ArchiveSortOrder.Frequent -> "자주 쓴 순"
+        ArchiveSortOrder.Oldest -> "오래된 순"
+    }
+
+/** 정렬 버튼을 누를 때마다 순환하는 다음 기준. */
+internal fun ArchiveSortOrder.next(): ArchiveSortOrder =
+    ArchiveSortOrder.entries[(ordinal + 1) % ArchiveSortOrder.entries.size]

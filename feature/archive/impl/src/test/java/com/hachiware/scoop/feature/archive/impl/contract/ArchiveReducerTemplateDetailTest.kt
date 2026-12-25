@@ -1,5 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrders
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import org.junit.Assert.assertEquals
@@ -83,7 +85,7 @@ class ArchiveReducerTemplateDetailTest {
     }
 
     @Test
-    fun sortClickReordersTemplatesBySavedTimeOnly() {
+    fun sortOrderChangeReordersTemplatesBySavedTimeOnly() {
         val recent = templateTab.copy(
             templates = listOf(
                 template,
@@ -91,14 +93,36 @@ class ArchiveReducerTemplateDetailTest {
                 template.copy(id = 2L, savedAtMillis = 2L),
             ),
         )
-        val frequent = recent.reduce(event = ArchiveEvent.SortClicked)
-        val oldest = frequent.reduce(event = ArchiveEvent.SortClicked)
+        val frequent = recent.reduce(event = templateSortOrderChanged(sortOrder = recent.sortOrder.next()))
+        val oldest = frequent.reduce(event = templateSortOrderChanged(sortOrder = frequent.sortOrder.next()))
 
         assertEquals(listOf("3", "2", "1"), recent.visibleKeys)
         assertEquals(listOf("3", "2", "1"), frequent.visibleKeys)
         assertEquals(listOf("1", "2", "3"), oldest.visibleKeys)
         assertEquals(ArchiveSortOrder.Recent, oldest.stickerSortOrder)
+        assertEquals(ArchiveSortOrder.Recent, oldest.sortOrder.next())
     }
+
+    @Test
+    fun loadedSortOrdersApplyToEachTab() {
+        val state = templateTab.reduce(
+            event = ArchiveEvent.SortOrdersLoaded(
+                sortOrders = ArchiveSortOrders(
+                    sticker = ArchiveSortOrder.Frequent,
+                    template = ArchiveSortOrder.Oldest,
+                ),
+            ),
+        )
+
+        assertEquals(ArchiveSortOrder.Oldest, state.sortOrder)
+        assertEquals(
+            ArchiveSortOrder.Frequent,
+            state.reduce(event = ArchiveEvent.TabClicked(tab = ArchiveTab.Sticker)).sortOrder,
+        )
+    }
+
+    private fun templateSortOrderChanged(sortOrder: ArchiveSortOrder): ArchiveEvent =
+        ArchiveEvent.SortOrderChanged(tab = ArchiveTab.Template, sortOrder = sortOrder)
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
         reducer.reduce(currentState = this, event = event).newState

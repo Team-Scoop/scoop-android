@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
@@ -61,6 +62,13 @@ internal data class ArchiveUiState(
     val openTemplate: ArchivedTemplate?
         get() = openTemplateKey?.let { key ->
             templates.firstOrNull { template -> template.id.toString() == key }
+        }
+
+    /** 지금 고른 탭의 정렬 기준. */
+    val sortOrder: ArchiveSortOrder
+        get() = when (selectedTab) {
+            ArchiveTab.Sticker -> stickerSortOrder
+            ArchiveTab.Template -> templateSortOrder
         }
 
     /** 지금 고른 탭과 필터의 목록. */

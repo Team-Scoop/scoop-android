@@ -29,6 +29,8 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
+    implementation(project(":domain:archive"))
+    implementation(project(":data:archive"))
     implementation(project(":domain:template"))
     implementation(project(":data:template"))
     implementation(project(":domain:edit"))

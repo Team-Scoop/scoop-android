@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.MySticker
 
 /** 보관함 화면의 상태 전이를 계산한다. */
@@ -32,12 +33,19 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
-        // 지금은 정렬 시트 없이 누를 때마다 기준만 순환한다. 정렬 기준은 탭마다 따로 기억한다.
-        ArchiveEvent.SortClicked -> ReducerResult(
-            newState = when (currentState.selectedTab) {
-                ArchiveTab.Sticker -> currentState.copy(stickerSortOrder = currentState.stickerSortOrder.next())
-                ArchiveTab.Template -> currentState.copy(templateSortOrder = currentState.templateSortOrder.next())
+        // 정렬 기준은 탭마다 따로 기억한다.
+        is ArchiveEvent.SortOrderChanged -> ReducerResult(
+            newState = when (event.tab) {
+                ArchiveTab.Sticker -> currentState.copy(stickerSortOrder = event.sortOrder)
+                ArchiveTab.Template -> currentState.copy(templateSortOrder = event.sortOrder)
             },
+        )
+
+        is ArchiveEvent.SortOrdersLoaded -> ReducerResult(
+            newState = currentState.copy(
+                stickerSortOrder = event.sortOrders.sticker,
+                templateSortOrder = event.sortOrders.template,
+            ),
         )
 
         // 선택 모드에서는 선택을 바꾸고, 평소에는 스티커는 미리보기를, 템플릿은 상세를 연다.
@@ -228,7 +236,4 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
     private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
         copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)
-
-    private fun ArchiveSortOrder.next(): ArchiveSortOrder =
-        ArchiveSortOrder.entries[(ordinal + 1) % ArchiveSortOrder.entries.size]
 }
