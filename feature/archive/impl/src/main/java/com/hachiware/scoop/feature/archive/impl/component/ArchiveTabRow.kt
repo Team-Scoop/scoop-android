@@ -11,10 +11,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -22,6 +21,7 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
+import kotlin.math.roundToInt
 
 private val TabRowHeight = 46.dp
 private val TabIndicatorHeight = 2.dp
@@ -34,9 +34,10 @@ internal fun ArchiveTabRow(
     modifier: Modifier = Modifier,
 ) {
     val tabs = ArchiveTab.entries
-    val indicatorBias by animateFloatAsState(
-        targetValue = selectedTab.ordinal * 2f / tabs.lastIndex - 1f,
-        label = "ArchiveTabIndicatorBias",
+    // 표시선이 움직이는 동안 다시 그리지 않도록 값은 배치 단계에서만 읽는다.
+    val indicatorPosition = animateFloatAsState(
+        targetValue = selectedTab.ordinal.toFloat(),
+        label = "ArchiveTabIndicatorPosition",
     )
 
     Box(
@@ -82,8 +83,16 @@ internal fun ArchiveTabRow(
         ) {
             Box(
                 modifier = Modifier
-                    .align(alignment = BiasAlignment(horizontalBias = indicatorBias, verticalBias = 0f))
                     .fillMaxWidth(fraction = 1f / tabs.size)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints = constraints)
+                        layout(width = placeable.width, height = placeable.height) {
+                            placeable.placeRelative(
+                                x = (placeable.width * indicatorPosition.value).roundToInt(),
+                                y = 0,
+                            )
+                        }
+                    }
                     .height(height = TabIndicatorHeight)
                     .background(color = ScoopColors.textPrimary),
             )

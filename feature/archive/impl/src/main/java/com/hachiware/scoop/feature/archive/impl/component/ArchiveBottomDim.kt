@@ -3,17 +3,16 @@ package com.hachiware.scoop.feature.archive.impl.component
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,37 +41,41 @@ internal fun ArchiveBottomDim(
     modifier: Modifier = Modifier,
 ) {
     val bottomBarHeight = ScoopBottomBarDefaults.ReservedBottomSpace + bottomInset
-    val dimBottomOffset by animateDpAsState(
+    // 움직이는 동안 다시 구성하지 않도록 두 값은 그리기 단계에서만 읽는다.
+    val dimBottomOffset = animateDpAsState(
         targetValue = if (isBottomBarVisible) bottomBarHeight else 0.dp,
         animationSpec = tween(durationMillis = DimMoveMillis),
         label = "ArchiveBottomDimOffset",
     )
-    val dimAlpha by animateFloatAsState(
+    val dimAlpha = animateFloatAsState(
         targetValue = if (isBottomBarVisible) DimAlphaWithBottomBar else 1f,
         animationSpec = tween(durationMillis = DimMoveMillis),
         label = "ArchiveBottomDimAlpha",
     )
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(height = bottomBarHeight + DimHeightAboveBottomBar),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f)
-                .graphicsLayer { alpha = dimAlpha }
-                .background(brush = Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Black))),
-        )
-        // 바텀 바가 덮는 자리다. 바가 움직이는 동안에도 dim 아래로 목록이 비치지 않게 칠한다.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height = dimBottomOffset)
-                .background(color = ScoopColors.bgBase),
-        )
-    }
+            .height(height = bottomBarHeight + DimHeightAboveBottomBar)
+            .drawBehind {
+                val barHeight = dimBottomOffset.value.roundToPx().toFloat()
+                val dimHeight = size.height - barHeight
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black),
+                        endY = dimHeight,
+                    ),
+                    size = Size(width = size.width, height = dimHeight),
+                    alpha = dimAlpha.value,
+                )
+                // 바텀 바가 덮는 자리다. 바가 움직이는 동안에도 dim 아래로 목록이 비치지 않게 칠한다.
+                drawRect(
+                    color = ScoopColors.bgBase,
+                    topLeft = Offset(x = 0f, y = dimHeight),
+                    size = Size(width = size.width, height = barHeight),
+                )
+            },
+    )
 }
 
 @Preview(name = "ArchiveBottomDim", showBackground = true)
