@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +43,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
@@ -59,10 +65,20 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 private val TopBarHeight = 56.dp
 private const val PreviewAspectRatio = 268f / 376f
 private val PreviewHorizontalPadding = 46.dp
+private val PreviewTopGap = ScoopSpacing.spacing32
 private val PreviewBottomGap = 28.dp
 private val StickerSectionHeight = 112.dp
 private val StickerCardSize = 80.dp
 private val StickerToButtonGap = 67.dp
+private val BottomPadding = ScoopSpacing.spacing16
+
+// 낮은 화면에서는 이미지가 PreviewComfortableHeight보다 작아지기 전에 간격부터 MinGap까지 줄인다.
+private val MinGap = ScoopSpacing.spacing8
+private val PreviewComfortableHeight = 200.dp
+private val PreviewMinHeight = 48.dp
+private val FixedContentHeight = TopBarHeight + StickerSectionHeight + ScoopSize.buttonMd + BottomPadding
+private val GapsHeight = PreviewTopGap + PreviewBottomGap + StickerToButtonGap
+private val MinContentHeight = FixedContentHeight + MinGap * 3 + PreviewMinHeight
 
 // 이미지가 거의 다 옮겨 왔을 때 스티커와 버튼이 나타난다.
 private const val ActionsEnterDelayMillis = 250
@@ -130,70 +146,90 @@ private fun SharedTransitionScope.TemplateDetailContent(
         label = "ArchiveTemplateDetailActionsProgress",
     ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             // 뒤에 있는 목록으로 터치가 넘어가지 않게 막는다.
             .pointerInput(key1 = Unit) {}
             .drawBehind { drawRect(color = ScoopColors.overlayDim, alpha = detailProgress.value) }
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(bottom = ScoopSpacing.spacing16),
+            .navigationBarsPadding(),
     ) {
-        TemplateDetailTopBar(
-            title = template.name,
-            onCloseClick = onCloseClick,
-            modifier = Modifier.graphicsLayer { alpha = detailProgress.value },
-        )
-
-        VerticalSpacer(height = ScoopSpacing.spacing32)
-
-        Box(
+        val contentHeight = maxHeight.coerceAtLeast(minimumValue = MinContentHeight)
+        Column(
             modifier = Modifier
-                .weight(weight = 1f)
-                .fillMaxWidth()
-                .padding(horizontal = PreviewHorizontalPadding),
-            contentAlignment = Alignment.Center,
+                // 분할 화면처럼 더 줄일 수 없을 만큼 낮으면 스크롤해서 버튼까지 닿게 한다.
+                .then(
+                    other = if (maxHeight < MinContentHeight) {
+                        Modifier.verticalScroll(state = rememberScrollState())
+                    } else {
+                        Modifier
+                    },
+                )
+                .height(height = contentHeight)
+                .padding(bottom = BottomPadding),
         ) {
-            ArchiveTemplateImage(
-                template = template,
-                visible = isShown,
-                detailProgress = { detailProgress.value },
-                modifier = Modifier.aspectRatio(ratio = PreviewAspectRatio),
+            TemplateDetailTopBar(
+                title = template.name,
+                onCloseClick = onCloseClick,
+                modifier = Modifier.graphicsLayer { alpha = detailProgress.value },
+            )
+
+            VerticalSpacer(height = shrunkGap(gap = PreviewTopGap, contentHeight = contentHeight))
+
+            Box(
+                modifier = Modifier
+                    .weight(weight = 1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = PreviewHorizontalPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                ArchiveTemplateImage(
+                    template = template,
+                    visible = isShown,
+                    detailProgress = { detailProgress.value },
+                    modifier = Modifier.aspectRatio(ratio = PreviewAspectRatio),
+                )
+            }
+
+            VerticalSpacer(height = shrunkGap(gap = PreviewBottomGap, contentHeight = contentHeight))
+
+            // 스티커를 늦게 불러와도 이미지 크기가 바뀌지 않도록 자리를 잡아 둔다.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = StickerSectionHeight)
+                    .graphicsLayer { alpha = actionsProgress.value },
+            ) {
+                if (stickers != null) AppliedStickers(stickers = stickers)
+            }
+
+            VerticalSpacer(height = shrunkGap(gap = StickerToButtonGap, contentHeight = contentHeight))
+
+            ScoopActionButton(
+                text = "내 사진으로 꾸미기",
+                onClick = { onUseClick(stickers.orEmpty()) },
+                containerColor = ScoopColors.brandDefault,
+                contentColor = ScoopColors.textOnBrand,
+                modifier = Modifier
+                    .padding(horizontal = ScoopLayout.screenPadding)
+                    .graphicsLayer {
+                        alpha = actionsProgress.value
+                        translationY = ButtonSlideDistance.toPx() * (1f - actionsProgress.value)
+                    },
+                shape = ScoopShapes.chip,
+                enabled = isShown && !stickers.isNullOrEmpty(),
+                pressedContainerColor = ScoopColors.brandPressed,
+                textStyle = ScoopTypography.headline2,
             )
         }
-
-        VerticalSpacer(height = PreviewBottomGap)
-
-        // 스티커를 늦게 불러와도 이미지 크기가 바뀌지 않도록 자리를 잡아 둔다.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = StickerSectionHeight)
-                .graphicsLayer { alpha = actionsProgress.value },
-        ) {
-            if (stickers != null) AppliedStickers(stickers = stickers)
-        }
-
-        VerticalSpacer(height = StickerToButtonGap)
-
-        ScoopActionButton(
-            text = "내 사진으로 꾸미기",
-            onClick = { onUseClick(stickers.orEmpty()) },
-            containerColor = ScoopColors.brandDefault,
-            contentColor = ScoopColors.textOnBrand,
-            modifier = Modifier
-                .padding(horizontal = ScoopLayout.screenPadding)
-                .graphicsLayer {
-                    alpha = actionsProgress.value
-                    translationY = ButtonSlideDistance.toPx() * (1f - actionsProgress.value)
-                },
-            shape = ScoopShapes.chip,
-            enabled = isShown && !stickers.isNullOrEmpty(),
-            pressedContainerColor = ScoopColors.brandPressed,
-            textStyle = ScoopTypography.headline2,
-        )
     }
+}
+
+/** 화면이 낮을 때 [gap]을 [MinGap]까지 줄인다. 남는 높이는 이미지가 쓴다. */
+private fun shrunkGap(gap: Dp, contentHeight: Dp): Dp {
+    val roomForGaps = contentHeight - FixedContentHeight - PreviewComfortableHeight
+    return lerp(start = MinGap, stop = gap, fraction = (roomForGaps / GapsHeight).coerceIn(range = 0f..1f))
 }
 
 @Composable
@@ -279,6 +315,13 @@ private fun AppliedStickers(stickers: List<ArchivedTemplateSticker>) {
 }
 
 @Preview(name = "ArchiveTemplateDetail", showBackground = true, backgroundColor = 0xFF090A0C)
+@Preview(
+    name = "ArchiveTemplateDetailShort",
+    showBackground = true,
+    backgroundColor = 0xFF090A0C,
+    widthDp = 800,
+    heightDp = 360,
+)
 @Composable
 private fun ArchiveTemplateDetailPreview() {
     SharedTransitionLayout {
