@@ -58,6 +58,23 @@ class ArchiveReducerDeletionTest {
         assertEquals(0, state.lastDeletedCount)
     }
 
+    @Test
+    fun filterClickDuringSelectionIsIgnored() {
+        val selecting = loaded.reduce(
+            event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "1"),
+        )
+
+        assertEquals(
+            selecting,
+            selecting.reduce(event = ArchiveEvent.StickerFilterClicked(filter = ArchiveStickerFilter.Mine)),
+        )
+    }
+
+    @Test
+    fun selectAllAfterSelectionEndsIsIgnored() {
+        assertEquals(loaded, loaded.reduce(event = ArchiveEvent.SelectAllClicked))
+    }
+
     private fun ArchiveUiState.delete(key: String, deletionId: Int): ArchiveUiState =
         reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = key))
             .reduce(event = ArchiveEvent.DeleteClicked)

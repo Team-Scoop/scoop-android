@@ -19,8 +19,13 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        // 선택은 보이는 목록에만 유효하므로, 선택 모드로 바뀌며 사라지는 칩에서 늦게 온 클릭은 무시한다.
         is ArchiveEvent.StickerFilterClicked -> ReducerResult(
-            newState = currentState.copy(stickerFilter = event.filter),
+            newState = if (currentState.isSelectionMode) {
+                currentState
+            } else {
+                currentState.copy(stickerFilter = event.filter)
+            },
         )
 
         // 지금은 정렬 시트 없이 누를 때마다 기준만 순환한다. 정렬 기준은 탭마다 따로 기억한다.
@@ -97,10 +102,13 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        // 선택 모드가 끝나며 사라지는 버튼에서 늦게 온 클릭은 무시한다.
         ArchiveEvent.SelectAllClicked -> ReducerResult(
-            newState = currentState.copy(
-                selectedKeys = if (currentState.isAllSelected) emptySet() else currentState.visibleKeys.toSet(),
-            ),
+            newState = when {
+                !currentState.isSelectionMode -> currentState
+                currentState.isAllSelected -> currentState.copy(selectedKeys = emptySet())
+                else -> currentState.copy(selectedKeys = currentState.visibleKeys.toSet())
+            },
         )
 
         ArchiveEvent.SelectionCancelled -> ReducerResult(newState = currentState.exitSelectionMode())
