@@ -2,7 +2,6 @@ package com.hachiware.scoop.feature.archive.impl.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,7 +127,7 @@ private fun StickerCell(
                     modifier = Modifier
                         .align(alignment = Alignment.TopStart)
                         .padding(all = ScoopSpacing.spacing4),
-                    enter = fadeIn(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
+                    enter = ArchiveSelectionIndicatorEnter,
                     exit = fadeOut(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
                 ) {
                     ArchiveSelectionIndicator(selected = selected)

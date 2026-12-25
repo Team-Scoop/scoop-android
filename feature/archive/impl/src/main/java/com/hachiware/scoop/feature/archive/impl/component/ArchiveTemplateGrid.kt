@@ -3,7 +3,6 @@ package com.hachiware.scoop.feature.archive.impl.component
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,13 +101,15 @@ private fun SharedTransitionScope.TemplateCard(
     )
 
     Column(
-        modifier = modifier.combinedClickable(
-            interactionSource = null,
-            indication = null,
-            role = Role.Button,
-            onLongClick = onLongClick,
-            onClick = onClick,
-        ),
+        modifier = modifier
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                role = Role.Button,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .archiveWiggle(enabled = isSelectionMode),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
     ) {
         Box(
@@ -127,7 +128,7 @@ private fun SharedTransitionScope.TemplateCard(
                 modifier = Modifier
                     .align(alignment = Alignment.TopStart)
                     .padding(all = ScoopSpacing.spacing8),
-                enter = fadeIn(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
+                enter = ArchiveSelectionIndicatorEnter,
                 exit = fadeOut(animationSpec = tween(durationMillis = ArchiveSelectionFadeMillis)),
             ) {
                 ArchiveSelectionIndicator(selected = selected)
