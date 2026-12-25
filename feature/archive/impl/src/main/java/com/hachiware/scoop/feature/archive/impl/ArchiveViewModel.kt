@@ -19,11 +19,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
 
 private const val DeleteUndoMillis = 2_000L
 private const val StickerFailureMillis = 2_000L
+private const val MyStickersRetryMillis = 3_000L
 
 /** 보관함 화면의 상태를 관리한다. */
 @HiltViewModel
@@ -47,6 +50,13 @@ internal class ArchiveViewModel @Inject constructor(
         viewModelScope.launch {
             // 기기 저장소를 읽지 못해도 저장한 스티커와 템플릿은 쓸 수 있게 한다.
             observeMyStickers()
+                // 저장소가 회복되면 새로 만든 스티커가 보이도록 읽기 오류는 간격을 두고 다시 시도한다.
+                .retryWhen { cause, attempt ->
+                    if (cause !is IOException) return@retryWhen false
+                    if (attempt == 0L) Log.w("ArchiveViewModel", "내 스티커를 읽지 못해 다시 시도한다.", cause)
+                    delay(timeMillis = MyStickersRetryMillis)
+                    true
+                }
                 .catch { exception -> Log.w("ArchiveViewModel", "내 스티커를 읽지 못했다.", exception) }
                 .collect { stickers -> sendEvent(event = ArchiveEvent.MyStickersChanged(stickers = stickers)) }
         }
