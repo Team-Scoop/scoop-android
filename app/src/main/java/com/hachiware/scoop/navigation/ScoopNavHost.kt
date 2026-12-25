@@ -96,6 +96,12 @@ internal fun ScoopNavHost() {
         homeRoute = HomeKey,
         topLevelRoutes = tabs.toSet(),
     )
+    // 연달아 눌러도 가져오기 화면은 하나만 연다.
+    val openIntake: (String) -> Unit = { imageUri ->
+        if (navigationState.currentDestination !is IntakeKey) {
+            navigationState.navigate(route = IntakeKey(imageUri = imageUri))
+        }
+    }
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
         registerSplashScreen(
@@ -181,6 +187,7 @@ internal fun ScoopNavHost() {
                     ),
                 )
             },
+            onStickerImagePicked = openIntake,
             onBottomBarVisibilityChange = { visible ->
                 navigationState.setBottomBarVisible(route = ArchiveKey, visible = visible)
             },
@@ -188,12 +195,7 @@ internal fun ScoopNavHost() {
         registerSampleScreen(onClickBack = navigationState::goBack)
         registerEditScreen(
             onBackClick = navigationState::goBack,
-            // 연달아 눌러도 가져오기 화면은 하나만 연다.
-            onStickerImagePicked = { imageUri ->
-                if (navigationState.currentDestination !is IntakeKey) {
-                    navigationState.navigate(route = IntakeKey(imageUri = imageUri))
-                }
-            },
+            onStickerImagePicked = openIntake,
         )
         registerIntakeScreen(
             onBackClick = navigationState::goBack,

@@ -67,5 +67,5 @@ class ArchiveReducerDeletionTest {
         reducer.reduce(currentState = this, event = event).newState
 
     private fun sticker(id: Long): SavedSticker =
-        SavedSticker(id = id, name = "sticker", mood = "MEME", imageUrl = "")
+        SavedSticker(id = id, name = "sticker", mood = "MEME", imageUrl = "", savedAtMillis = -id)
 }

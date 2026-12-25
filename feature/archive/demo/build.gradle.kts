@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":core:datastore"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:resource"))
+    implementation(project(":core:ui"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
     implementation(project(":domain:template"))
@@ -34,6 +35,8 @@ dependencies {
     implementation(project(":data:edit"))
     implementation(project(":feature:edit:api"))
     implementation(project(":feature:edit:impl"))
+    implementation(project(":feature:intake:api"))
+    implementation(project(":feature:intake:impl"))
     implementation(project(":feature:archive:api"))
     implementation(project(":feature:archive:impl"))
 

@@ -16,6 +16,7 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
  * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
+ * @property addedStickerKey 보관함을 연 뒤 마지막으로 새로 만든 스티커의 키. 바뀌면 목록을 맨 위로 올린다.
  * @property lastDeletedCount 방금 삭제한 항목 수. 내려가는 삭제 버튼이 누를 때의 모습을 유지하는 데 쓴다.
  */
 internal data class ArchiveUiState(
@@ -36,6 +37,7 @@ internal data class ArchiveUiState(
     val pendingDeletion: ArchiveDeletion? = null,
     val removedKeys: Map<ArchiveList, Set<String>> = emptyMap(),
     val lastDeletedCount: Int = 0,
+    val addedStickerKey: String? = null,
 ) {
     /** 바텀 바는 선택 모드와 템플릿 상세에서 내려간다. */
     val isBottomBarVisible: Boolean
@@ -44,6 +46,10 @@ internal data class ArchiveUiState(
     /** '내 사진으로 꾸미기'를 누를 수 있는지 여부. 준비하거나 사진을 고르는 동안에는 겹쳐 시작하지 않는다. */
     val canUseStickers: Boolean
         get() = stickerUse == ArchiveStickerUse.Idle || stickerUse == ArchiveStickerUse.Failed
+
+    /** 만들기 버튼은 나만의 스티커 목록에만 있고, 하단에 삭제 버튼이나 토스트가 뜨면 자리를 비킨다. */
+    val isCreateButtonVisible: Boolean
+        get() = visibleList == ArchiveList.MySticker && !isSelectionMode && pendingDeletion == null
 
     /** 상세를 연 템플릿. */
     val openTemplate: ArchivedTemplate?
@@ -62,18 +68,20 @@ internal data class ArchiveUiState(
             ArchiveTab.Template -> ArchiveList.Template
         }
 
-    /** 삭제한 항목을 뺀 저장한 스티커. */
+    /** 삭제한 항목을 빼고 정렬한 저장한 스티커. */
     val shownSavedStickers: List<SavedSticker>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
             return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
+                .sortedBySavedTime { sticker -> sticker.savedAtMillis }
         }
 
-    /** 삭제한 항목을 뺀 나만의 스티커. */
+    /** 삭제한 항목을 빼고 정렬한 나만의 스티커. */
     val shownMyStickers: List<MySticker>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.MySticker)
             return myStickers.filterNot { sticker -> sticker.id in hiddenKeys }
+                .sortedBySavedTime { sticker -> sticker.savedAtMillis }
         }
 
     /** 삭제한 항목을 뺀 템플릿. */
@@ -93,6 +101,13 @@ internal data class ArchiveUiState(
 
     val isAllSelected: Boolean
         get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(visibleKeys)
+
+    private fun <T> List<T>.sortedBySavedTime(savedAtMillis: (T) -> Long): List<T> = when (stickerSortOrder) {
+        ArchiveSortOrder.Recent -> sortedByDescending(selector = savedAtMillis)
+        // TODO: 스티커를 쓴 횟수를 알 수 있게 되면 많이 쓴 순으로 정렬한다. 그전까지는 최근 순으로 보여 준다.
+        ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
+        ArchiveSortOrder.Oldest -> sortedBy(selector = savedAtMillis)
+    }
 
     private fun hiddenKeys(list: ArchiveList): Set<String> =
         removedKeys[list].orEmpty() + pendingDeletion?.takeIf { it.list == list }?.keys.orEmpty()

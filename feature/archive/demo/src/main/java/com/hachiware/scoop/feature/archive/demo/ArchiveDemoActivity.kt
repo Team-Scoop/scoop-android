@@ -7,8 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,11 +25,14 @@ import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBar
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
+import com.hachiware.scoop.core.ui.transition.LocalSharedTransitionScope
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.registerArchiveScreen
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.api.EditKeySticker
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
+import com.hachiware.scoop.feature.intake.api.IntakeKey
+import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import dagger.hilt.android.AndroidEntryPoint
 import com.hachiware.scoop.core.resource.R as ResourceR
 
@@ -69,37 +74,50 @@ class ArchiveDemoActivity : ComponentActivity() {
             val backStack = rememberNavBackStack(
                 elements = listOf(element = ArchiveKey).toTypedArray(),
             )
+            // 연달아 눌러도 가져오기 화면은 하나만 연다.
+            val openIntake: (String) -> Unit = { imageUri ->
+                if (backStack.lastOrNull() !is IntakeKey) backStack.add(element = IntakeKey(imageUri = imageUri))
+            }
             var isBottomBarVisible by remember { mutableStateOf(value = true) }
 
             Box(modifier = Modifier.fillMaxSize()) {
-                NavDisplay(
-                    backStack = backStack,
-                    entryDecorators = buildList {
-                        add(element = rememberSaveableStateHolderNavEntryDecorator())
-                        add(element = rememberViewModelStoreNavEntryDecorator())
-                    },
-                    entryProvider = entryProvider {
-                        registerArchiveScreen(
-                            // 위치를 정하지 않으면 편집기가 가운데에서 조금씩 비껴 놓는다.
-                            onUseStickersClick = { imageUri, stickerImagePaths ->
-                                backStack.add(
-                                    element = EditKey(
-                                        imageUri = imageUri,
-                                        stickers = stickerImagePaths.map { imagePath ->
-                                            EditKeySticker(imagePath = imagePath)
-                                        },
-                                    ),
+                // 가져오기에서 저장한 객체가 나만의 스티커 목록으로 옮겨 가도록 화면 사이의 요소 전환을 허용한다.
+                SharedTransitionLayout {
+                    CompositionLocalProvider(value = LocalSharedTransitionScope provides this) {
+                        NavDisplay(
+                            backStack = backStack,
+                            entryDecorators = buildList {
+                                add(element = rememberSaveableStateHolderNavEntryDecorator())
+                                add(element = rememberViewModelStoreNavEntryDecorator())
+                            },
+                            entryProvider = entryProvider {
+                                registerArchiveScreen(
+                                    // 위치를 정하지 않으면 편집기가 가운데에서 조금씩 비껴 놓는다.
+                                    onUseStickersClick = { imageUri, stickerImagePaths ->
+                                        backStack.add(
+                                            element = EditKey(
+                                                imageUri = imageUri,
+                                                stickers = stickerImagePaths.map { imagePath ->
+                                                    EditKeySticker(imagePath = imagePath)
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    onStickerImagePicked = openIntake,
+                                    onBottomBarVisibilityChange = { visible -> isBottomBarVisible = visible },
+                                )
+                                registerEditScreen(
+                                    onBackClick = { backStack.removeLastOrNull() },
+                                    onStickerImagePicked = openIntake,
+                                )
+                                registerIntakeScreen(
+                                    onBackClick = { backStack.removeLastOrNull() },
+                                    onStickerSaved = { backStack.removeLastOrNull() },
                                 )
                             },
-                            onBottomBarVisibilityChange = { visible -> isBottomBarVisible = visible },
                         )
-                        // 데모에는 스티커 가져오기가 없어 편집기에서 고른 사진은 쓰지 않는다.
-                        registerEditScreen(
-                            onBackClick = { backStack.removeLastOrNull() },
-                            onStickerImagePicked = {},
-                        )
-                    },
-                )
+                    }
+                }
 
                 AnimatedVisibility(
                     visible = isBottomBarVisible && backStack.lastOrNull() == ArchiveKey,

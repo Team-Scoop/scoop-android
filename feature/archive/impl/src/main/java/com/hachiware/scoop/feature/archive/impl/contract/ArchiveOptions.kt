@@ -24,7 +24,7 @@ internal data class ArchiveDeletion(
     val keys: Set<String>,
 )
 
-/** '내 사진으로 꾸미기'를 누른 뒤의 진행 상태. */
+/** '내 사진으로 꾸미기'나 '나만의 스티커 만들기'를 누른 뒤의 진행 상태. */
 internal sealed interface ArchiveStickerUse {
     data object Idle : ArchiveStickerUse
 

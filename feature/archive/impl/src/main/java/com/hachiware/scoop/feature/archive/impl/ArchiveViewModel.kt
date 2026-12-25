@@ -89,6 +89,10 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers))
     }
 
+    fun onCreateStickerClick() {
+        sendEvent(event = ArchiveEvent.CreateStickerClicked)
+    }
+
     fun onStickersPrepared() {
         sendEvent(event = ArchiveEvent.StickersPrepared)
     }

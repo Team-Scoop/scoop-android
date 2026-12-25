@@ -37,6 +37,7 @@ data class MyStickerEntity(
     val imagePath: String,
     val width: Int,
     val height: Int,
+    val savedAtMillis: Long,
 )
 
 /** 이미지는 앱 전용 저장소의 PNG 파일로, 목록은 Preferences DataStore에 둔다. */
@@ -68,7 +69,8 @@ internal class DefaultMyStickerLocalDataSource(
     }
 
     private fun readEntity(id: String): MyStickerEntity? {
-        val path = file(id = id).absolutePath
+        val file = file(id = id)
+        val path = file.absolutePath
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, options)
         if (options.outWidth <= 0 || options.outHeight <= 0) return null
@@ -77,6 +79,8 @@ internal class DefaultMyStickerLocalDataSource(
             imagePath = path,
             width = options.outWidth,
             height = options.outHeight,
+            // 파일은 저장할 때 한 번만 쓰므로 수정 시각이 곧 저장한 시각이다.
+            savedAtMillis = file.lastModified(),
         )
     }
 

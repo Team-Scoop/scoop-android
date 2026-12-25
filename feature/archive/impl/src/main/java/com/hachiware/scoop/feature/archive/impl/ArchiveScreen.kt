@@ -11,10 +11,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
@@ -24,10 +29,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.effect.ScoopBlur
+import com.hachiware.scoop.core.designsystem.size.ScoopSize
+import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
+import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
@@ -46,6 +55,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateCount
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateDetail
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
+import com.hachiware.scoop.feature.archive.impl.component.CreateStickerButton
 import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
 import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
@@ -78,6 +88,7 @@ internal fun ArchiveScreen(
     onPreviewDismiss: () -> Unit = {},
     onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
     onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
+    onCreateStickerClick: () -> Unit = {},
     onTemplateDetailClose: () -> Unit = {},
     onTemplateUseClick: (List<ArchivedTemplateSticker>) -> Unit = {},
     onSelectAllClick: () -> Unit = {},
@@ -91,6 +102,13 @@ internal fun ArchiveScreen(
     val savedStickerGridState = rememberLazyGridState()
     val myStickerGridState = rememberLazyGridState()
     val templateGridState = rememberLazyGridState()
+
+    // 순서가 바뀌거나 새 스티커가 들어오면 보던 항목을 따라가지 않고 맨 앞을 보여 준다.
+    ScrollToTopOnChange(state = savedStickerGridState, key = uiState.stickerSortOrder)
+    ScrollToTopOnChange(
+        state = myStickerGridState,
+        key = uiState.stickerSortOrder to uiState.addedStickerKey,
+    )
 
     val shownSavedStickers = uiState.shownSavedStickers
     val shownMyStickers = uiState.shownMyStickers
@@ -111,6 +129,8 @@ internal fun ArchiveScreen(
                 key = sticker.id,
                 imageModel = File(sticker.imagePath),
                 contentDescription = "나만의 스티커",
+                aspectRatio = sticker.width.toFloat() / sticker.height,
+                sharedKey = myStickerSharedKey(stickerId = sticker.id),
             )
         }
     }
@@ -230,6 +250,7 @@ internal fun ArchiveScreen(
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = myStickerGridState,
+                                extraBottomPadding = ScoopSize.buttonMd + ScoopSpacing.spacing16,
                             )
 
                             ArchiveList.Template -> ArchiveTemplateGrid(
@@ -249,6 +270,18 @@ internal fun ArchiveScreen(
                     isBottomBarVisible = uiState.isBottomBarVisible,
                     bottomInset = innerPadding.calculateBottomPadding(),
                     modifier = Modifier.align(alignment = Alignment.BottomCenter),
+                )
+
+                CreateStickerButton(
+                    visible = uiState.isCreateButtonVisible,
+                    onClick = onCreateStickerClick,
+                    modifier = Modifier
+                        .align(alignment = Alignment.BottomEnd)
+                        .padding(
+                            end = ScoopLayout.screenPadding,
+                            bottom = innerPadding.calculateBottomPadding() +
+                                ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
+                        ),
                 )
 
                 ArchiveDeletedToast(
@@ -316,6 +349,18 @@ internal fun ArchiveScreen(
             onConfirmClick = onDeleteConfirm,
             onDismissRequest = onDeleteDismiss,
         )
+    }
+}
+
+/** [key]가 바뀐 바로 그 프레임에 맨 위로 올린다. 화면에 다시 들어올 때는 보던 위치를 지킨다. */
+@Composable
+private fun ScrollToTopOnChange(state: LazyGridState, key: Any) {
+    var appliedKey by remember { mutableStateOf(value = key) }
+    SideEffect {
+        if (appliedKey != key) {
+            appliedKey = key
+            state.requestScrollToItem(index = 0)
+        }
     }
 }
 

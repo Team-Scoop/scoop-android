@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -35,9 +36,11 @@ private const val TopBarTitleFadeMillis = 250
  *
  * @param onUseStickersClick 고른 사진에 스티커나 템플릿의 스티커들을 올려 꾸미려 할 때 호출한다.
  * 스티커는 이미지 파일 경로로 넘긴다.
+ * @param onStickerImagePicked 나만의 스티커로 만들 사진을 고르면 호출한다. 누끼와 저장은 고른 사진을 받는 화면이 맡는다.
  */
 fun EntryProviderScope<NavKey>.registerArchiveScreen(
     onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
+    onStickerImagePicked: (imageUri: String) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
     entry<ArchiveKey> {
@@ -45,6 +48,7 @@ fun EntryProviderScope<NavKey>.registerArchiveScreen(
         ArchiveRoute(
             viewModel = viewModel,
             onUseStickersClick = onUseStickersClick,
+            onStickerImagePicked = onStickerImagePicked,
             onBottomBarVisibilityChange = onBottomBarVisibilityChange,
         )
     }
@@ -55,6 +59,7 @@ fun EntryProviderScope<NavKey>.registerArchiveScreen(
 internal fun ArchiveRoute(
     viewModel: ArchiveViewModel,
     onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
+    onStickerImagePicked: (imageUri: String) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,6 +92,14 @@ internal fun ArchiveRoute(
         },
     )
 
+    val newStickerPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            viewModel.onPhotoPickerClose()
+            uri?.let { onStickerImagePicked(it.toString()) }
+        },
+    )
+
     // 미리보기나 상세를 닫으면 상태가 바뀌어 준비도 함께 취소된다.
     val preparingStickers = (uiState.stickerUse as? ArchiveStickerUse.Preparing)?.stickers
     LaunchedEffect(key1 = preparingStickers) {
@@ -109,7 +122,16 @@ internal fun ArchiveRoute(
         )
     }
 
-    TrackSideEffect(sideEffect = viewModel.sideEffect)
+    TrackSideEffect(
+        sideEffect = viewModel.sideEffect,
+        launchStickerPhotoPicker = {
+            newStickerPhotoPicker.launch(
+                input = PickVisualMediaRequest(
+                    mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
+                ),
+            )
+        },
+    )
     ArchiveScreen(
         uiState = uiState,
         topBarTitleProgress = { topBarTitleProgress.value },
@@ -123,6 +145,7 @@ internal fun ArchiveRoute(
             coroutineScope.launch { copyStickerToClipboard(context = context, sticker = sticker) }
         },
         onStickerUseClick = { sticker -> viewModel.onStickerUseClick(stickers = listOf(element = sticker)) },
+        onCreateStickerClick = viewModel::onCreateStickerClick,
         onTemplateDetailClose = viewModel::onTemplateDetailClose,
         onTemplateUseClick = { stickers ->
             viewModel.onStickerUseClick(
@@ -145,8 +168,17 @@ internal fun ArchiveRoute(
 }
 
 @Composable
-private fun TrackSideEffect(sideEffect: Flow<ArchiveSideEffect>) {
+private fun TrackSideEffect(
+    sideEffect: Flow<ArchiveSideEffect>,
+    launchStickerPhotoPicker: () -> Unit,
+) {
+    val currentLaunchStickerPhotoPicker by rememberUpdatedState(newValue = launchStickerPhotoPicker)
+
     LaunchedEffect(key1 = sideEffect) {
-        sideEffect.collect { }
+        sideEffect.collect { effect ->
+            when (effect) {
+                ArchiveSideEffect.LaunchStickerPhotoPicker -> currentLaunchStickerPhotoPicker()
+            }
+        }
     }
 }

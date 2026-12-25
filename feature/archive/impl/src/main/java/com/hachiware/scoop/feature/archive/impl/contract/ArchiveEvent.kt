@@ -25,6 +25,8 @@ internal sealed interface ArchiveEvent {
 
     data class StickerUseClicked(val stickers: List<ArchiveStickerItem>) : ArchiveEvent
 
+    data object CreateStickerClicked : ArchiveEvent
+
     data object StickersPrepared : ArchiveEvent
 
     data object StickerPreparationFailed : ArchiveEvent

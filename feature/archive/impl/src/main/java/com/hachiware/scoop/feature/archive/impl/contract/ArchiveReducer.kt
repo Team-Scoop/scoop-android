@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
+import com.hachiware.scoop.domain.sticker.model.MySticker
 
 /** 보관함 화면의 상태 전이를 계산한다. */
 internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSideEffect> {
@@ -55,6 +56,16 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
                 currentState
             },
         )
+
+        // 사진 선택기가 겹쳐 열리지 않도록 꾸미기와 같은 진행 상태를 쓴다.
+        ArchiveEvent.CreateStickerClicked -> if (currentState.isCreateButtonVisible && currentState.canUseStickers) {
+            ReducerResult(
+                newState = currentState.copy(stickerUse = ArchiveStickerUse.PickingPhoto),
+                sideEffects = listOf(element = ArchiveSideEffect.LaunchStickerPhotoPicker),
+            )
+        } else {
+            ReducerResult(newState = currentState)
+        }
 
         ArchiveEvent.StickersPrepared -> ReducerResult(
             newState = currentState.copy(stickerUse = ArchiveStickerUse.PickingPhoto),
@@ -123,7 +134,7 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.MyStickersChanged -> ReducerResult(
-            newState = currentState.copy(myStickers = event.stickers),
+            newState = currentState.withMyStickers(stickers = event.stickers),
         )
 
         is ArchiveEvent.TemplatesLoaded -> ReducerResult(
@@ -135,6 +146,16 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
                 templateStickers = currentState.templateStickers + (event.templateKey to event.stickers),
             ),
         )
+    }
+
+    // 보고 있던 목록에 새로 만든 스티커가 들어오면 맨 앞에 보이도록 최근 순으로 되돌린다.
+    private fun ArchiveUiState.withMyStickers(stickers: List<MySticker>): ArchiveUiState {
+        val knownIds = myStickers.map { sticker -> sticker.id }.toSet()
+        val addedKey = stickers.firstOrNull { sticker -> sticker.id !in knownIds }?.id
+        val updated = copy(myStickers = stickers)
+        // 이전 목록이 비어 있으면 처음 불러온 것이거나 첫 스티커라 순서를 바꿀 필요가 없다.
+        if (knownIds.isEmpty() || addedKey == null || visibleList != ArchiveList.MySticker) return updated
+        return updated.copy(stickerSortOrder = ArchiveSortOrder.Recent, addedStickerKey = addedKey)
     }
 
     // 미리보기나 상세를 닫으면 준비를 그만둔다. 이미 연 사진 선택기는 결과가 올 때까지 기다린다.
