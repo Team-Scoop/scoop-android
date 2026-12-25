@@ -37,6 +37,8 @@ import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.registerHomeScreen
 import com.hachiware.scoop.feature.intake.api.IntakeKey
 import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
+import com.hachiware.scoop.feature.onboarding.api.OnboardingKey
+import com.hachiware.scoop.feature.onboarding.impl.registerOnboardingScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
@@ -97,7 +99,12 @@ internal fun ScoopNavHost() {
     val entryProvider = entryProvider<NavKey> {
         // 각 피처 모듈(:feature:xxx:impl)이 추가되면 registerXxxScreen() 호출로 교체한다.
         registerSplashScreen(
-            onFinished = { navigationState.navigateClearingStart(route = HomeKey) },
+            onFinished = { navigationState.navigateClearingStart(route = OnboardingKey) },
+        )
+        registerOnboardingScreen(
+            onStartClick = {
+                // TODO: 로그인 화면 구현 후 navigationState.navigateClearingStart(route = LoginKey)로 전환
+            },
         )
         registerHomeScreen(
             onBottomBarVisibilityChange = { visible ->
