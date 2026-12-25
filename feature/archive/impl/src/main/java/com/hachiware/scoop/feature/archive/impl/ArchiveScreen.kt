@@ -71,6 +71,9 @@ import kotlinx.coroutines.delay
 /** 삭제 토스트가 내려가기 시작한 뒤 만들기 버튼이 나타나기까지의 시간. 토스트가 사라지는 약 300ms를 포함한다. */
 private const val CreateButtonReturnDelayMillis = 500L
 
+/** 나만의 스티커 목록으로 바꾼 뒤 만들기 버튼이 나타나기까지의 시간. 목록이 다 바뀐 다음에 나타나게 한다. */
+private const val CreateButtonEnterDelayMillis = ArchiveSelectionFadeMillis.toLong()
+
 /** 머리줄 왼쪽에 놓는 내용의 종류. */
 private enum class HeaderLeading { StickerFilter, TemplateCount, SelectAll }
 
@@ -142,7 +145,14 @@ internal fun ArchiveScreen(
     }
 
     val isDeletedToastVisible = uiState.pendingDeletion != null
-    val isDeletedToastCleared = rememberDeletedToastCleared(isToastVisible = isDeletedToastVisible)
+    val isDeletedToastCleared = rememberHeldFor(
+        condition = !isDeletedToastVisible,
+        durationMillis = CreateButtonReturnDelayMillis,
+    )
+    val isMyStickerListSettled = rememberHeldFor(
+        condition = uiState.visibleList == ArchiveList.MySticker,
+        durationMillis = CreateButtonEnterDelayMillis,
+    )
 
     val openTemplate = uiState.openTemplate
     val backgroundBlurProgress = animateFloatAsState(
@@ -282,7 +292,9 @@ internal fun ArchiveScreen(
                 )
 
                 CreateStickerButton(
-                    visible = uiState.isCreateButtonVisible && isDeletedToastCleared.value,
+                    visible = uiState.isCreateButtonVisible &&
+                        isDeletedToastCleared.value &&
+                        isMyStickerListSettled.value,
                     onClick = onCreateStickerClick,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomEnd)
@@ -373,19 +385,19 @@ private fun ScrollToTopOnChange(state: LazyGridState, key: Any) {
     }
 }
 
-/** 삭제 토스트가 사라지고 잠시 지나 그 자리에 다른 요소를 띄워도 되는지 여부. */
+/** [condition]이 참이 되고 [durationMillis] 동안 이어졌는지 여부. 화면에 놓일 때 이미 참이면 기다리지 않는다. */
 @Composable
-private fun rememberDeletedToastCleared(isToastVisible: Boolean): State<Boolean> {
-    val isCleared = remember { mutableStateOf(value = !isToastVisible) }
-    LaunchedEffect(key1 = isToastVisible) {
-        if (isToastVisible) {
-            isCleared.value = false
-        } else if (!isCleared.value) {
-            delay(timeMillis = CreateButtonReturnDelayMillis)
-            isCleared.value = true
+private fun rememberHeldFor(condition: Boolean, durationMillis: Long): State<Boolean> {
+    val isHeld = remember { mutableStateOf(value = condition) }
+    LaunchedEffect(key1 = condition) {
+        if (!condition) {
+            isHeld.value = false
+        } else if (!isHeld.value) {
+            delay(timeMillis = durationMillis)
+            isHeld.value = true
         }
     }
-    return isCleared
+    return isHeld
 }
 
 @Preview(name = "ArchiveScreen")
