@@ -19,6 +19,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
+import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
 import com.hachiware.scoop.feature.edit.impl.sticker.resourceStickerKey
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -247,7 +248,8 @@ internal class EditViewModel @AssistedInject constructor(
 
 private fun EditKey.toInitialDocument(): EditDocument =
     stickers.fold(initial = EditDocument()) { document, sticker ->
-        val stickerKey = resourceStickerKey(imageResId = sticker.imageResId)
+        val stickerKey = sticker.imagePath?.let { path -> fileStickerKey(path = path) }
+            ?: resourceStickerKey(imageResId = requireNotNull(value = sticker.imageResId))
         val position = sticker.position
         if (position == null) {
             document.addSticker(stickerKey = stickerKey)

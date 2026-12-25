@@ -8,6 +8,12 @@ android {
 }
 
 dependencies {
-    implementation(project(":domain:template"))
     implementation(project(":feature:archive:api"))
+    implementation(project(":domain:archive"))
+    implementation(project(":domain:sticker"))
+    implementation(project(":domain:template"))
+    implementation(libs.activity.compose)
+    implementation(libs.androidx.core)
+
+    testImplementation(libs.junit)
 }

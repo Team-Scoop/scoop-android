@@ -11,6 +11,7 @@ android {
 
 dependencies {
     implementation(project(":core:datastore"))
+    implementation(project(":core:resource"))
     implementation(libs.androidx.core)
 
     testImplementation(libs.junit)

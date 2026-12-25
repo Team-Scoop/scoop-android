@@ -7,6 +7,7 @@ data class MyStickerModel(
     val imagePath: String,
     val width: Int,
     val height: Int,
+    val savedAtMillis: Long,
 )
 
 internal fun MyStickerEntity.toMyStickerModel(): MyStickerModel = MyStickerModel(
@@ -14,4 +15,5 @@ internal fun MyStickerEntity.toMyStickerModel(): MyStickerModel = MyStickerModel
     imagePath = imagePath,
     width = width,
     height = height,
+    savedAtMillis = savedAtMillis,
 )

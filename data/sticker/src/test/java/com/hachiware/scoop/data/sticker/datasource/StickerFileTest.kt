@@ -22,6 +22,20 @@ class StickerFileTest {
     private val target: File get() = File(folder.root, "sticker.png")
 
     @Test
+    fun batchDeletionReturnsOnlyFilesThatStillExist() {
+        target.writeText(text = "png")
+        val blocked = folder.newFolder("blocked.png")
+        File(blocked, "child").createNewFile()
+
+        val failed = deleteStickerFiles(ids = setOf("sticker", "missing", "blocked")) { id ->
+            File(folder.root, "$id.png")
+        }
+
+        assertEquals(setOf(element = "blocked"), failed)
+        assertTrue(!target.exists())
+    }
+
+    @Test
     fun failedCompressionRemovesPartialFile() {
         assertThrows(IOException::class.java) {
             runBlocking {

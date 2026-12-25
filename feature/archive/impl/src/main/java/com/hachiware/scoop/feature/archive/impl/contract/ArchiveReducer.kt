@@ -2,6 +2,8 @@ package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.sticker.model.MySticker
 
 /** 보관함 화면의 상태 전이를 계산한다. */
 internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSideEffect> {
@@ -9,8 +11,229 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         currentState: ArchiveUiState,
         event: ArchiveEvent,
     ): ReducerResult<ArchiveUiState, ArchiveSideEffect> = when (event) {
-        is ArchiveEvent.PreviewImageLoaded -> ReducerResult(
-            newState = currentState.copy(imageResId = event.imageResId),
+        is ArchiveEvent.TabClicked -> ReducerResult(
+            // 선택은 보이는 목록에만 유효하므로 다른 탭으로 가면 선택 모드를 끝낸다.
+            newState = if (event.tab == currentState.selectedTab) {
+                currentState
+            } else {
+                currentState.copy(
+                    selectedTab = event.tab,
+                    isSelectionMode = false,
+                    selectedKeys = emptySet()
+                )
+            },
+        )
+
+        // 선택은 보이는 목록에만 유효하므로, 선택 모드로 바뀌며 사라지는 칩에서 늦게 온 클릭은 무시한다.
+        is ArchiveEvent.StickerFilterClicked -> ReducerResult(
+            newState = if (currentState.isSelectionMode) {
+                currentState
+            } else {
+                currentState.copy(stickerFilter = event.filter)
+            },
+        )
+
+        // 정렬 기준은 탭마다 따로 기억한다.
+        is ArchiveEvent.SortOrderChanged -> ReducerResult(
+            newState = when (event.tab) {
+                ArchiveTab.Sticker -> currentState.copy(stickerSortOrder = event.sortOrder)
+                ArchiveTab.Template -> currentState.copy(templateSortOrder = event.sortOrder)
+            },
+        )
+
+        is ArchiveEvent.SortOrdersLoaded -> ReducerResult(
+            newState = currentState.copy(
+                stickerSortOrder = event.sortOrders.sticker,
+                templateSortOrder = event.sortOrders.template,
+            ),
+        )
+
+        // 선택 모드에서는 선택을 바꾸고, 평소에는 스티커는 미리보기를, 템플릿은 상세를 연다.
+        is ArchiveEvent.ItemClicked -> ReducerResult(
+            newState = when {
+                event.list != currentState.visibleList -> currentState
+                currentState.isSelectionMode -> currentState.toggleSelection(key = event.key)
+                event.list == ArchiveList.Template -> currentState.copy(openTemplateKey = event.key)
+                else -> currentState.copy(previewKey = event.key)
+            },
+        )
+
+        ArchiveEvent.PreviewDismissed -> ReducerResult(
+            newState = currentState.copy(previewKey = null, isStickerCopied = false)
+                .cancelStickerPreparation(),
+        )
+
+        ArchiveEvent.TemplateDetailClosed -> ReducerResult(
+            newState = currentState.copy(openTemplateKey = null).cancelStickerPreparation(),
+        )
+
+        // 복사가 끝나기 전에 시트를 닫았으면 다음에 연 시트에 안내가 뜨지 않게 한다.
+        ArchiveEvent.StickerCopied -> ReducerResult(
+            newState = currentState.copy(isStickerCopied = currentState.previewKey != null),
+        )
+
+        ArchiveEvent.StickerCopiedToastExpired -> ReducerResult(
+            newState = currentState.copy(isStickerCopied = false),
+        )
+
+        is ArchiveEvent.StickerUseClicked -> ReducerResult(
+            newState = if (currentState.canUseStickers) {
+                currentState.copy(stickerUse = ArchiveStickerUse.Preparing(stickers = event.stickers))
+            } else {
+                currentState
+            },
+        )
+
+        // 사진 선택기가 겹쳐 열리지 않도록 꾸미기와 같은 진행 상태를 쓴다.
+        ArchiveEvent.CreateStickerClicked -> if (currentState.isCreateButtonVisible && currentState.canUseStickers) {
+            ReducerResult(
+                newState = currentState.copy(stickerUse = ArchiveStickerUse.PickingPhoto),
+                sideEffects = listOf(element = ArchiveSideEffect.LaunchStickerPhotoPicker),
+            )
+        } else {
+            ReducerResult(newState = currentState)
+        }
+
+        ArchiveEvent.StickersPrepared -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.PickingPhoto),
+        )
+
+        ArchiveEvent.StickerPreparationFailed -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.Failed),
+        )
+
+        ArchiveEvent.StickerFailureExpired -> ReducerResult(
+            newState = if (currentState.stickerUse == ArchiveStickerUse.Failed) {
+                currentState.copy(stickerUse = ArchiveStickerUse.Idle)
+            } else {
+                currentState
+            },
+        )
+
+        ArchiveEvent.PhotoPickerClosed -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.Idle),
+        )
+
+        // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.
+        is ArchiveEvent.ItemLongClicked -> ReducerResult(
+            newState = if (event.list == currentState.visibleList) {
+                currentState.toggleSelection(key = event.key)
+                    .copy(isSelectionMode = true, lastDeletedCount = 0)
+            } else {
+                currentState
+            },
+        )
+
+        // 선택 모드가 끝나며 사라지는 버튼에서 늦게 온 클릭은 무시한다.
+        ArchiveEvent.SelectAllClicked -> ReducerResult(
+            newState = when {
+                !currentState.isSelectionMode -> currentState
+                currentState.isAllSelected -> currentState.copy(selectedKeys = emptySet())
+                else -> currentState.copy(selectedKeys = currentState.visibleKeys.toSet())
+            },
+        )
+
+        ArchiveEvent.SelectionCancelled -> ReducerResult(newState = currentState.exitSelectionMode())
+
+        is ArchiveEvent.DeleteClicked -> ReducerResult(
+            newState = when {
+                currentState.selectedKeys.isEmpty() -> currentState
+                currentState.needsDeleteConfirm -> currentState.copy(isDeleteConfirmVisible = true)
+                else -> currentState.removeWithUndo(deletionId = event.deletionId)
+            },
+        )
+
+        ArchiveEvent.DeleteDismissed -> ReducerResult(
+            newState = currentState.copy(isDeleteConfirmVisible = false),
+        )
+
+        is ArchiveEvent.DeleteConfirmed -> ReducerResult(
+            newState = currentState
+                .withRemovedKeys(list = ArchiveList.MySticker, keys = event.keys)
+                .copy(lastDeletedCount = event.keys.size)
+                .exitSelectionMode(),
+        )
+
+        // 지우지 못한 스티커는 목록에 다시 보여 준다.
+        is ArchiveEvent.MyStickerDeletionFailed -> ReducerResult(
+            newState = currentState.copy(
+                removedKeys = currentState.removedKeys +
+                        (ArchiveList.MySticker to currentState.removedKeys[ArchiveList.MySticker].orEmpty() - event.keys),
+            ),
+        )
+
+        ArchiveEvent.DeleteUndone -> ReducerResult(
+            newState = currentState.copy(pendingDeletion = null),
+        )
+
+        is ArchiveEvent.DeletionExpired -> ReducerResult(
+            newState = if (currentState.pendingDeletion?.id == event.deletionId) {
+                currentState.commitPendingDeletion()
+            } else {
+                currentState
+            },
+        )
+
+        is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
+            newState = currentState.copy(savedStickers = event.stickers),
+        )
+
+        is ArchiveEvent.MyStickersChanged -> ReducerResult(
+            newState = currentState.withMyStickers(stickers = event.stickers),
+        )
+
+        is ArchiveEvent.TemplatesLoaded -> ReducerResult(
+            newState = currentState.copy(templates = event.templates),
+        )
+
+        is ArchiveEvent.TemplateStickersLoaded -> ReducerResult(
+            newState = currentState.copy(
+                templateStickers = currentState.templateStickers + (event.templateKey to event.stickers),
+            ),
         )
     }
+
+    // 보고 있던 목록에 새로 만든 스티커가 들어오면 맨 앞에 보이도록 최근 순으로 되돌린다.
+    private fun ArchiveUiState.withMyStickers(stickers: List<MySticker>): ArchiveUiState {
+        val knownIds = myStickers.map { sticker -> sticker.id }.toSet()
+        val addedKey = stickers.firstOrNull { sticker -> sticker.id !in knownIds }?.id
+        val updated = copy(myStickers = stickers)
+        // 이전 목록이 비어 있으면 처음 불러온 것이거나 첫 스티커라 순서를 바꿀 필요가 없다.
+        if (knownIds.isEmpty() || addedKey == null || visibleList != ArchiveList.MySticker) return updated
+        return updated.copy(stickerSortOrder = ArchiveSortOrder.Recent, addedStickerKey = addedKey)
+    }
+
+    // 미리보기나 상세를 닫으면 준비를 그만둔다. 이미 연 사진 선택기는 결과가 올 때까지 기다린다.
+    private fun ArchiveUiState.cancelStickerPreparation(): ArchiveUiState =
+        if (stickerUse == ArchiveStickerUse.PickingPhoto) this else copy(stickerUse = ArchiveStickerUse.Idle)
+
+    private fun ArchiveUiState.exitSelectionMode(): ArchiveUiState = copy(
+        isSelectionMode = false,
+        selectedKeys = emptySet(),
+        isDeleteConfirmVisible = false,
+    )
+
+    // 실행 취소는 마지막 삭제만 할 수 있으므로 앞선 삭제는 여기서 확정한다.
+    private fun ArchiveUiState.removeWithUndo(deletionId: Int): ArchiveUiState = commitPendingDeletion()
+        .copy(
+            pendingDeletion = ArchiveDeletion(
+                id = deletionId,
+                list = visibleList,
+                keys = selectedKeys,
+            ),
+            lastDeletedCount = selectedKeys.size,
+        )
+        .exitSelectionMode()
+
+    private fun ArchiveUiState.commitPendingDeletion(): ArchiveUiState {
+        val deletion = pendingDeletion ?: return this
+        return copy(pendingDeletion = null)
+            .withRemovedKeys(list = deletion.list, keys = deletion.keys)
+    }
+
+    private fun ArchiveUiState.withRemovedKeys(list: ArchiveList, keys: Set<String>): ArchiveUiState =
+        copy(removedKeys = removedKeys + (list to removedKeys[list].orEmpty() + keys))
+
+    private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
+        copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)
 }
