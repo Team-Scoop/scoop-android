@@ -7,6 +7,7 @@ import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveReducer
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val DeleteUndoMillis = 2_000L
+private const val StickerFailureMillis = 2_000L
 
 /** 보관함 화면의 상태를 관리한다. */
 @HiltViewModel
@@ -36,6 +38,7 @@ internal class ArchiveViewModel @Inject constructor(
 ) {
     private var lastDeletionId = 0
     private var deletionExpiryJob: Job? = null
+    private var stickerFailureExpiryJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -80,6 +83,28 @@ internal class ArchiveViewModel @Inject constructor(
 
     fun onTemplateDetailClose() {
         sendEvent(event = ArchiveEvent.TemplateDetailClosed)
+    }
+
+    fun onStickerUseClick(stickers: List<ArchiveStickerItem>) {
+        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers))
+    }
+
+    fun onStickersPrepared() {
+        sendEvent(event = ArchiveEvent.StickersPrepared)
+    }
+
+    fun onStickerPreparationFail() {
+        sendEvent(event = ArchiveEvent.StickerPreparationFailed)
+
+        stickerFailureExpiryJob?.cancel()
+        stickerFailureExpiryJob = viewModelScope.launch {
+            delay(timeMillis = StickerFailureMillis)
+            sendEvent(event = ArchiveEvent.StickerFailureExpired)
+        }
+    }
+
+    fun onPhotoPickerClose() {
+        sendEvent(event = ArchiveEvent.PhotoPickerClosed)
     }
 
     fun onSelectAllClick() {

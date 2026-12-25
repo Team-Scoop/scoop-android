@@ -40,11 +40,15 @@ private val PreviewStickerHorizontalPadding = 40.dp
  * 고른 스티커를 크게 보여주고 복사하거나 사진에 적용하는 바텀시트.
  *
  * @param name 스티커 이름. 나만의 스티커처럼 이름이 없으면 `null`을 넘겨 숨긴다.
+ * @param canUseSticker '내 사진으로 꾸미기'를 누를 수 있는지 여부.
+ * @param isStickerLoadFailed 스티커를 준비하지 못했다는 안내를 띄울지 여부.
  * @param sticker 스티커 이미지. 넘겨받은 [Modifier]를 적용해 미리보기 영역을 채운다.
  */
 @Composable
 internal fun ArchiveStickerPreviewSheet(
     name: String?,
+    canUseSticker: Boolean,
+    isStickerLoadFailed: Boolean,
     onCopyClick: () -> Unit,
     onUseClick: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -53,6 +57,8 @@ internal fun ArchiveStickerPreviewSheet(
     ArchiveBottomSheet(onDismissRequest = onDismissRequest) {
         StickerPreviewContent(
             name = name,
+            canUseSticker = canUseSticker,
+            isStickerLoadFailed = isStickerLoadFailed,
             onCopyClick = onCopyClick,
             onUseClick = onUseClick,
             sticker = sticker,
@@ -63,66 +69,80 @@ internal fun ArchiveStickerPreviewSheet(
 @Composable
 private fun StickerPreviewContent(
     name: String?,
+    canUseSticker: Boolean,
+    isStickerLoadFailed: Boolean,
     onCopyClick: () -> Unit,
     onUseClick: () -> Unit,
     sticker: @Composable (Modifier) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScoopLayout.screenPadding)
-            .padding(top = ScoopSpacing.spacing12, bottom = ScoopSpacing.spacing16),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
+    Box {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height = PreviewStickerHeight)
-                .padding(horizontal = PreviewStickerHorizontalPadding),
+                .padding(horizontal = ScoopLayout.screenPadding)
+                .padding(top = ScoopSpacing.spacing12, bottom = ScoopSpacing.spacing16),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            sticker(Modifier.fillMaxSize())
-        }
-
-        if (name != null) {
-            VerticalSpacer(height = ScoopSpacing.spacing12)
-            Text(
-                text = name,
-                color = ScoopColors.textPrimary,
-                style = ScoopTypography.headline2,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        VerticalSpacer(height = ScoopSpacing.spacing48)
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(size = ScoopSize.touchMin)
-                    .clickable(role = Role.Button, onClick = onCopyClick),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .height(height = PreviewStickerHeight)
+                    .padding(horizontal = PreviewStickerHorizontalPadding),
             ) {
-                Icon(
-                    painter = painterResource(id = ResourceR.drawable.ic_copy_fill),
-                    contentDescription = "복사",
-                    modifier = Modifier.size(size = ScoopIconSize.size24),
-                    tint = ScoopColors.textPrimary,
+                sticker(Modifier.fillMaxSize())
+            }
+
+            if (name != null) {
+                VerticalSpacer(height = ScoopSpacing.spacing12)
+                Text(
+                    text = name,
+                    color = ScoopColors.textPrimary,
+                    style = ScoopTypography.headline2,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            HorizontalSpacer(width = ScoopSpacing.spacing20)
-            ScoopActionButton(
-                text = "내 사진으로 꾸미기",
-                onClick = onUseClick,
-                containerColor = ScoopColors.brandDefault,
-                contentColor = ScoopColors.textOnBrand,
-                modifier = Modifier.weight(weight = 1f),
-                shape = ScoopShapes.chip,
-                pressedContainerColor = ScoopColors.brandPressed,
-                textStyle = ScoopTypography.headline2,
-            )
+
+            VerticalSpacer(height = ScoopSpacing.spacing48)
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(size = ScoopSize.touchMin)
+                        .clickable(role = Role.Button, onClick = onCopyClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(id = ResourceR.drawable.ic_copy_fill),
+                        contentDescription = "복사",
+                        modifier = Modifier.size(size = ScoopIconSize.size24),
+                        tint = ScoopColors.textPrimary,
+                    )
+                }
+                HorizontalSpacer(width = ScoopSpacing.spacing20)
+                ScoopActionButton(
+                    text = "내 사진으로 꾸미기",
+                    onClick = onUseClick,
+                    containerColor = ScoopColors.brandDefault,
+                    contentColor = ScoopColors.textOnBrand,
+                    modifier = Modifier.weight(weight = 1f),
+                    shape = ScoopShapes.chip,
+                    enabled = canUseSticker,
+                    pressedContainerColor = ScoopColors.brandPressed,
+                    textStyle = ScoopTypography.headline2,
+                )
+            }
         }
+
+        // 시트는 별도 창이라 화면의 토스트가 가려지므로 시트 안의 버튼 위에 띄운다.
+        ArchiveStickerLoadFailedToast(
+            visible = isStickerLoadFailed,
+            modifier = Modifier
+                .align(alignment = Alignment.BottomCenter)
+                .padding(horizontal = ScoopLayout.screenPadding)
+                .padding(bottom = ScoopSpacing.spacing16 + ScoopSize.buttonMd + ScoopSpacing.spacing8),
+        )
     }
 }
 
@@ -132,6 +152,8 @@ private fun ArchiveStickerPreviewSheetPreview() {
     ArchiveBottomSheetPreviewFrame {
         StickerPreviewContent(
             name = "스티커 이름",
+            canUseSticker = true,
+            isStickerLoadFailed = false,
             onCopyClick = {},
             onUseClick = {},
             sticker = { modifier ->

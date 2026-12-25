@@ -41,11 +41,39 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         ArchiveEvent.PreviewDismissed -> ReducerResult(
-            newState = currentState.copy(previewKey = null),
+            newState = currentState.copy(previewKey = null).cancelStickerPreparation(),
         )
 
         ArchiveEvent.TemplateDetailClosed -> ReducerResult(
-            newState = currentState.copy(openTemplateKey = null),
+            newState = currentState.copy(openTemplateKey = null).cancelStickerPreparation(),
+        )
+
+        is ArchiveEvent.StickerUseClicked -> ReducerResult(
+            newState = if (currentState.canUseStickers) {
+                currentState.copy(stickerUse = ArchiveStickerUse.Preparing(stickers = event.stickers))
+            } else {
+                currentState
+            },
+        )
+
+        ArchiveEvent.StickersPrepared -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.PickingPhoto),
+        )
+
+        ArchiveEvent.StickerPreparationFailed -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.Failed),
+        )
+
+        ArchiveEvent.StickerFailureExpired -> ReducerResult(
+            newState = if (currentState.stickerUse == ArchiveStickerUse.Failed) {
+                currentState.copy(stickerUse = ArchiveStickerUse.Idle)
+            } else {
+                currentState
+            },
+        )
+
+        ArchiveEvent.PhotoPickerClosed -> ReducerResult(
+            newState = currentState.copy(stickerUse = ArchiveStickerUse.Idle),
         )
 
         // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.
@@ -108,6 +136,10 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             ),
         )
     }
+
+    // 미리보기나 상세를 닫으면 준비를 그만둔다. 이미 연 사진 선택기는 결과가 올 때까지 기다린다.
+    private fun ArchiveUiState.cancelStickerPreparation(): ArchiveUiState =
+        if (stickerUse == ArchiveStickerUse.PickingPhoto) this else copy(stickerUse = ArchiveStickerUse.Idle)
 
     private fun ArchiveUiState.exitSelectionMode(): ArchiveUiState = copy(
         isSelectionMode = false,

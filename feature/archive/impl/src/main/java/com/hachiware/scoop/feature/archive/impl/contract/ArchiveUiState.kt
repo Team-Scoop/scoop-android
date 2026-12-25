@@ -12,6 +12,7 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
  * @property openTemplateKey 상세를 연 템플릿의 키. 상세가 닫혀 있으면 `null`.
  * @property templateStickers 템플릿 키별로 불러온 적용 스티커. 닫히는 상세도 그리도록 상세를 닫아도 남겨 둔다.
+ * @property stickerUse 고른 스티커로 사진을 꾸미러 가는 진행 상태.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
  * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
@@ -28,6 +29,7 @@ internal data class ArchiveUiState(
     val previewKey: String? = null,
     val openTemplateKey: String? = null,
     val templateStickers: Map<String, List<ArchivedTemplateSticker>> = emptyMap(),
+    val stickerUse: ArchiveStickerUse = ArchiveStickerUse.Idle,
     val isSelectionMode: Boolean = false,
     val selectedKeys: Set<String> = emptySet(),
     val isDeleteConfirmVisible: Boolean = false,
@@ -38,6 +40,10 @@ internal data class ArchiveUiState(
     /** 바텀 바는 선택 모드와 템플릿 상세에서 내려간다. */
     val isBottomBarVisible: Boolean
         get() = !isSelectionMode && openTemplateKey == null
+
+    /** '내 사진으로 꾸미기'를 누를 수 있는지 여부. 준비하거나 사진을 고르는 동안에는 겹쳐 시작하지 않는다. */
+    val canUseStickers: Boolean
+        get() = stickerUse == ArchiveStickerUse.Idle || stickerUse == ArchiveStickerUse.Failed
 
     /** 상세를 연 템플릿. */
     val openTemplate: ArchivedTemplate?

@@ -91,11 +91,15 @@ private val ButtonSlideDistance = 32.dp
  *
  * @param template 상세를 연 템플릿. `null`이면 상세를 닫는다.
  * @param stickersOf 템플릿에 적용된 스티커. 아직 불러오지 못했으면 `null`을 반환한다.
+ * @param canUseStickers '내 사진으로 꾸미기'를 누를 수 있는지 여부.
+ * @param isStickerLoadFailed 스티커를 준비하지 못했다는 안내를 띄울지 여부.
  */
 @Composable
 internal fun SharedTransitionScope.ArchiveTemplateDetail(
     template: ArchivedTemplate?,
     stickersOf: (ArchivedTemplate) -> List<ArchivedTemplateSticker>?,
+    canUseStickers: Boolean,
+    isStickerLoadFailed: Boolean,
     onCloseClick: () -> Unit,
     onUseClick: (List<ArchivedTemplateSticker>) -> Unit,
     modifier: Modifier = Modifier,
@@ -113,6 +117,8 @@ internal fun SharedTransitionScope.ArchiveTemplateDetail(
                 animatedContentScope = this,
                 template = target,
                 stickers = stickersOf(target),
+                canUseStickers = canUseStickers,
+                isStickerLoadFailed = isStickerLoadFailed,
                 onCloseClick = onCloseClick,
                 onUseClick = onUseClick,
             )
@@ -125,6 +131,8 @@ private fun SharedTransitionScope.TemplateDetailContent(
     animatedContentScope: AnimatedContentScope,
     template: ArchivedTemplate,
     stickers: List<ArchivedTemplateSticker>?,
+    canUseStickers: Boolean,
+    isStickerLoadFailed: Boolean,
     onCloseClick: () -> Unit,
     onUseClick: (List<ArchivedTemplateSticker>) -> Unit,
 ) {
@@ -218,11 +226,19 @@ private fun SharedTransitionScope.TemplateDetailContent(
                         translationY = ButtonSlideDistance.toPx() * (1f - actionsProgress.value)
                     },
                 shape = ScoopShapes.chip,
-                enabled = isShown && !stickers.isNullOrEmpty(),
+                enabled = isShown && canUseStickers && !stickers.isNullOrEmpty(),
                 pressedContainerColor = ScoopColors.brandPressed,
                 textStyle = ScoopTypography.headline2,
             )
         }
+
+        ArchiveStickerLoadFailedToast(
+            visible = isStickerLoadFailed,
+            modifier = Modifier
+                .align(alignment = Alignment.BottomCenter)
+                .padding(horizontal = ScoopLayout.screenPadding)
+                .padding(bottom = BottomPadding + ScoopSize.buttonMd + ScoopSpacing.spacing8),
+        )
     }
 }
 
@@ -332,6 +348,8 @@ private fun ArchiveTemplateDetailPreview() {
                     ArchivedTemplateSticker(id = index.toLong(), name = "스티커", mood = "MINIMAL", imageUrl = "")
                 }
             },
+            canUseStickers = true,
+            isStickerLoadFailed = false,
             onCloseClick = {},
             onUseClick = {},
         )

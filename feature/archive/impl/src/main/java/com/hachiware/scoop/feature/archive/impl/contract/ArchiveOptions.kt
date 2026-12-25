@@ -1,5 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+
 /** 보관함 상단에서 고르는 탭. */
 internal enum class ArchiveTab(val label: String) {
     Sticker(label = "스티커"),
@@ -21,6 +23,19 @@ internal data class ArchiveDeletion(
     val list: ArchiveList,
     val keys: Set<String>,
 )
+
+/** '내 사진으로 꾸미기'를 누른 뒤의 진행 상태. */
+internal sealed interface ArchiveStickerUse {
+    data object Idle : ArchiveStickerUse
+
+    /** 편집기에 넘길 [stickers]의 이미지 파일을 준비하고 있다. */
+    data class Preparing(val stickers: List<ArchiveStickerItem>) : ArchiveStickerUse
+
+    data object PickingPhoto : ArchiveStickerUse
+
+    /** 준비하지 못한 스티커가 있어 안내를 띄웠다. 다시 누를 수 있다. */
+    data object Failed : ArchiveStickerUse
+}
 
 /** 스티커와 템플릿 목록의 정렬 기준. */
 internal enum class ArchiveSortOrder(val label: String) {

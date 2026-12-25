@@ -50,6 +50,7 @@ import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransiti
 import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import java.io.File
@@ -270,6 +271,8 @@ internal fun ArchiveScreen(
         ArchiveTemplateDetail(
             template = openTemplate,
             stickersOf = { template -> uiState.templateStickers[template.id.toString()] },
+            canUseStickers = uiState.canUseStickers,
+            isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
             onCloseClick = onTemplateDetailClose,
             onUseClick = onTemplateUseClick,
         )
@@ -284,6 +287,8 @@ internal fun ArchiveScreen(
     if (previewSticker != null) {
         ArchiveStickerPreviewSheet(
             name = previewSticker.name,
+            canUseSticker = uiState.canUseStickers,
+            isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
             onCopyClick = { onStickerCopyClick(previewSticker) },
             onUseClick = { onStickerUseClick(previewSticker) },
             onDismissRequest = onPreviewDismiss,

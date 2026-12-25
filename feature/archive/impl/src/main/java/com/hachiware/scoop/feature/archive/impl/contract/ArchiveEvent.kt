@@ -4,6 +4,7 @@ import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 
 /** 보관함 화면에서 발생하는 사용자 및 데이터 이벤트. */
 internal sealed interface ArchiveEvent {
@@ -21,6 +22,16 @@ internal sealed interface ArchiveEvent {
     data object PreviewDismissed : ArchiveEvent
 
     data object TemplateDetailClosed : ArchiveEvent
+
+    data class StickerUseClicked(val stickers: List<ArchiveStickerItem>) : ArchiveEvent
+
+    data object StickersPrepared : ArchiveEvent
+
+    data object StickerPreparationFailed : ArchiveEvent
+
+    data object StickerFailureExpired : ArchiveEvent
+
+    data object PhotoPickerClosed : ArchiveEvent
 
     data object SelectAllClicked : ArchiveEvent
 
