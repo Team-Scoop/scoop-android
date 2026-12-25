@@ -1,13 +1,31 @@
 package com.hachiware.scoop.data.template.datasource
 
 import com.hachiware.scoop.core.resource.R as ResourceR
+import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
 
-/** 서버 연동 전까지 보관함 탭에서 사용할 이미지 리소스를 제공하는 로컬 데이터소스. */
+/** 서버 연동 전까지 번들 리소스를 보관한 템플릿 mock으로 제공하는 로컬 데이터소스. */
 internal interface ArchiveLocalDataSource {
-    suspend fun getArchivePreviewImage(): Int
+    suspend fun getArchivedTemplates(): List<ArchivedTemplateModel>
 }
 
-internal class DefaultArchiveLocalDataSource : ArchiveLocalDataSource {
-    // TODO(resource-owner): core/resource에 yearned_cat.png 추가 후 ResourceR.drawable.yearned_cat으로 교체한다.
-    override suspend fun getArchivePreviewImage(): Int = ResourceR.drawable.yearend_cat
+internal class DefaultArchiveLocalDataSource(
+    private val packageName: String,
+) : ArchiveLocalDataSource {
+    // TODO: 보관한 템플릿 조회 API가 확정되면 이 mock을 원격 데이터 소스로 교체한다.
+    override suspend fun getArchivedTemplates(): List<ArchivedTemplateModel> = listOf(
+        template(id = 1L, name = "일상 여행 소개집", mood = "TRAVEL", imageResId = ResourceR.drawable.demoday_template_card),
+        template(id = 2L, name = "크리스마스", mood = "YEAR_END", imageResId = ResourceR.drawable.banner_christmas),
+        template(id = 3L, name = "새해 복 많이 받으세요 올해도 잘 부탁해", mood = "YEAR_END", imageResId = ResourceR.drawable.banner_newyear),
+        template(id = 4L, name = "안녕 올해", mood = "MINIMAL", imageResId = ResourceR.drawable.banner_goodbye),
+        template(id = 5L, name = "연말 고양이", mood = "MEME", imageResId = ResourceR.drawable.yearend_cat),
+        template(id = 6L, name = "무드 보드", mood = "KITSCH", imageResId = ResourceR.drawable.mood_background),
+    )
+
+    private fun template(id: Long, name: String, mood: String, imageResId: Int): ArchivedTemplateModel =
+        ArchivedTemplateModel(
+            id = id,
+            name = name,
+            mood = mood,
+            imageUrl = "android.resource://$packageName/$imageResId",
+        )
 }

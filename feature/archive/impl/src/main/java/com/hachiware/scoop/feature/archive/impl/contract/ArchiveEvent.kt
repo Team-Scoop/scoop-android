@@ -1,8 +1,20 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.sticker.model.MySticker
+import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+
 /** 보관함 화면에서 발생하는 사용자 및 데이터 이벤트. */
 internal sealed interface ArchiveEvent {
     data class TabClicked(val tab: ArchiveTab) : ArchiveEvent
 
     data class StickerFilterClicked(val filter: ArchiveStickerFilter) : ArchiveEvent
+
+    data object SortClicked : ArchiveEvent
+
+    data class SavedStickersLoaded(val stickers: List<SavedSticker>) : ArchiveEvent
+
+    data class MyStickersChanged(val stickers: List<MySticker>) : ArchiveEvent
+
+    data class TemplatesLoaded(val templates: List<ArchivedTemplate>) : ArchiveEvent
 }

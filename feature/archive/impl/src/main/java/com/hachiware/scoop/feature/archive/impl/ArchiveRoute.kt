@@ -55,6 +55,7 @@ internal fun ArchiveRoute(
         topBarTitleProgress = { topBarTitleProgress.value },
         onTabClick = viewModel::onTabClick,
         onStickerFilterClick = viewModel::onStickerFilterClick,
+        onSortClick = viewModel::onSortClick,
     )
 }
 

@@ -1,5 +1,9 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.sticker.model.MySticker
+import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+
 /**
  * 보관함 화면의 UI 상태.
  *
@@ -10,6 +14,8 @@ internal data class ArchiveUiState(
     val stickerFilter: ArchiveStickerFilter = ArchiveStickerFilter.Saved,
     val stickerSortOrder: ArchiveSortOrder = ArchiveSortOrder.Recent,
     val templateSortOrder: ArchiveSortOrder = ArchiveSortOrder.Recent,
-    val templateCount: Int = 0,
+    val savedStickers: List<SavedSticker> = emptyList(),
+    val myStickers: List<MySticker> = emptyList(),
+    val templates: List<ArchivedTemplate> = emptyList(),
     val isSelectionMode: Boolean = false,
 )
