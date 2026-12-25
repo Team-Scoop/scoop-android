@@ -259,7 +259,7 @@ internal fun ArchiveScreen(
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = myStickerGridState,
-                                extraBottomPadding = ScoopSize.buttonMd + ScoopSpacing.spacing16,
+                                extraBottomPadding = ScoopSize.buttonMd,
                             )
 
                             ArchiveList.Template -> ArchiveTemplateGrid(

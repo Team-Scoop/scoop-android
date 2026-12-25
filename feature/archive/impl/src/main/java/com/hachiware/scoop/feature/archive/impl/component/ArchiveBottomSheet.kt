@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -37,6 +38,11 @@ internal fun ArchiveBottomSheet(
         containerColor = ScoopColors.bgSurface,
         scrimColor = ScoopColors.overlayDim,
         dragHandle = { ArchiveDragHandle() },
+        // 시트는 별도 창이라 시스템 바 아이콘 색을 따로 정한다. 어두운 화면에 맞춰 흰색으로 유지한다.
+        properties = ModalBottomSheetProperties(
+            isAppearanceLightStatusBars = false,
+            isAppearanceLightNavigationBars = false,
+        ),
         content = content,
     )
 }

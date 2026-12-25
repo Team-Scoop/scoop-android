@@ -55,7 +55,7 @@ private fun DeleteConfirmContent(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ScoopLayout.sheetPadding)
-            .padding(bottom = ScoopSpacing.spacing16),
+            .padding(bottom = ScoopSpacing.spacing32),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

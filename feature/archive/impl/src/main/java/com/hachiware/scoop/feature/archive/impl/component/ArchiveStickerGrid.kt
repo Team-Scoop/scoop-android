@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopStickerCard
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
@@ -71,7 +70,7 @@ internal fun ArchiveStickerGrid(
             start = ScoopLayout.screenPadding,
             top = ScoopSpacing.spacing24,
             end = ScoopLayout.screenPadding,
-            bottom = ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16 + extraBottomPadding,
+            bottom = ArchiveDeleteBarReservedSpace + ScoopSpacing.spacing16 + extraBottomPadding,
         ),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing10),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),

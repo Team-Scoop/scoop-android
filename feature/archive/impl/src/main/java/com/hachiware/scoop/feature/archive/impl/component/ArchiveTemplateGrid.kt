@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
-import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
@@ -59,7 +58,7 @@ internal fun SharedTransitionScope.ArchiveTemplateGrid(
             start = ScoopLayout.screenPadding,
             top = ScoopSpacing.spacing16,
             end = ScoopLayout.screenPadding,
-            bottom = ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
+            bottom = ArchiveDeleteBarReservedSpace + ScoopSpacing.spacing16,
         ),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16),
         verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing24),
