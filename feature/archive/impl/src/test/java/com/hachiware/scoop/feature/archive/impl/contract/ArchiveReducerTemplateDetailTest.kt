@@ -1,0 +1,49 @@
+package com.hachiware.scoop.feature.archive.impl.contract
+
+import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ArchiveReducerTemplateDetailTest {
+    private val reducer = ArchiveReducer()
+    private val template = ArchivedTemplate(id = 1L, name = "템플릿", mood = "MINIMAL", imageUrl = "")
+    private val templateTab = ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(template))
+
+    @Test
+    fun clickingTemplateOpensDetailAndHidesBottomBar() {
+        val state = templateTab.reduce(ArchiveEvent.ItemClicked(key = "1"))
+
+        assertEquals(template, state.openTemplate)
+        assertFalse(state.isBottomBarVisible)
+    }
+
+    @Test
+    fun clickingTemplateInSelectionModeOnlyTogglesSelection() {
+        val state = templateTab
+            .reduce(ArchiveEvent.ItemLongClicked(key = "1"))
+            .reduce(ArchiveEvent.ItemClicked(key = "1"))
+
+        assertTrue(state.selectedKeys.isEmpty())
+        assertNull(state.openTemplate)
+    }
+
+    @Test
+    fun closingDetailKeepsLoadedStickers() {
+        val stickers = listOf(ArchivedTemplateSticker(id = 1L, name = "스티커", mood = "MINIMAL", imageUrl = ""))
+        val state = templateTab
+            .reduce(ArchiveEvent.ItemClicked(key = "1"))
+            .reduce(ArchiveEvent.TemplateStickersLoaded(templateKey = "1", stickers = stickers))
+            .reduce(ArchiveEvent.TemplateDetailClosed)
+
+        assertNull(state.openTemplate)
+        assertTrue(state.isBottomBarVisible)
+        assertEquals(stickers, state.templateStickers["1"])
+    }
+
+    private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
+        reducer.reduce(currentState = this, event = event).newState
+}

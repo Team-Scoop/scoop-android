@@ -3,12 +3,15 @@ package com.hachiware.scoop.feature.archive.impl.contract
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 
 /**
  * 보관함 화면의 UI 상태.
  *
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
+ * @property openTemplateKey 상세를 연 템플릿의 키. 상세가 닫혀 있으면 `null`.
+ * @property templateStickers 템플릿 키별로 불러온 적용 스티커. 닫히는 상세도 그리도록 상세를 닫아도 남겨 둔다.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
  * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
@@ -23,6 +26,8 @@ internal data class ArchiveUiState(
     val myStickers: List<MySticker> = emptyList(),
     val templates: List<ArchivedTemplate> = emptyList(),
     val previewKey: String? = null,
+    val openTemplateKey: String? = null,
+    val templateStickers: Map<String, List<ArchivedTemplateSticker>> = emptyMap(),
     val isSelectionMode: Boolean = false,
     val selectedKeys: Set<String> = emptySet(),
     val isDeleteConfirmVisible: Boolean = false,
@@ -30,6 +35,20 @@ internal data class ArchiveUiState(
     val removedKeys: Map<ArchiveList, Set<String>> = emptyMap(),
     val lastDeletedCount: Int = 0,
 ) {
+    /** 바텀 바는 선택 모드와 템플릿 상세에서 내려간다. */
+    val isBottomBarVisible: Boolean
+        get() = !isSelectionMode && openTemplateKey == null
+
+    /** 항목을 누르면 템플릿 상세가 열리는 상태인지 여부. */
+    val opensTemplateOnClick: Boolean
+        get() = !isSelectionMode && selectedTab == ArchiveTab.Template
+
+    /** 상세를 연 템플릿. */
+    val openTemplate: ArchivedTemplate?
+        get() = openTemplateKey?.let { key ->
+            templates.firstOrNull { template -> template.id.toString() == key }
+        }
+
     /** 지금 고른 탭과 필터의 목록. */
     val visibleList: ArchiveList
         get() = when (selectedTab) {

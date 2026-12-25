@@ -7,3 +7,11 @@ data class ArchivedTemplateModel(
     val mood: String,
     val imageUrl: String,
 )
+
+/** 보관한 템플릿에 적용된 스티커. 필드는 Swagger의 스티커 응답(`id`, `name`, `stickerMood`, `stickerUrl`)을 따른다. */
+data class ArchivedTemplateStickerModel(
+    val id: Long,
+    val name: String,
+    val mood: String,
+    val imageUrl: String,
+)

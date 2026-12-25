@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -31,17 +32,18 @@ private const val TopBarTitleFadeMillis = 250
 /**
  * 본 앱과 데모 앱이 보관함 탭 목적지를 등록한다.
  *
- * @param onUseStickerClick 고른 사진에 스티커를 올려 꾸미려 할 때 호출한다. 스티커는 이미지 파일 경로로 넘긴다.
+ * @param onUseStickersClick 고른 사진에 스티커나 템플릿의 스티커들을 올려 꾸미려 할 때 호출한다.
+ * 스티커는 이미지 파일 경로로 넘긴다.
  */
 fun EntryProviderScope<NavKey>.registerArchiveScreen(
-    onUseStickerClick: (imageUri: String, stickerImagePath: String) -> Unit,
+    onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
     entry<ArchiveKey> {
         val viewModel = hiltViewModel<ArchiveViewModel>()
         ArchiveRoute(
             viewModel = viewModel,
-            onUseStickerClick = onUseStickerClick,
+            onUseStickersClick = onUseStickersClick,
             onBottomBarVisibilityChange = onBottomBarVisibilityChange,
         )
     }
@@ -51,13 +53,13 @@ fun EntryProviderScope<NavKey>.registerArchiveScreen(
 @Composable
 internal fun ArchiveRoute(
     viewModel: ArchiveViewModel,
-    onUseStickerClick: (imageUri: String, stickerImagePath: String) -> Unit,
+    onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(key1 = uiState.isSelectionMode) {
-        onBottomBarVisibilityChange(!uiState.isSelectionMode)
+    LaunchedEffect(key1 = uiState.isBottomBarVisible) {
+        onBottomBarVisibilityChange(uiState.isBottomBarVisible)
     }
 
     // 화면이 들어올 때 0에서 1로 바뀌며 상단 바의 로고를 '보관함' 제목으로 바꾼다.
@@ -67,21 +69,35 @@ internal fun ArchiveRoute(
     ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
 
     BackHandler(enabled = uiState.isSelectionMode, onBack = viewModel::onSelectionCancel)
+    BackHandler(enabled = uiState.openTemplateKey != null, onBack = viewModel::onTemplateDetailClose)
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // 사진을 고르는 동안 프로세스가 다시 만들어져도 꾸미려던 스티커를 잃지 않게 저장한다.
-    var pendingStickerPath by rememberSaveable { mutableStateOf<String?>(value = null) }
+    var pendingStickerPaths by rememberSaveable { mutableStateOf<List<String>>(value = emptyList()) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            val stickerPath = pendingStickerPath
-            if (uri != null && stickerPath != null) {
+            if (uri != null && pendingStickerPaths.isNotEmpty()) {
                 viewModel.onPreviewDismiss()
-                onUseStickerClick(uri.toString(), stickerPath)
+                onUseStickersClick(uri.toString(), pendingStickerPaths)
             }
         },
     )
+    val pickPhotoForStickers: (List<ArchiveStickerItem>) -> Unit = { stickers ->
+        coroutineScope.launch {
+            val stickerPaths = stickers.mapNotNull { sticker ->
+                stickerImageFile(context = context, sticker = sticker)?.absolutePath
+            }
+            if (stickerPaths.isEmpty()) return@launch
+            pendingStickerPaths = stickerPaths
+            photoPicker.launch(
+                input = PickVisualMediaRequest(
+                    mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
+                ),
+            )
+        }
+    }
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     ArchiveScreen(
@@ -96,16 +112,18 @@ internal fun ArchiveRoute(
         onStickerCopyClick = { sticker ->
             coroutineScope.launch { copyStickerToClipboard(context = context, sticker = sticker) }
         },
-        onStickerUseClick = { sticker ->
-            coroutineScope.launch {
-                val stickerFile = stickerImageFile(context = context, sticker = sticker) ?: return@launch
-                pendingStickerPath = stickerFile.absolutePath
-                photoPicker.launch(
-                    input = PickVisualMediaRequest(
-                        mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
-                    ),
-                )
-            }
+        onStickerUseClick = { sticker -> pickPhotoForStickers(listOf(element = sticker)) },
+        onTemplateDetailClose = viewModel::onTemplateDetailClose,
+        onTemplateUseClick = { stickers ->
+            pickPhotoForStickers(
+                stickers.map { sticker ->
+                    ArchiveStickerItem(
+                        key = "template_sticker_${sticker.id}",
+                        imageModel = sticker.imageUrl,
+                        contentDescription = sticker.name,
+                    )
+                },
+            )
         },
         onSelectAllClick = viewModel::onSelectAllClick,
         onSelectionCancel = viewModel::onSelectionCancel,

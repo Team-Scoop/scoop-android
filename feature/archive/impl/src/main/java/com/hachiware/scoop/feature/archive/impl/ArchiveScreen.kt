@@ -1,6 +1,8 @@
 package com.hachiware.scoop.feature.archive.impl
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,13 +17,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.AsyncImage
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
+import com.hachiware.scoop.core.designsystem.effect.ScoopBlur
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
+import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteConfirmSheet
@@ -35,8 +43,10 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerPreviewSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTabRow
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateCount
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateDetail
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
+import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
 import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
@@ -66,6 +76,8 @@ internal fun ArchiveScreen(
     onPreviewDismiss: () -> Unit = {},
     onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
     onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
+    onTemplateDetailClose: () -> Unit = {},
+    onTemplateUseClick: (List<ArchivedTemplateSticker>) -> Unit = {},
     onSelectAllClick: () -> Unit = {},
     onSelectionCancel: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -101,131 +113,159 @@ internal fun ArchiveScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            ArchiveTopBar(
-                modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
-                titleProgress = topBarTitleProgress,
-                actionText = if (uiState.isSelectionMode) "취소" else null,
-                onActionClick = onSelectionCancel,
-            )
-        },
-        containerColor = ScoopColors.bgBase,
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues = innerPadding),
-            ) {
-                ArchiveTabRow(
-                    selectedTab = uiState.selectedTab,
-                    onTabClick = onTabClick,
+    val openTemplate = uiState.openTemplate
+    val backgroundBlurProgress = animateFloatAsState(
+        targetValue = if (openTemplate != null) 1f else 0f,
+        animationSpec = tween(durationMillis = TemplateDetailTransitionMillis),
+        label = "ArchiveBackgroundBlurProgress",
+    )
+
+    SharedTransitionLayout {
+        Scaffold(
+            modifier = Modifier
+                .graphicsLayer {
+                    val radius = ScoopBlur.blur60.toPx() * backgroundBlurProgress.value
+                    renderEffect = if (radius > 0f) {
+                        BlurEffect(radiusX = radius, radiusY = radius, edgeTreatment = TileMode.Clamp)
+                    } else {
+                        null
+                    }
+                }
+                // 상세가 덮은 목록을 화면 읽기 기능이 읽지 않게 한다.
+                .then(other = if (openTemplate != null) Modifier.clearAndSetSemantics {} else Modifier),
+            topBar = {
+                ArchiveTopBar(
+                    modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
+                    titleProgress = topBarTitleProgress,
+                    actionText = if (uiState.isSelectionMode) "취소" else null,
+                    onActionClick = onSelectionCancel,
                 )
-
-                VerticalSpacer(height = ScoopSpacing.spacing16)
-
-                // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
-                ArchiveListHeader(
-                    sortLabel = when (uiState.selectedTab) {
-                        ArchiveTab.Sticker -> stickerSortLabel(
-                            filter = uiState.stickerFilter,
-                            sortOrder = uiState.stickerSortOrder,
-                        )
-
-                        ArchiveTab.Template -> uiState.templateSortOrder.label
-                    },
-                    onSortClick = onSortClick,
+            },
+            containerColor = ScoopColors.bgBase,
+        ) { innerPadding ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues = innerPadding),
                 ) {
-                    AnimatedContent(
-                        targetState = uiState.headerLeading,
-                        // 줄 안에서 크기까지 움직이지 않고 내용만 바뀌게 한다.
-                        transitionSpec = {
-                            val spec = tween<Float>(durationMillis = ArchiveSelectionFadeMillis)
-                            (fadeIn(animationSpec = spec) togetherWith fadeOut(animationSpec = spec)) using null
+                    ArchiveTabRow(
+                        selectedTab = uiState.selectedTab,
+                        onTabClick = onTabClick,
+                    )
+
+                    VerticalSpacer(height = ScoopSpacing.spacing16)
+
+                    // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
+                    ArchiveListHeader(
+                        sortLabel = when (uiState.selectedTab) {
+                            ArchiveTab.Sticker -> stickerSortLabel(
+                                filter = uiState.stickerFilter,
+                                sortOrder = uiState.stickerSortOrder,
+                            )
+
+                            ArchiveTab.Template -> uiState.templateSortOrder.label
                         },
-                        contentAlignment = Alignment.CenterStart,
-                        label = "ArchiveListHeaderLeading",
-                    ) { leading ->
-                        when (leading) {
-                            HeaderLeading.SelectAll -> ArchiveSelectAllToggle(
-                                selectedCount = uiState.selectedKeys.size,
-                                isAllSelected = uiState.isAllSelected,
-                                onClick = onSelectAllClick,
+                        onSortClick = onSortClick,
+                    ) {
+                        AnimatedContent(
+                            targetState = uiState.headerLeading,
+                            // 줄 안에서 크기까지 움직이지 않고 내용만 바뀌게 한다.
+                            transitionSpec = {
+                                val spec = tween<Float>(durationMillis = ArchiveSelectionFadeMillis)
+                                (fadeIn(animationSpec = spec) togetherWith fadeOut(animationSpec = spec)) using null
+                            },
+                            contentAlignment = Alignment.CenterStart,
+                            label = "ArchiveListHeaderLeading",
+                        ) { leading ->
+                            when (leading) {
+                                HeaderLeading.SelectAll -> ArchiveSelectAllToggle(
+                                    selectedCount = uiState.selectedKeys.size,
+                                    isAllSelected = uiState.isAllSelected,
+                                    onClick = onSelectAllClick,
+                                )
+
+                                HeaderLeading.StickerFilter -> ArchiveStickerFilterChips(
+                                    selectedFilter = uiState.stickerFilter,
+                                    onFilterClick = onStickerFilterClick,
+                                )
+
+                                HeaderLeading.TemplateCount -> ArchiveTemplateCount(
+                                    templateCount = shownTemplates.size,
+                                )
+                            }
+                        }
+                    }
+
+                    AnimatedContent(
+                        targetState = uiState.selectedTab,
+                        modifier = Modifier.weight(weight = 1f),
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "ArchiveTabContent",
+                    ) { tab ->
+                        when (tab) {
+                            ArchiveTab.Sticker -> ArchiveStickerGrid(
+                                stickers = when (uiState.stickerFilter) {
+                                    ArchiveStickerFilter.Saved -> savedStickerItems
+                                    ArchiveStickerFilter.Mine -> myStickerItems
+                                },
+                                isSelectionMode = uiState.isSelectionMode,
+                                selectedKeys = uiState.selectedKeys,
+                                onStickerClick = onItemClick,
+                                onStickerLongClick = onItemLongClick,
+                                state = when (uiState.stickerFilter) {
+                                    ArchiveStickerFilter.Saved -> savedStickerGridState
+                                    ArchiveStickerFilter.Mine -> myStickerGridState
+                                },
                             )
 
-                            HeaderLeading.StickerFilter -> ArchiveStickerFilterChips(
-                                selectedFilter = uiState.stickerFilter,
-                                onFilterClick = onStickerFilterClick,
-                            )
-
-                            HeaderLeading.TemplateCount -> ArchiveTemplateCount(
-                                templateCount = shownTemplates.size,
+                            ArchiveTab.Template -> ArchiveTemplateGrid(
+                                templates = shownTemplates,
+                                openTemplateKey = uiState.openTemplateKey,
+                                isSelectionMode = uiState.isSelectionMode,
+                                selectedKeys = uiState.selectedKeys,
+                                onTemplateClick = onItemClick,
+                                onTemplateLongClick = onItemLongClick,
+                                state = templateGridState,
                             )
                         }
                     }
                 }
 
-                AnimatedContent(
-                    targetState = uiState.selectedTab,
-                    modifier = Modifier.weight(weight = 1f),
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "ArchiveTabContent",
-                ) { tab ->
-                    when (tab) {
-                        ArchiveTab.Sticker -> ArchiveStickerGrid(
-                            stickers = when (uiState.stickerFilter) {
-                                ArchiveStickerFilter.Saved -> savedStickerItems
-                                ArchiveStickerFilter.Mine -> myStickerItems
-                            },
-                            isSelectionMode = uiState.isSelectionMode,
-                            selectedKeys = uiState.selectedKeys,
-                            onStickerClick = onItemClick,
-                            onStickerLongClick = onItemLongClick,
-                            state = when (uiState.stickerFilter) {
-                                ArchiveStickerFilter.Saved -> savedStickerGridState
-                                ArchiveStickerFilter.Mine -> myStickerGridState
-                            },
-                        )
+                ArchiveBottomDim(
+                    isBottomBarVisible = uiState.isBottomBarVisible,
+                    bottomInset = innerPadding.calculateBottomPadding(),
+                    modifier = Modifier.align(alignment = Alignment.BottomCenter),
+                )
 
-                        ArchiveTab.Template -> ArchiveTemplateGrid(
-                            templates = shownTemplates,
-                            isSelectionMode = uiState.isSelectionMode,
-                            selectedKeys = uiState.selectedKeys,
-                            onTemplateClick = onItemClick,
-                            onTemplateLongClick = onItemLongClick,
-                            state = templateGridState,
-                        )
-                    }
-                }
+                ArchiveDeletedToast(
+                    visible = uiState.pendingDeletion != null,
+                    onUndoClick = onDeleteUndo,
+                    modifier = Modifier
+                        .align(alignment = Alignment.BottomCenter)
+                        .padding(bottom = innerPadding.calculateBottomPadding()),
+                )
+
+                ArchiveDeleteBar(
+                    visible = uiState.isSelectionMode && uiState.selectedKeys.isNotEmpty(),
+                    // 삭제하고 내려가는 동안에는 '0개'로 비활성화되지 않고 누를 때의 모습을 유지한다.
+                    selectedCount = if (uiState.lastDeletedCount > 0) {
+                        uiState.lastDeletedCount
+                    } else {
+                        uiState.selectedKeys.size
+                    },
+                    onDeleteClick = onDeleteClick,
+                    modifier = Modifier.align(alignment = Alignment.BottomCenter),
+                )
             }
-
-            ArchiveBottomDim(
-                isBottomBarVisible = !uiState.isSelectionMode,
-                bottomInset = innerPadding.calculateBottomPadding(),
-                modifier = Modifier.align(alignment = Alignment.BottomCenter),
-            )
-
-            ArchiveDeletedToast(
-                visible = uiState.pendingDeletion != null,
-                onUndoClick = onDeleteUndo,
-                modifier = Modifier
-                    .align(alignment = Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding()),
-            )
-
-            ArchiveDeleteBar(
-                visible = uiState.isSelectionMode && uiState.selectedKeys.isNotEmpty(),
-                // 삭제하고 내려가는 동안에는 '0개'로 비활성화되지 않고 누를 때의 모습을 유지한다.
-                selectedCount = if (uiState.lastDeletedCount > 0) {
-                    uiState.lastDeletedCount
-                } else {
-                    uiState.selectedKeys.size
-                },
-                onDeleteClick = onDeleteClick,
-                modifier = Modifier.align(alignment = Alignment.BottomCenter),
-            )
         }
+
+        ArchiveTemplateDetail(
+            template = openTemplate,
+            stickersOf = { template -> uiState.templateStickers[template.id.toString()] },
+            onCloseClick = onTemplateDetailClose,
+            onUseClick = onTemplateUseClick,
+        )
     }
 
     val previewSticker = uiState.previewKey?.let { previewKey ->

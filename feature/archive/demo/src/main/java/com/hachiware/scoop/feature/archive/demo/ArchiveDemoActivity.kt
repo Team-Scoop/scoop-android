@@ -27,7 +27,6 @@ import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.registerArchiveScreen
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.api.EditKeySticker
-import com.hachiware.scoop.feature.edit.api.EditStickerPosition
 import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import dagger.hilt.android.AndroidEntryPoint
 import com.hachiware.scoop.core.resource.R as ResourceR
@@ -81,16 +80,14 @@ class ArchiveDemoActivity : ComponentActivity() {
                     },
                     entryProvider = entryProvider {
                         registerArchiveScreen(
-                            onUseStickerClick = { imageUri, stickerImagePath ->
+                            // 위치를 정하지 않으면 편집기가 가운데에서 조금씩 비껴 놓는다.
+                            onUseStickersClick = { imageUri, stickerImagePaths ->
                                 backStack.add(
                                     element = EditKey(
                                         imageUri = imageUri,
-                                        stickers = listOf(
-                                            element = EditKeySticker(
-                                                imagePath = stickerImagePath,
-                                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
-                                            ),
-                                        ),
+                                        stickers = stickerImagePaths.map { imagePath ->
+                                            EditKeySticker(imagePath = imagePath)
+                                        },
                                     ),
                                 )
                             },

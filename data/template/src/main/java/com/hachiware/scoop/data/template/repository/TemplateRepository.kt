@@ -6,6 +6,7 @@ import com.hachiware.scoop.data.template.datasource.StickerRecommendLocalDataSou
 import com.hachiware.scoop.data.template.datasource.TemplateLocalDataSource
 import com.hachiware.scoop.data.template.datasource.TodayScoopLocalDataSource
 import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
+import com.hachiware.scoop.data.template.model.ArchivedTemplateStickerModel
 import com.hachiware.scoop.data.template.model.MoodDiscoveryCategoryModel
 import com.hachiware.scoop.data.template.model.TemplateCategoryModel
 import com.hachiware.scoop.data.template.model.TemplateStickerModel
@@ -19,6 +20,7 @@ interface TemplateRepository {
     suspend fun getMoodDiscoveryCategories(): List<MoodDiscoveryCategoryModel>
     suspend fun getStickerRecommendImages(): List<Int>
     suspend fun getArchivedTemplates(): List<ArchivedTemplateModel>
+    suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel>
 }
 
 internal class DefaultTemplateRepository(
@@ -45,4 +47,7 @@ internal class DefaultTemplateRepository(
 
     override suspend fun getArchivedTemplates(): List<ArchivedTemplateModel> =
         archiveLocalDataSource.getArchivedTemplates()
+
+    override suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel> =
+        archiveLocalDataSource.getArchivedTemplateStickers(templateId = templateId)
 }

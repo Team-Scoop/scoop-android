@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveReducer
@@ -25,6 +26,7 @@ internal class ArchiveViewModel @Inject constructor(
     getSavedStickers: GetSavedStickersUseCase,
     observeMyStickers: ObserveMyStickersUseCase,
     getArchivedTemplates: GetArchivedTemplatesUseCase,
+    private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
@@ -59,7 +61,9 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onItemClick(key: String) {
+        val opensTemplate = uiState.value.opensTemplateOnClick
         sendEvent(event = ArchiveEvent.ItemClicked(key = key))
+        if (opensTemplate) loadTemplateStickers(templateKey = key)
     }
 
     fun onItemLongClick(key: String) {
@@ -68,6 +72,10 @@ internal class ArchiveViewModel @Inject constructor(
 
     fun onPreviewDismiss() {
         sendEvent(event = ArchiveEvent.PreviewDismissed)
+    }
+
+    fun onTemplateDetailClose() {
+        sendEvent(event = ArchiveEvent.TemplateDetailClosed)
     }
 
     fun onSelectAllClick() {
@@ -103,5 +111,16 @@ internal class ArchiveViewModel @Inject constructor(
     fun onDeleteUndo() {
         deletionExpiryJob?.cancel()
         sendEvent(event = ArchiveEvent.DeleteUndone)
+    }
+
+    private fun loadTemplateStickers(templateKey: String) {
+        viewModelScope.launch {
+            sendEvent(
+                event = ArchiveEvent.TemplateStickersLoaded(
+                    templateKey = templateKey,
+                    stickers = getArchivedTemplateStickers(templateId = templateKey.toLong()),
+                ),
+            )
+        }
     }
 }

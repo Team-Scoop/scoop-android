@@ -169,16 +169,15 @@ internal fun ScoopNavHost() {
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         registerArchiveScreen(
-            onUseStickerClick = { imageUri, stickerImagePath ->
+            // TODO: 템플릿 스티커 위치 조회 API를 연결하면 템플릿에 배치된 위치 그대로 올린다.
+            onUseStickersClick = { imageUri, stickerImagePaths ->
+                val positions = createNonOverlappingPositions(count = stickerImagePaths.size)
                 navigationState.navigate(
                     route = EditKey(
                         imageUri = imageUri,
-                        stickers = listOf(
-                            element = EditKeySticker(
-                                imagePath = stickerImagePath,
-                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
-                            ),
-                        ),
+                        stickers = stickerImagePaths.mapIndexed { index, imagePath ->
+                            EditKeySticker(imagePath = imagePath, position = positions[index])
+                        },
                     ),
                 )
             },
@@ -261,32 +260,28 @@ internal fun ScoopNavHost() {
 private const val StickerPositionMin = 0.2f
 private const val StickerPositionMax = 0.8f
 
+private fun createNonOverlappingStickers(imageResIds: List<Int>): List<EditKeySticker> {
+    val positions = createNonOverlappingPositions(count = imageResIds.size)
+    return imageResIds.mapIndexed { index, imageResId ->
+        EditKeySticker(imageResId = imageResId, position = positions[index])
+    }
+}
+
 /**
  * 템플릿의 여러 스티커가 ([StickerPositionMin], [StickerPositionMin])~([StickerPositionMax], [StickerPositionMax])
  * 범위 내에서 x, y 좌표가 겹치지 않도록 분산 배치한다.
  */
-private fun createNonOverlappingStickers(imageResIds: List<Int>): List<EditKeySticker> {
-    val count = imageResIds.size
+private fun createNonOverlappingPositions(count: Int): List<EditStickerPosition> {
     if (count == 0) return emptyList()
-    if (count == 1) {
-        return listOf(
-            element = EditKeySticker(
-                imageResId = imageResIds.first(),
-                position = EditStickerPosition(x = 0.5f, y = 0.5f),
-            ),
-        )
-    }
+    if (count == 1) return listOf(element = EditStickerPosition(x = 0.5f, y = 0.5f))
 
     val span = StickerPositionMax - StickerPositionMin
     val yOrder = (0 until count).filter { index -> index % 2 == 1 } +
         (0 until count).filter { index -> index % 2 == 0 }
 
-    return imageResIds.mapIndexed { index, imageResId ->
+    return List(size = count) { index ->
         val x = StickerPositionMin + span * (index.toFloat() / (count - 1))
         val y = StickerPositionMin + span * (yOrder[index].toFloat() / (count - 1))
-        EditKeySticker(
-            imageResId = imageResId,
-            position = EditStickerPosition(x = x, y = y),
-        )
+        EditStickerPosition(x = x, y = y)
     }
 }
