@@ -115,7 +115,7 @@ internal data class ArchiveUiState(
         }
 
     val isAllSelected: Boolean
-        get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(visibleKeys)
+        get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(elements = visibleKeys)
 
     private fun <T> List<T>.sortedBySavedTime(
         sortOrder: ArchiveSortOrder,
