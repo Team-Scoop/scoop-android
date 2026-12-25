@@ -13,8 +13,8 @@ interface MyStickerRepository {
 
     suspend fun save(id: String, image: Bitmap)
 
-    /** 되돌릴 수 없다. */
-    suspend fun delete(ids: Set<String>)
+    /** 영구 삭제하고 지우지 못한 ID를 반환한다. */
+    suspend fun delete(ids: Set<String>): Set<String>
 }
 
 // TODO: 스티커 API 모듈이 준비되면 원격 데이터 소스를 주입해 저장은 업로드로, 목록과 삭제는 서버 요청으로 바꾼다.
@@ -29,7 +29,6 @@ internal class DefaultMyStickerRepository(
         localDataSource.insert(id = id, image = image)
     }
 
-    override suspend fun delete(ids: Set<String>) {
+    override suspend fun delete(ids: Set<String>): Set<String> =
         localDataSource.delete(ids = ids)
-    }
 }

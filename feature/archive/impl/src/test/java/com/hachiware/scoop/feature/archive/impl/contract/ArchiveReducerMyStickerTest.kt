@@ -91,6 +91,15 @@ class ArchiveReducerMyStickerTest {
     }
 
     @Test
+    fun partialDeletionOnlyRestoresFailedStickers() {
+        val state = loaded
+            .reduce(event = ArchiveEvent.DeleteConfirmed(keys = setOf("1", "2")))
+            .reduce(event = ArchiveEvent.MyStickerDeletionFailed(keys = setOf(element = "2")))
+
+        assertEquals(listOf("3", "2"), state.visibleKeys)
+    }
+
+    @Test
     fun failedDeletionShowsStickerAgain() {
         val state = loaded
             .reduce(event = ArchiveEvent.DeleteConfirmed(keys = setOf(element = "1")))

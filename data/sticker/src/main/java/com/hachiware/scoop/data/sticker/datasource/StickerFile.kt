@@ -9,6 +9,17 @@ import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.Files
 
+/** 이미 사라진 파일은 삭제된 것으로 보고, 지우지 못한 ID만 반환한다. */
+internal fun deleteStickerFiles(ids: Set<String>, file: (String) -> File): Set<String> =
+    ids.filterTo(destination = mutableSetOf()) { id ->
+        try {
+            Files.deleteIfExists(file(id).toPath())
+            false
+        } catch (_: IOException) {
+            true
+        }
+    }
+
 /** PNG를 완성한 뒤에만 목록에 등록하고, 실패하면 이번에 쓴 파일만 지운다. */
 internal suspend fun saveStickerFile(
     target: File,

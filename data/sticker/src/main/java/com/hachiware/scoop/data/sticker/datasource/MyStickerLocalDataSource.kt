@@ -3,6 +3,7 @@ package com.hachiware.scoop.data.sticker.datasource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.core.graphics.scale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -32,8 +34,8 @@ interface MyStickerLocalDataSource {
 
     suspend fun insert(id: String, image: Bitmap)
 
-    /** 목록과 이미지 파일을 함께 지운다. 되돌릴 수 없다. */
-    suspend fun delete(ids: Set<String>)
+    /** 목록과 이미지 파일을 함께 지운다. 지우지 못한 ID를 반환한다. */
+    suspend fun delete(ids: Set<String>): Set<String>
 }
 
 data class MyStickerEntity(
@@ -72,16 +74,25 @@ internal class DefaultMyStickerLocalDataSource(
         }
     }
 
-    override suspend fun delete(ids: Set<String>) {
-        // 화면을 벗어나 취소되어도 목록에서 빠진 파일이 남지 않도록 끝까지 마무리한다.
+    override suspend fun delete(ids: Set<String>): Set<String> =
         withContext(context = NonCancellable + Dispatchers.IO) {
-            dataStore.edit { preferences ->
-                val remainingIds = preferences.stickerIds() - ids
-                preferences[StickerIdsKey] = remainingIds.joinToString(separator = IdSeparator)
+            var failedIds: Set<String>? = null
+            try {
+                dataStore.edit { preferences ->
+                    val storedIds = preferences.stickerIds()
+                    val targets = ids.intersect(other = storedIds)
+                    val failed = deleteStickerFiles(ids = targets, file = ::file)
+                    failedIds = failed
+                    val remainingIds = storedIds - (targets - failed)
+                    preferences[StickerIdsKey] = remainingIds.joinToString(separator = IdSeparator)
+                }
+            } catch (exception: IOException) {
+                // 파일을 지운 뒤 목록 저장만 실패했다면 사라진 스티커를 화면에 복구하지 않는다.
+                if (failedIds == null) throw exception
+                Log.w("MyStickerLocalDataSource", "삭제 후 스티커 목록을 저장하지 못했다.", exception)
             }
-            ids.forEach { id -> file(id = id).delete() }
+            failedIds.orEmpty()
         }
-    }
 
     private fun readEntity(id: String): MyStickerEntity? {
         val file = file(id = id)

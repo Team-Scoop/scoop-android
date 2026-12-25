@@ -206,11 +206,14 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.DeleteConfirmed(keys = keys))
 
         viewModelScope.launch {
-            try {
+            val failedKeys = try {
                 deleteMyStickers(ids = keys)
             } catch (exception: IOException) {
                 Log.w("ArchiveViewModel", "내 스티커를 지우지 못했다.", exception)
-                sendEvent(event = ArchiveEvent.MyStickerDeletionFailed(keys = keys))
+                keys
+            }
+            if (failedKeys.isNotEmpty()) {
+                sendEvent(event = ArchiveEvent.MyStickerDeletionFailed(keys = failedKeys))
             }
         }
     }

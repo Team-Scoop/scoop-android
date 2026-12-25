@@ -22,16 +22,24 @@ private const val SharedStickerDirName = "shared_stickers"
 private const val FileProviderAuthoritySuffix = ".fileprovider"
 private const val LogTag = "ArchiveSticker"
 
-/**
- * 편집기가 읽을 스티커 파일을 돌려준다. 이미 파일이면 그대로 쓰고, 아니면 캐시에 PNG로 만든다.
- * 이미지를 읽거나 쓰지 못하면 `null`이다.
- */
-internal suspend fun stickerImageFile(context: Context, sticker: ArchiveStickerItem): File? =
-    sticker.imageModel as? File ?: cacheStickerImage(context = context, sticker = sticker)
+/** 편집기가 캐시 정리 후에도 다시 읽을 수 있는 원본이다. */
+class ArchiveStickerSource internal constructor(
+    val imageResId: Int? = null,
+    val imagePath: String? = null,
+)
 
-/** 캐시에 둔 스티커는 사진을 고르는 동안 시스템이 지울 수 있어, 아직 읽을 수 있는 파일의 경로만 남긴다. */
-internal fun List<String>.readableFilePaths(): List<String> =
-    filter { path -> File(path).run { canRead() && length() > 0L } }
+// TODO: 보관한 스티커와 템플릿 조회 API를 연결하면 원격 URL도 받는다. 지금은 앱 리소스와 기기 파일만 받아서,
+//  URL이 오면 '내 사진으로 꾸미기'가 실패한다. 편집하는 동안 지워지지 않도록 캐시가 아닌 곳에 내려받아 넘긴다.
+internal fun stickerSource(value: String, packageName: String): ArchiveStickerSource? {
+    val prefix = "android.resource://$packageName/"
+    if (value.startsWith(prefix = prefix)) {
+        val id = value.removePrefix(prefix = prefix).toIntOrNull() ?: return null
+        return if (id > 0) ArchiveStickerSource(imageResId = id) else null
+    }
+    val file = File(value)
+    if (!file.isAbsolute || !file.isFile || !file.canRead() || file.length() == 0L) return null
+    return ArchiveStickerSource(imagePath = value)
+}
 
 /** 스티커 이미지를 기기 클립보드에 복사하고, 복사했는지 돌려준다. */
 internal suspend fun copyStickerToClipboard(context: Context, sticker: ArchiveStickerItem): Boolean {

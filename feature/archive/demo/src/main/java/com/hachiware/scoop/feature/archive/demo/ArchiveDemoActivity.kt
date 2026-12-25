@@ -93,12 +93,15 @@ class ArchiveDemoActivity : ComponentActivity() {
                             entryProvider = entryProvider {
                                 registerArchiveScreen(
                                     // 위치를 정하지 않으면 편집기가 가운데에서 조금씩 비껴 놓는다.
-                                    onUseStickersClick = { imageUri, stickerImagePaths ->
+                                    onUseStickersClick = { imageUri, sources ->
                                         backStack.add(
                                             element = EditKey(
                                                 imageUri = imageUri,
-                                                stickers = stickerImagePaths.map { imagePath ->
-                                                    EditKeySticker(imagePath = imagePath)
+                                                stickers = sources.map { source ->
+                                                    EditKeySticker(
+                                                        imageResId = source.imageResId,
+                                                        imagePath = source.imagePath,
+                                                    )
                                                 },
                                             ),
                                         )

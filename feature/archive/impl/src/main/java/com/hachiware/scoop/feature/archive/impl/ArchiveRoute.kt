@@ -28,6 +28,7 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import java.io.File
 
 private const val TopBarTitleFadeMillis = 250
 
@@ -35,11 +36,11 @@ private const val TopBarTitleFadeMillis = 250
  * 본 앱과 데모 앱이 보관함 탭 목적지를 등록한다.
  *
  * @param onUseStickersClick 고른 사진에 스티커나 템플릿의 스티커들을 올려 꾸미려 할 때 호출한다.
- * 스티커는 이미지 파일 경로로 넘긴다.
+ * 스티커는 리소스 ID나 이미지 파일 경로로 넘긴다.
  * @param onStickerImagePicked 나만의 스티커로 만들 사진을 고르면 호출한다. 누끼와 저장은 고른 사진을 받는 화면이 맡는다.
  */
 fun EntryProviderScope<NavKey>.registerArchiveScreen(
-    onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
+    onUseStickersClick: (imageUri: String, sources: List<ArchiveStickerSource>) -> Unit,
     onStickerImagePicked: (imageUri: String) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
 ) {
@@ -58,7 +59,7 @@ fun EntryProviderScope<NavKey>.registerArchiveScreen(
 @Composable
 internal fun ArchiveRoute(
     viewModel: ArchiveViewModel,
-    onUseStickersClick: (imageUri: String, stickerImagePaths: List<String>) -> Unit,
+    onUseStickersClick: (imageUri: String, sources: List<ArchiveStickerSource>) -> Unit,
     onStickerImagePicked: (imageUri: String) -> Unit,
     onBottomBarVisibilityChange: (Boolean) -> Unit,
 ) {
@@ -83,18 +84,22 @@ internal fun ArchiveRoute(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // 사진을 고르는 동안 프로세스가 다시 만들어져도 꾸미려던 스티커를 잃지 않게 저장한다.
-    var pendingStickerPaths by rememberSaveable { mutableStateOf<List<String>>(value = emptyList()) }
+    var pendingSources by rememberSaveable { mutableStateOf<List<String>>(value = emptyList()) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             viewModel.onPhotoPickerClose()
-            if (uri != null && pendingStickerPaths.isNotEmpty()) {
-                val stickerPaths = pendingStickerPaths.readableFilePaths()
-                if (stickerPaths.isEmpty()) {
+            val values = pendingSources
+            pendingSources = emptyList()
+            if (uri != null && values.isNotEmpty()) {
+                val sources = values.mapNotNull { value ->
+                    stickerSource(value = value, packageName = context.packageName)
+                }
+                if (sources.size != values.size) {
                     viewModel.onStickerPreparationFail()
                 } else {
                     viewModel.onPreviewDismiss()
-                    onUseStickersClick(uri.toString(), stickerPaths)
+                    onUseStickersClick(uri.toString(), sources)
                 }
             }
         },
@@ -112,16 +117,16 @@ internal fun ArchiveRoute(
     val preparingStickers = (uiState.stickerUse as? ArchiveStickerUse.Preparing)?.stickers
     LaunchedEffect(key1 = preparingStickers) {
         if (preparingStickers == null) return@LaunchedEffect
-        val stickerPaths = preparingStickers.map { sticker ->
-            val file = stickerImageFile(context = context, sticker = sticker)
-            // 일부만 올린 채로 편집기를 열지 않는다.
-            if (file == null) {
-                viewModel.onStickerPreparationFail()
-                return@LaunchedEffect
+        pendingSources = preparingStickers.map { sticker ->
+            when (val model = sticker.imageModel) {
+                is File -> model.absolutePath
+                is String -> model
+                else -> {
+                    viewModel.onStickerPreparationFail()
+                    return@LaunchedEffect
+                }
             }
-            file.absolutePath
         }
-        pendingStickerPaths = stickerPaths
         viewModel.onStickersPrepared()
         photoPicker.launch(
             input = PickVisualMediaRequest(

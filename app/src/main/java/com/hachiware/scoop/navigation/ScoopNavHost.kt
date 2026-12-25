@@ -176,13 +176,17 @@ internal fun ScoopNavHost() {
         )
         registerArchiveScreen(
             // TODO: 템플릿 스티커 위치 조회 API를 연결하면 템플릿에 배치된 위치 그대로 올린다.
-            onUseStickersClick = { imageUri, stickerImagePaths ->
-                val positions = createNonOverlappingPositions(count = stickerImagePaths.size)
+            onUseStickersClick = { imageUri, sources ->
+                val positions = createNonOverlappingPositions(count = sources.size)
                 navigationState.navigate(
                     route = EditKey(
                         imageUri = imageUri,
-                        stickers = stickerImagePaths.mapIndexed { index, imagePath ->
-                            EditKeySticker(imagePath = imagePath, position = positions[index])
+                        stickers = sources.mapIndexed { index, source ->
+                            EditKeySticker(
+                                imageResId = source.imageResId,
+                                imagePath = source.imagePath,
+                                position = positions[index],
+                            )
                         },
                     ),
                 )

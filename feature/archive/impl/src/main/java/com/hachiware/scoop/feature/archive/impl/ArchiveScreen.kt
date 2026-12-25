@@ -9,6 +9,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -27,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.AsyncImage
@@ -307,6 +311,11 @@ internal fun ArchiveScreen(
                     modifier = Modifier.align(alignment = Alignment.BottomCenter),
                 )
 
+                val layoutDirection = LocalLayoutDirection.current
+                val horizontalInsets = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection = layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection = layoutDirection),
+                )
                 CreateStickerButton(
                     visible = uiState.isCreateButtonVisible &&
                             isDeletedToastCleared.value &&
@@ -314,6 +323,7 @@ internal fun ArchiveScreen(
                     onClick = onCreateStickerClick,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomEnd)
+                        .padding(paddingValues = horizontalInsets)
                         .padding(
                             end = ScoopLayout.screenPadding,
                             bottom = innerPadding.calculateBottomPadding() +
@@ -326,6 +336,7 @@ internal fun ArchiveScreen(
                     onUndoClick = onDeleteUndo,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
+                        .padding(paddingValues = horizontalInsets)
                         .padding(bottom = innerPadding.calculateBottomPadding()),
                 )
 
@@ -336,6 +347,7 @@ internal fun ArchiveScreen(
                             uiState.openTemplateKey == null,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
+                        .padding(paddingValues = horizontalInsets)
                         .padding(horizontal = ScoopLayout.screenPadding)
                         .padding(
                             bottom = innerPadding.calculateBottomPadding() +
