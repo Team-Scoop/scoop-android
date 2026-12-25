@@ -22,6 +22,7 @@ import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteConfirmSheet
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeletedToast
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectAllToggle
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
@@ -62,14 +63,18 @@ internal fun ArchiveScreen(
     onDeleteClick: () -> Unit = {},
     onDeleteDismiss: () -> Unit = {},
     onDeleteConfirm: () -> Unit = {},
+    onDeleteUndo: () -> Unit = {},
 ) {
     // 탭이나 필터를 오가도 각 목록의 스크롤 위치를 지킨다.
     val savedStickerGridState = rememberLazyGridState()
     val myStickerGridState = rememberLazyGridState()
     val templateGridState = rememberLazyGridState()
 
-    val savedStickerItems = remember(key1 = uiState.savedStickers) {
-        uiState.savedStickers.map { sticker ->
+    val shownSavedStickers = uiState.shownSavedStickers
+    val shownMyStickers = uiState.shownMyStickers
+    val shownTemplates = uiState.shownTemplates
+    val savedStickerItems = remember(key1 = shownSavedStickers) {
+        shownSavedStickers.map { sticker ->
             ArchiveStickerItem(
                 key = sticker.id.toString(),
                 imageModel = sticker.imageUrl,
@@ -77,8 +82,8 @@ internal fun ArchiveScreen(
             )
         }
     }
-    val myStickerItems = remember(key1 = uiState.myStickers) {
-        uiState.myStickers.map { sticker ->
+    val myStickerItems = remember(key1 = shownMyStickers) {
+        shownMyStickers.map { sticker ->
             ArchiveStickerItem(
                 key = sticker.id,
                 imageModel = File(sticker.imagePath),
@@ -143,7 +148,7 @@ internal fun ArchiveScreen(
                             )
 
                             HeaderLeading.TemplateCount -> ArchiveTemplateCount(
-                                templateCount = uiState.templates.size,
+                                templateCount = shownTemplates.size,
                             )
                         }
                     }
@@ -172,7 +177,7 @@ internal fun ArchiveScreen(
                         )
 
                         ArchiveTab.Template -> ArchiveTemplateGrid(
-                            templates = uiState.templates,
+                            templates = shownTemplates,
                             isSelectionMode = uiState.isSelectionMode,
                             selectedKeys = uiState.selectedKeys,
                             onTemplateClick = onItemClick,
@@ -183,9 +188,22 @@ internal fun ArchiveScreen(
                 }
             }
 
+            ArchiveDeletedToast(
+                visible = uiState.pendingDeletion != null,
+                onUndoClick = onDeleteUndo,
+                modifier = Modifier
+                    .align(alignment = Alignment.BottomCenter)
+                    .padding(bottom = innerPadding.calculateBottomPadding()),
+            )
+
             ArchiveDeleteBar(
                 visible = uiState.isSelectionMode && uiState.selectedKeys.isNotEmpty(),
-                selectedCount = uiState.selectedKeys.size,
+                // 삭제하고 내려가는 동안에는 '0개'로 비활성화되지 않고 누를 때의 모습을 유지한다.
+                selectedCount = if (uiState.lastDeletedCount > 0) {
+                    uiState.lastDeletedCount
+                } else {
+                    uiState.selectedKeys.size
+                },
                 onDeleteClick = onDeleteClick,
                 modifier = Modifier.align(alignment = Alignment.BottomCenter),
             )

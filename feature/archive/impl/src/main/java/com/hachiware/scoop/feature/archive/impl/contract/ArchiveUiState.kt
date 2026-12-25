@@ -9,6 +9,9 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplate
  *
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
+ * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
+ * @property removedKeys 실행 취소 시간이 지나 삭제가 확정된 항목의 키.
+ * @property lastDeletedCount 방금 삭제한 항목 수. 내려가는 삭제 버튼이 누를 때의 모습을 유지하는 데 쓴다.
  */
 internal data class ArchiveUiState(
     val selectedTab: ArchiveTab = ArchiveTab.Sticker,
@@ -21,18 +24,53 @@ internal data class ArchiveUiState(
     val isSelectionMode: Boolean = false,
     val selectedKeys: Set<String> = emptySet(),
     val isDeleteConfirmVisible: Boolean = false,
+    val pendingDeletion: ArchiveDeletion? = null,
+    val removedKeys: Map<ArchiveList, Set<String>> = emptyMap(),
+    val lastDeletedCount: Int = 0,
 ) {
-    /** 지금 고른 탭과 필터에서 보이는 항목의 키. */
-    val visibleKeys: List<String>
+    /** 지금 고른 탭과 필터의 목록. */
+    val visibleList: ArchiveList
         get() = when (selectedTab) {
             ArchiveTab.Sticker -> when (stickerFilter) {
-                ArchiveStickerFilter.Saved -> savedStickers.map { sticker -> sticker.id.toString() }
-                ArchiveStickerFilter.Mine -> myStickers.map { sticker -> sticker.id }
+                ArchiveStickerFilter.Saved -> ArchiveList.SavedSticker
+                ArchiveStickerFilter.Mine -> ArchiveList.MySticker
             }
 
-            ArchiveTab.Template -> templates.map { template -> template.id.toString() }
+            ArchiveTab.Template -> ArchiveList.Template
+        }
+
+    /** 삭제한 항목을 뺀 저장한 스티커. */
+    val shownSavedStickers: List<SavedSticker>
+        get() {
+            val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
+            return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
+        }
+
+    /** 삭제한 항목을 뺀 나만의 스티커. */
+    val shownMyStickers: List<MySticker>
+        get() {
+            val hiddenKeys = hiddenKeys(list = ArchiveList.MySticker)
+            return myStickers.filterNot { sticker -> sticker.id in hiddenKeys }
+        }
+
+    /** 삭제한 항목을 뺀 템플릿. */
+    val shownTemplates: List<ArchivedTemplate>
+        get() {
+            val hiddenKeys = hiddenKeys(list = ArchiveList.Template)
+            return templates.filterNot { template -> template.id.toString() in hiddenKeys }
+        }
+
+    /** 지금 고른 탭과 필터에서 보이는 항목의 키. */
+    val visibleKeys: List<String>
+        get() = when (visibleList) {
+            ArchiveList.SavedSticker -> shownSavedStickers.map { sticker -> sticker.id.toString() }
+            ArchiveList.MySticker -> shownMyStickers.map { sticker -> sticker.id }
+            ArchiveList.Template -> shownTemplates.map { template -> template.id.toString() }
         }
 
     val isAllSelected: Boolean
         get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(visibleKeys)
+
+    private fun hiddenKeys(list: ArchiveList): Set<String> =
+        removedKeys[list].orEmpty() + pendingDeletion?.takeIf { it.list == list }?.keys.orEmpty()
 }

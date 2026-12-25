@@ -24,7 +24,11 @@ internal sealed interface ArchiveEvent {
 
     data object DeleteDismissed : ArchiveEvent
 
-    data object DeleteConfirmed : ArchiveEvent
+    data class DeleteConfirmed(val deletionId: Int) : ArchiveEvent
+
+    data object DeleteUndone : ArchiveEvent
+
+    data class DeletionExpired(val deletionId: Int) : ArchiveEvent
 
     data class SavedStickersLoaded(val stickers: List<SavedSticker>) : ArchiveEvent
 

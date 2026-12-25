@@ -40,7 +40,8 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         // 길게 누르면 선택 모드로 들어가며 그 항목이 선택된다.
         is ArchiveEvent.ItemLongClicked -> ReducerResult(
-            newState = currentState.toggleSelection(key = event.key).copy(isSelectionMode = true),
+            newState = currentState.toggleSelection(key = event.key)
+                .copy(isSelectionMode = true, lastDeletedCount = 0),
         )
 
         ArchiveEvent.SelectAllClicked -> ReducerResult(
@@ -49,13 +50,7 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             ),
         )
 
-        ArchiveEvent.SelectionCancelled, ArchiveEvent.DeleteConfirmed -> ReducerResult(
-            newState = currentState.copy(
-                isSelectionMode = false,
-                selectedKeys = emptySet(),
-                isDeleteConfirmVisible = false,
-            ),
-        )
+        ArchiveEvent.SelectionCancelled -> ReducerResult(newState = currentState.exitSelectionMode())
 
         ArchiveEvent.DeleteClicked -> ReducerResult(
             newState = currentState.copy(isDeleteConfirmVisible = currentState.selectedKeys.isNotEmpty()),
@@ -63,6 +58,22 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.DeleteDismissed -> ReducerResult(
             newState = currentState.copy(isDeleteConfirmVisible = false),
+        )
+
+        is ArchiveEvent.DeleteConfirmed -> ReducerResult(
+            newState = currentState.delete(deletionId = event.deletionId),
+        )
+
+        ArchiveEvent.DeleteUndone -> ReducerResult(
+            newState = currentState.copy(pendingDeletion = null),
+        )
+
+        is ArchiveEvent.DeletionExpired -> ReducerResult(
+            newState = if (currentState.pendingDeletion?.id == event.deletionId) {
+                currentState.commitPendingDeletion()
+            } else {
+                currentState
+            },
         )
 
         is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
@@ -77,6 +88,33 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             newState = currentState.copy(templates = event.templates),
         )
     }
+
+    private fun ArchiveUiState.exitSelectionMode(): ArchiveUiState = copy(
+        isSelectionMode = false,
+        selectedKeys = emptySet(),
+        isDeleteConfirmVisible = false,
+    )
+
+    // 실행 취소는 마지막 삭제만 할 수 있으므로 앞선 삭제는 여기서 확정한다.
+    private fun ArchiveUiState.delete(deletionId: Int): ArchiveUiState {
+        if (selectedKeys.isEmpty()) return exitSelectionMode()
+        return commitPendingDeletion()
+            .copy(
+                pendingDeletion = ArchiveDeletion(id = deletionId, list = visibleList, keys = selectedKeys),
+                lastDeletedCount = selectedKeys.size,
+            )
+            .exitSelectionMode()
+    }
+
+    private fun ArchiveUiState.commitPendingDeletion(): ArchiveUiState {
+        val deletion = pendingDeletion ?: return this
+        val keys = removedKeys[deletion.list].orEmpty() + deletion.keys
+        return copy(
+            pendingDeletion = null,
+            removedKeys = removedKeys + (deletion.list to keys),
+        )
+    }
+
     private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
         copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)
 

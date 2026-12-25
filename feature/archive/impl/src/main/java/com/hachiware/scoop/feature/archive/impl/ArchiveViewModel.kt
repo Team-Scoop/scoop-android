@@ -12,8 +12,12 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val DeleteUndoMillis = 2_000L
 
 /** 보관함 화면의 상태를 관리한다. */
 @HiltViewModel
@@ -25,6 +29,9 @@ internal class ArchiveViewModel @Inject constructor(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
 ) {
+    private var lastDeletionId = 0
+    private var deletionExpiryJob: Job? = null
+
     init {
         viewModelScope.launch {
             sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = getSavedStickers()))
@@ -76,7 +83,21 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteConfirm() {
-        // TODO: 삭제·보관 해제 API가 확정되면 선택한 항목을 지우는 유스케이스를 여기서 호출한다.
-        sendEvent(event = ArchiveEvent.DeleteConfirmed)
+        if (uiState.value.selectedKeys.isEmpty()) return
+        val deletionId = ++lastDeletionId
+        sendEvent(event = ArchiveEvent.DeleteConfirmed(deletionId = deletionId))
+
+        deletionExpiryJob?.cancel()
+        deletionExpiryJob = viewModelScope.launch {
+            delay(timeMillis = DeleteUndoMillis)
+            // TODO: 삭제·보관 해제 API가 확정되면 확정된 삭제를 유스케이스로 반영한다.
+            //  다음 삭제에 밀려 확정되는 삭제와, 시간이 끝나기 전에 ViewModel이 사라지는 경우도 함께 처리한다.
+            sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+        }
+    }
+
+    fun onDeleteUndo() {
+        deletionExpiryJob?.cancel()
+        sendEvent(event = ArchiveEvent.DeleteUndone)
     }
 }

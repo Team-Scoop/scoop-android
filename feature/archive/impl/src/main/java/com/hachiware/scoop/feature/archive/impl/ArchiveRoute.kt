@@ -66,6 +66,7 @@ internal fun ArchiveRoute(
         onDeleteClick = viewModel::onDeleteClick,
         onDeleteDismiss = viewModel::onDeleteDismiss,
         onDeleteConfirm = viewModel::onDeleteConfirm,
+        onDeleteUndo = viewModel::onDeleteUndo,
     )
 }
 
