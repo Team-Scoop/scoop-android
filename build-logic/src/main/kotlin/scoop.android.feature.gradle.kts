@@ -14,5 +14,6 @@ dependencies {
 
     add("implementation", catalog.findLibrary("hilt-viewmodel-compose").get())
     add("implementation", catalog.findLibrary("lifecycle-runtime-compose").get())
+    add("implementation", catalog.findLibrary("navigation3-ui").get())
     add("api", catalog.findLibrary("navigation3-runtime").get())
 }
