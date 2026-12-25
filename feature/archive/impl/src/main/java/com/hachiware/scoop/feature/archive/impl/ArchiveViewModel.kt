@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl
 
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
@@ -15,6 +16,7 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,9 +41,10 @@ internal class ArchiveViewModel @Inject constructor(
             sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = getSavedStickers()))
         }
         viewModelScope.launch {
-            observeMyStickers().collect { stickers ->
-                sendEvent(event = ArchiveEvent.MyStickersChanged(stickers = stickers))
-            }
+            // 기기 저장소를 읽지 못해도 저장한 스티커와 템플릿은 쓸 수 있게 한다.
+            observeMyStickers()
+                .catch { exception -> Log.w("ArchiveViewModel", "내 스티커를 읽지 못했다.", exception) }
+                .collect { stickers -> sendEvent(event = ArchiveEvent.MyStickersChanged(stickers = stickers)) }
         }
         viewModelScope.launch {
             sendEvent(event = ArchiveEvent.TemplatesLoaded(templates = getArchivedTemplates()))
