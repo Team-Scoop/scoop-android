@@ -15,7 +15,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +66,10 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import java.io.File
+import kotlinx.coroutines.delay
+
+/** 삭제 토스트가 내려가기 시작한 뒤 만들기 버튼이 나타나기까지의 시간. 토스트가 사라지는 약 300ms를 포함한다. */
+private const val CreateButtonReturnDelayMillis = 500L
 
 /** 머리줄 왼쪽에 놓는 내용의 종류. */
 private enum class HeaderLeading { StickerFilter, TemplateCount, SelectAll }
@@ -134,6 +140,9 @@ internal fun ArchiveScreen(
             )
         }
     }
+
+    val isDeletedToastVisible = uiState.pendingDeletion != null
+    val isDeletedToastCleared = rememberDeletedToastCleared(isToastVisible = isDeletedToastVisible)
 
     val openTemplate = uiState.openTemplate
     val backgroundBlurProgress = animateFloatAsState(
@@ -273,7 +282,7 @@ internal fun ArchiveScreen(
                 )
 
                 CreateStickerButton(
-                    visible = uiState.isCreateButtonVisible,
+                    visible = uiState.isCreateButtonVisible && isDeletedToastCleared.value,
                     onClick = onCreateStickerClick,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomEnd)
@@ -285,7 +294,7 @@ internal fun ArchiveScreen(
                 )
 
                 ArchiveDeletedToast(
-                    visible = uiState.pendingDeletion != null,
+                    visible = isDeletedToastVisible,
                     onUndoClick = onDeleteUndo,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
@@ -362,6 +371,21 @@ private fun ScrollToTopOnChange(state: LazyGridState, key: Any) {
             state.requestScrollToItem(index = 0)
         }
     }
+}
+
+/** 삭제 토스트가 사라지고 잠시 지나 그 자리에 다른 요소를 띄워도 되는지 여부. */
+@Composable
+private fun rememberDeletedToastCleared(isToastVisible: Boolean): State<Boolean> {
+    val isCleared = remember { mutableStateOf(value = !isToastVisible) }
+    LaunchedEffect(key1 = isToastVisible) {
+        if (isToastVisible) {
+            isCleared.value = false
+        } else if (!isCleared.value) {
+            delay(timeMillis = CreateButtonReturnDelayMillis)
+            isCleared.value = true
+        }
+    }
+    return isCleared
 }
 
 @Preview(name = "ArchiveScreen")
