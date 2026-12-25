@@ -13,6 +13,13 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+
+    // 스티커 복사에 쓰는 FileProvider 경로를 본 앱과 같은 파일에서 읽는다.
+    sourceSets {
+        getByName("main") {
+            res.directories.add("../../../app/src/main/res")
+        }
+    }
 }
 
 dependencies {
@@ -23,6 +30,10 @@ dependencies {
     implementation(project(":data:sticker"))
     implementation(project(":domain:template"))
     implementation(project(":data:template"))
+    implementation(project(":domain:edit"))
+    implementation(project(":data:edit"))
+    implementation(project(":feature:edit:api"))
+    implementation(project(":feature:edit:impl"))
     implementation(project(":feature:archive:api"))
     implementation(project(":feature:archive:impl"))
 

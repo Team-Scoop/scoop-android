@@ -169,6 +169,19 @@ internal fun ScoopNavHost() {
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         registerArchiveScreen(
+            onUseStickerClick = { imageUri, stickerImagePath ->
+                navigationState.navigate(
+                    route = EditKey(
+                        imageUri = imageUri,
+                        stickers = listOf(
+                            element = EditKeySticker(
+                                imagePath = stickerImagePath,
+                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
+                            ),
+                        ),
+                    ),
+                )
+            },
             onBottomBarVisibilityChange = { visible ->
                 navigationState.setBottomBarVisible(route = ArchiveKey, visible = visible)
             },

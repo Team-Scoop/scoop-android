@@ -25,6 +25,10 @@ import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarItem
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.registerArchiveScreen
+import com.hachiware.scoop.feature.edit.api.EditKey
+import com.hachiware.scoop.feature.edit.api.EditKeySticker
+import com.hachiware.scoop.feature.edit.api.EditStickerPosition
+import com.hachiware.scoop.feature.edit.impl.registerEditScreen
 import dagger.hilt.android.AndroidEntryPoint
 import com.hachiware.scoop.core.resource.R as ResourceR
 
@@ -77,13 +81,31 @@ class ArchiveDemoActivity : ComponentActivity() {
                     },
                     entryProvider = entryProvider {
                         registerArchiveScreen(
+                            onUseStickerClick = { imageUri, stickerImagePath ->
+                                backStack.add(
+                                    element = EditKey(
+                                        imageUri = imageUri,
+                                        stickers = listOf(
+                                            element = EditKeySticker(
+                                                imagePath = stickerImagePath,
+                                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
+                                            ),
+                                        ),
+                                    ),
+                                )
+                            },
                             onBottomBarVisibilityChange = { visible -> isBottomBarVisible = visible },
+                        )
+                        // 데모에는 스티커 가져오기가 없어 편집기에서 고른 사진은 쓰지 않는다.
+                        registerEditScreen(
+                            onBackClick = { backStack.removeLastOrNull() },
+                            onStickerImagePicked = {},
                         )
                     },
                 )
 
                 AnimatedVisibility(
-                    visible = isBottomBarVisible,
+                    visible = isBottomBarVisible && backStack.lastOrNull() == ArchiveKey,
                     modifier = Modifier.align(alignment = Alignment.BottomCenter),
                     enter = ScoopBottomBarDefaults.EnterTransition,
                     exit = ScoopBottomBarDefaults.ExitTransition,

@@ -64,6 +64,8 @@ internal fun ArchiveScreen(
     onItemClick: (String) -> Unit = {},
     onItemLongClick: (String) -> Unit = {},
     onPreviewDismiss: () -> Unit = {},
+    onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
+    onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
     onSelectAllClick: () -> Unit = {},
     onSelectionCancel: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -235,9 +237,8 @@ internal fun ArchiveScreen(
     if (previewSticker != null) {
         ArchiveStickerPreviewSheet(
             name = previewSticker.name,
-            // TODO: 복사와 '내 사진으로 꾸미기' 동작이 정해지면 연결한다.
-            onCopyClick = {},
-            onUseClick = {},
+            onCopyClick = { onStickerCopyClick(previewSticker) },
+            onUseClick = { onStickerUseClick(previewSticker) },
             onDismissRequest = onPreviewDismiss,
         ) { modifier ->
             AsyncImage(

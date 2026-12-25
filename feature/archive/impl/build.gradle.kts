@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":domain:sticker"))
     implementation(project(":domain:template"))
     implementation(libs.activity.compose)
+    implementation(libs.androidx.core)
 
     testImplementation(libs.junit)
 }
