@@ -8,6 +8,5 @@ android {
 }
 
 dependencies {
-    implementation(project(":domain:template"))
     implementation(project(":feature:archive:api"))
 }

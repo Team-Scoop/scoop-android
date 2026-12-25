@@ -9,8 +9,12 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         currentState: ArchiveUiState,
         event: ArchiveEvent,
     ): ReducerResult<ArchiveUiState, ArchiveSideEffect> = when (event) {
-        is ArchiveEvent.PreviewImageLoaded -> ReducerResult(
-            newState = currentState.copy(imageResId = event.imageResId),
+        is ArchiveEvent.TabClicked -> ReducerResult(
+            newState = currentState.copy(selectedTab = event.tab),
+        )
+
+        is ArchiveEvent.StickerFilterClicked -> ReducerResult(
+            newState = currentState.copy(stickerFilter = event.filter),
         )
     }
 }
