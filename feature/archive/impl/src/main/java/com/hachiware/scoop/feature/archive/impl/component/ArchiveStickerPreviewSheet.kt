@@ -35,6 +35,7 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 
 private val PreviewStickerHeight = 150.dp
 private val PreviewStickerHorizontalPadding = 40.dp
+private val PreviewSheetBottomPadding = ScoopSpacing.spacing40
 
 /**
  * 고른 스티커를 크게 보여주고 복사하거나 사진에 적용하는 바텀시트.
@@ -80,7 +81,7 @@ private fun StickerPreviewContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ScoopLayout.screenPadding)
-                .padding(top = ScoopSpacing.spacing12, bottom = ScoopSpacing.spacing16),
+                .padding(top = ScoopSpacing.spacing12, bottom = PreviewSheetBottomPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -141,7 +142,7 @@ private fun StickerPreviewContent(
             modifier = Modifier
                 .align(alignment = Alignment.BottomCenter)
                 .padding(horizontal = ScoopLayout.screenPadding)
-                .padding(bottom = ScoopSpacing.spacing16 + ScoopSize.buttonMd + ScoopSpacing.spacing8),
+                .padding(bottom = PreviewSheetBottomPadding + ScoopSize.buttonMd + ScoopSpacing.spacing8),
         )
     }
 }
