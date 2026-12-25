@@ -200,40 +200,45 @@ internal fun ArchiveScreen(
                     }
 
                     AnimatedContent(
-                        targetState = uiState.selectedTab,
+                        targetState = uiState.visibleList,
                         modifier = Modifier.weight(weight = 1f),
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "ArchiveTabContent",
-                    ) { tab ->
-                        when (tab) {
-                            ArchiveTab.Sticker -> {
-                                val list = when (uiState.stickerFilter) {
-                                    ArchiveStickerFilter.Saved -> ArchiveList.SavedSticker
-                                    ArchiveStickerFilter.Mine -> ArchiveList.MySticker
-                                }
-                                ArchiveStickerGrid(
-                                    stickers = when (uiState.stickerFilter) {
-                                        ArchiveStickerFilter.Saved -> savedStickerItems
-                                        ArchiveStickerFilter.Mine -> myStickerItems
-                                    },
-                                    isSelectionMode = uiState.isSelectionMode,
-                                    selectedKeys = uiState.selectedKeys,
-                                    onStickerClick = { key -> onItemClick(list, key) },
-                                    onStickerLongClick = { key -> onItemLongClick(list, key) },
-                                    state = when (uiState.stickerFilter) {
-                                        ArchiveStickerFilter.Saved -> savedStickerGridState
-                                        ArchiveStickerFilter.Mine -> myStickerGridState
-                                    },
-                                )
+                        transitionSpec = {
+                            if (initialState == ArchiveList.Template || targetState == ArchiveList.Template) {
+                                fadeIn() togetherWith fadeOut()
+                            } else {
+                                // 스티커 필터를 바꿀 때는 칩의 움직임에 맞춰 짧게 바꾼다.
+                                val spec = tween<Float>(durationMillis = ArchiveSelectionFadeMillis)
+                                fadeIn(animationSpec = spec) togetherWith fadeOut(animationSpec = spec)
                             }
+                        },
+                        label = "ArchiveListContent",
+                    ) { list ->
+                        when (list) {
+                            ArchiveList.SavedSticker -> ArchiveStickerGrid(
+                                stickers = savedStickerItems,
+                                isSelectionMode = uiState.isSelectionMode,
+                                selectedKeys = uiState.selectedKeys,
+                                onStickerClick = { key -> onItemClick(list, key) },
+                                onStickerLongClick = { key -> onItemLongClick(list, key) },
+                                state = savedStickerGridState,
+                            )
 
-                            ArchiveTab.Template -> ArchiveTemplateGrid(
+                            ArchiveList.MySticker -> ArchiveStickerGrid(
+                                stickers = myStickerItems,
+                                isSelectionMode = uiState.isSelectionMode,
+                                selectedKeys = uiState.selectedKeys,
+                                onStickerClick = { key -> onItemClick(list, key) },
+                                onStickerLongClick = { key -> onItemLongClick(list, key) },
+                                state = myStickerGridState,
+                            )
+
+                            ArchiveList.Template -> ArchiveTemplateGrid(
                                 templates = shownTemplates,
                                 openTemplateKey = uiState.openTemplateKey,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                onTemplateClick = { key -> onItemClick(ArchiveList.Template, key) },
-                                onTemplateLongClick = { key -> onItemLongClick(ArchiveList.Template, key) },
+                                onTemplateClick = { key -> onItemClick(list, key) },
+                                onTemplateLongClick = { key -> onItemLongClick(list, key) },
                                 state = templateGridState,
                             )
                         }

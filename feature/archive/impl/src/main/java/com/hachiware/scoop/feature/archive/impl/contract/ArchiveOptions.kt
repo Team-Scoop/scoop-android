@@ -8,7 +8,7 @@ internal enum class ArchiveTab(val label: String) {
     Template(label = "템플릿"),
 }
 
-/** 스티커 탭의 필터. 선언 순서가 화면에 놓이는 순서다. */
+/** 스티커 탭의 필터. 고른 필터가 화면의 맨 앞에 놓인다. */
 internal enum class ArchiveStickerFilter(val label: String) {
     Saved(label = "저장한 스티커"),
     Mine(label = "나만의 스티커"),
