@@ -150,7 +150,9 @@ internal fun ArchiveRoute(
         onItemLongClick = viewModel::onItemLongClick,
         onPreviewDismiss = viewModel::onPreviewDismiss,
         onStickerCopyClick = { sticker ->
-            coroutineScope.launch { copyStickerToClipboard(context = context, sticker = sticker) }
+            coroutineScope.launch {
+                if (copyStickerToClipboard(context = context, sticker = sticker)) viewModel.onStickerCopied()
+            }
         },
         onStickerUseClick = { sticker -> viewModel.onStickerUseClick(stickers = listOf(element = sticker)) },
         onCreateStickerClick = viewModel::onCreateStickerClick,

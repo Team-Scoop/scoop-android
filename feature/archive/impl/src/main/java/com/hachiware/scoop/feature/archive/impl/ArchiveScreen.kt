@@ -370,6 +370,7 @@ internal fun ArchiveScreen(
     if (previewSticker != null) {
         ArchiveStickerPreviewSheet(
             name = previewSticker.name,
+            isStickerCopied = uiState.isStickerCopied,
             canUseSticker = uiState.canUseStickers,
             isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
             onCopyClick = { onStickerCopyClick(previewSticker) },

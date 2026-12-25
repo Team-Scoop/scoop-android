@@ -10,6 +10,7 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
  *
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
+ * @property isStickerCopied 미리보기 시트에 복사했다는 안내를 띄울지 여부.
  * @property openTemplateKey 상세를 연 템플릿의 키. 상세가 닫혀 있으면 `null`.
  * @property templateStickers 템플릿 키별로 불러온 적용 스티커. 닫히는 상세도 그리도록 상세를 닫아도 남겨 둔다.
  * @property stickerUse 고른 스티커로 사진을 꾸미러 가는 진행 상태.
@@ -28,6 +29,7 @@ internal data class ArchiveUiState(
     val myStickers: List<MySticker> = emptyList(),
     val templates: List<ArchivedTemplate> = emptyList(),
     val previewKey: String? = null,
+    val isStickerCopied: Boolean = false,
     val openTemplateKey: String? = null,
     val templateStickers: Map<String, List<ArchivedTemplateSticker>> = emptyMap(),
     val stickerUse: ArchiveStickerUse = ArchiveStickerUse.Idle,

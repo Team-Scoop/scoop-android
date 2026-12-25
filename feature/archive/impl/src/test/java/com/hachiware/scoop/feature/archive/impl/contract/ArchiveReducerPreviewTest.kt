@@ -51,6 +51,16 @@ class ArchiveReducerPreviewTest {
         assertNull(state.previewKey)
     }
 
+    @Test
+    fun copiedNoticeIsShownOnlyWhilePreviewIsOpen() {
+        val copied = ArchiveUiState(previewKey = "1").reduce(event = ArchiveEvent.StickerCopied)
+
+        assertEquals(true, copied.isStickerCopied)
+        assertEquals(false, copied.reduce(event = ArchiveEvent.StickerCopiedToastExpired).isStickerCopied)
+        assertEquals(false, copied.reduce(event = ArchiveEvent.PreviewDismissed).isStickerCopied)
+        assertEquals(false, ArchiveUiState().reduce(event = ArchiveEvent.StickerCopied).isStickerCopied)
+    }
+
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
         reducer.reduce(currentState = this, event = event).newState
 }

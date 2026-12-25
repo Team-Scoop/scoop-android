@@ -1,5 +1,10 @@
 package com.hachiware.scoop.feature.archive.impl.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButton
+import com.hachiware.scoop.core.designsystem.component.ScoopToast
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
@@ -47,6 +53,7 @@ private val ShrinkableGap = PreviewToButtonGap - MinPreviewToButtonGap
  * 고른 스티커를 크게 보여주고 복사하거나 사진에 적용하는 바텀시트.
  *
  * @param name 스티커 이름. 나만의 스티커처럼 이름이 없으면 `null`을 넘겨 숨긴다.
+ * @param isStickerCopied 복사했다는 안내를 띄울지 여부.
  * @param canUseSticker '내 사진으로 꾸미기'를 누를 수 있는지 여부.
  * @param isStickerLoadFailed 스티커를 준비하지 못했다는 안내를 띄울지 여부.
  * @param sticker 스티커 이미지. 넘겨받은 [Modifier]를 적용해 미리보기 영역을 채운다.
@@ -54,6 +61,7 @@ private val ShrinkableGap = PreviewToButtonGap - MinPreviewToButtonGap
 @Composable
 internal fun ArchiveStickerPreviewSheet(
     name: String?,
+    isStickerCopied: Boolean,
     canUseSticker: Boolean,
     isStickerLoadFailed: Boolean,
     onCopyClick: () -> Unit,
@@ -64,6 +72,7 @@ internal fun ArchiveStickerPreviewSheet(
     ArchiveBottomSheet(onDismissRequest = onDismissRequest) {
         StickerPreviewContent(
             name = name,
+            isStickerCopied = isStickerCopied,
             canUseSticker = canUseSticker,
             isStickerLoadFailed = isStickerLoadFailed,
             onCopyClick = onCopyClick,
@@ -76,6 +85,7 @@ internal fun ArchiveStickerPreviewSheet(
 @Composable
 private fun StickerPreviewContent(
     name: String?,
+    isStickerCopied: Boolean,
     canUseSticker: Boolean,
     isStickerLoadFailed: Boolean,
     onCopyClick: () -> Unit,
@@ -149,13 +159,33 @@ private fun StickerPreviewContent(
         }
 
         // 시트는 별도 창이라 화면의 토스트가 가려지므로 시트 안의 버튼 위에 띄운다.
+        val toastModifier = Modifier
+            .align(alignment = Alignment.BottomCenter)
+            .padding(horizontal = ScoopLayout.screenPadding)
+            .padding(bottom = PreviewSheetBottomPadding + ScoopSize.buttonMd + ScoopSpacing.spacing8)
+        StickerCopiedToast(
+            visible = isStickerCopied && !isStickerLoadFailed,
+            modifier = toastModifier,
+        )
         ArchiveStickerLoadFailedToast(
             visible = isStickerLoadFailed,
-            modifier = Modifier
-                .align(alignment = Alignment.BottomCenter)
-                .padding(horizontal = ScoopLayout.screenPadding)
-                .padding(bottom = PreviewSheetBottomPadding + ScoopSize.buttonMd + ScoopSpacing.spacing8),
+            modifier = toastModifier,
         )
+    }
+}
+
+@Composable
+private fun StickerCopiedToast(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn() + slideInVertically { height -> height / 2 },
+        exit = fadeOut() + slideOutVertically { height -> height / 2 },
+    ) {
+        ScoopToast(message = "스티커를 복사했어요")
     }
 }
 
@@ -165,6 +195,7 @@ private fun ArchiveStickerPreviewSheetPreview() {
     ArchiveBottomSheetPreviewFrame {
         StickerPreviewContent(
             name = "스티커 이름",
+            isStickerCopied = false,
             canUseSticker = true,
             isStickerLoadFailed = false,
             onCopyClick = {},

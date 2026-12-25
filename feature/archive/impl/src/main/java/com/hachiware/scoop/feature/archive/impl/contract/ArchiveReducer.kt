@@ -51,11 +51,21 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         ArchiveEvent.PreviewDismissed -> ReducerResult(
-            newState = currentState.copy(previewKey = null).cancelStickerPreparation(),
+            newState = currentState.copy(previewKey = null, isStickerCopied = false)
+                .cancelStickerPreparation(),
         )
 
         ArchiveEvent.TemplateDetailClosed -> ReducerResult(
             newState = currentState.copy(openTemplateKey = null).cancelStickerPreparation(),
+        )
+
+        // 복사가 끝나기 전에 시트를 닫았으면 다음에 연 시트에 안내가 뜨지 않게 한다.
+        ArchiveEvent.StickerCopied -> ReducerResult(
+            newState = currentState.copy(isStickerCopied = currentState.previewKey != null),
+        )
+
+        ArchiveEvent.StickerCopiedToastExpired -> ReducerResult(
+            newState = currentState.copy(isStickerCopied = false),
         )
 
         is ArchiveEvent.StickerUseClicked -> ReducerResult(

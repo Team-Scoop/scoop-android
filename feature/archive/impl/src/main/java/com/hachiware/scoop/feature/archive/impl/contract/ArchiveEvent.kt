@@ -23,6 +23,10 @@ internal sealed interface ArchiveEvent {
 
     data object TemplateDetailClosed : ArchiveEvent
 
+    data object StickerCopied : ArchiveEvent
+
+    data object StickerCopiedToastExpired : ArchiveEvent
+
     data class StickerUseClicked(val stickers: List<ArchiveStickerItem>) : ArchiveEvent
 
     data object CreateStickerClicked : ArchiveEvent

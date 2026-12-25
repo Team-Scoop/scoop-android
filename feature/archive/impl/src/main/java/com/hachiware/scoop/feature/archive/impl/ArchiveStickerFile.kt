@@ -33,14 +33,15 @@ internal suspend fun stickerImageFile(context: Context, sticker: ArchiveStickerI
 internal fun List<String>.readableFilePaths(): List<String> =
     filter { path -> File(path).run { canRead() && length() > 0L } }
 
-/** 스티커 이미지를 기기 클립보드에 복사한다. */
-internal suspend fun copyStickerToClipboard(context: Context, sticker: ArchiveStickerItem) {
+/** 스티커 이미지를 기기 클립보드에 복사하고, 복사했는지 돌려준다. */
+internal suspend fun copyStickerToClipboard(context: Context, sticker: ArchiveStickerItem): Boolean {
     // 나만의 스티커 파일은 FileProvider가 내줄 수 없는 곳에 있어 캐시에 옮겨 담는다.
-    val file = cacheStickerImage(context = context, sticker = sticker) ?: return
+    val file = cacheStickerImage(context = context, sticker = sticker) ?: return false
     val uri =
         FileProvider.getUriForFile(context, context.packageName + FileProviderAuthoritySuffix, file)
-    context.getSystemService(ClipboardManager::class.java)
-        ?.setPrimaryClip(ClipData.newUri(context.contentResolver, sticker.contentDescription, uri))
+    val clipboardManager = context.getSystemService(ClipboardManager::class.java) ?: return false
+    clipboardManager.setPrimaryClip(ClipData.newUri(context.contentResolver, sticker.contentDescription, uri))
+    return true
 }
 
 private suspend fun cacheStickerImage(context: Context, sticker: ArchiveStickerItem): File? {

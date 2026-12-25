@@ -27,6 +27,7 @@ import javax.inject.Inject
 
 private const val DeleteUndoMillis = 2_000L
 private const val StickerFailureMillis = 2_000L
+private const val StickerCopiedMillis = 2_000L
 private const val MyStickersRetryMillis = 3_000L
 
 /** 보관함 화면의 상태를 관리한다. */
@@ -44,6 +45,7 @@ internal class ArchiveViewModel @Inject constructor(
     private var lastDeletionId = 0
     private var deletionExpiryJob: Job? = null
     private var stickerFailureExpiryJob: Job? = null
+    private var stickerCopiedExpiryJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -95,6 +97,16 @@ internal class ArchiveViewModel @Inject constructor(
 
     fun onTemplateDetailClose() {
         sendEvent(event = ArchiveEvent.TemplateDetailClosed)
+    }
+
+    fun onStickerCopied() {
+        sendEvent(event = ArchiveEvent.StickerCopied)
+
+        stickerCopiedExpiryJob?.cancel()
+        stickerCopiedExpiryJob = viewModelScope.launch {
+            delay(timeMillis = StickerCopiedMillis)
+            sendEvent(event = ArchiveEvent.StickerCopiedToastExpired)
+        }
     }
 
     fun onStickerUseClick(stickers: List<ArchiveStickerItem>) {
