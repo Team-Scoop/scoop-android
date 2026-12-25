@@ -10,7 +10,13 @@ import org.junit.Test
 
 class ArchiveReducerTemplateDetailTest {
     private val reducer = ArchiveReducer()
-    private val template = ArchivedTemplate(id = 1L, name = "템플릿", mood = "MINIMAL", imageUrl = "")
+    private val template = ArchivedTemplate(
+        id = 1L,
+        name = "템플릿",
+        mood = "MINIMAL",
+        imageUrl = "",
+        savedAtMillis = 1L,
+    )
     private val templateTab =
         ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(element = template))
 
@@ -74,6 +80,24 @@ class ArchiveReducerTemplateDetailTest {
             )
 
         assertEquals(templateTab, state)
+    }
+
+    @Test
+    fun sortClickReordersTemplatesBySavedTimeOnly() {
+        val recent = templateTab.copy(
+            templates = listOf(
+                template,
+                template.copy(id = 3L, savedAtMillis = 3L),
+                template.copy(id = 2L, savedAtMillis = 2L),
+            ),
+        )
+        val frequent = recent.reduce(event = ArchiveEvent.SortClicked)
+        val oldest = frequent.reduce(event = ArchiveEvent.SortClicked)
+
+        assertEquals(listOf("3", "2", "1"), recent.visibleKeys)
+        assertEquals(listOf("3", "2", "1"), frequent.visibleKeys)
+        assertEquals(listOf("1", "2", "3"), oldest.visibleKeys)
+        assertEquals(ArchiveSortOrder.Recent, oldest.stickerSortOrder)
     }
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =

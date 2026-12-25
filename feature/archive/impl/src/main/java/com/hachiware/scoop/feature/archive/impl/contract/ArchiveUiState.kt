@@ -77,7 +77,7 @@ internal data class ArchiveUiState(
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
             return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
-                .sortedBySavedTime { sticker -> sticker.savedAtMillis }
+                .sortedBySavedTime(sortOrder = stickerSortOrder) { sticker -> sticker.savedAtMillis }
         }
 
     /** 삭제한 항목을 빼고 정렬한 나만의 스티커. */
@@ -85,14 +85,15 @@ internal data class ArchiveUiState(
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.MySticker)
             return myStickers.filterNot { sticker -> sticker.id in hiddenKeys }
-                .sortedBySavedTime { sticker -> sticker.savedAtMillis }
+                .sortedBySavedTime(sortOrder = stickerSortOrder) { sticker -> sticker.savedAtMillis }
         }
 
-    /** 삭제한 항목을 뺀 템플릿. */
+    /** 삭제한 항목을 빼고 정렬한 템플릿. */
     val shownTemplates: List<ArchivedTemplate>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.Template)
             return templates.filterNot { template -> template.id.toString() in hiddenKeys }
+                .sortedBySavedTime(sortOrder = templateSortOrder) { template -> template.savedAtMillis }
         }
 
     /** 지금 고른 탭과 필터에서 보이는 항목의 키. */
@@ -106,10 +107,14 @@ internal data class ArchiveUiState(
     val isAllSelected: Boolean
         get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(visibleKeys)
 
-    private fun <T> List<T>.sortedBySavedTime(savedAtMillis: (T) -> Long): List<T> =
-        when (stickerSortOrder) {
+    private fun <T> List<T>.sortedBySavedTime(
+        sortOrder: ArchiveSortOrder,
+        savedAtMillis: (T) -> Long,
+    ): List<T> =
+        when (sortOrder) {
             ArchiveSortOrder.Recent -> sortedByDescending(selector = savedAtMillis)
-            // TODO: 스티커를 쓴 횟수를 알 수 있게 되면 많이 쓴 순으로 정렬한다. 그전까지는 최근 순으로 보여 준다.
+            // TODO: 복사하거나 사진에 쓴 횟수를 기기에 저장해 많이 쓴 순으로 정렬한다. 횟수가 같으면 최근 순이다.
+            //  그전까지는 최근 순으로 보여 준다.
             ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
             ArchiveSortOrder.Oldest -> sortedBy(selector = savedAtMillis)
         }

@@ -119,6 +119,7 @@ internal fun ArchiveScreen(
         state = myStickerGridState,
         key = uiState.stickerSortOrder to uiState.addedStickerKey,
     )
+    ScrollToTopOnChange(state = templateGridState, key = uiState.templateSortOrder)
 
     val shownSavedStickers = uiState.shownSavedStickers
     val shownMyStickers = uiState.shownMyStickers

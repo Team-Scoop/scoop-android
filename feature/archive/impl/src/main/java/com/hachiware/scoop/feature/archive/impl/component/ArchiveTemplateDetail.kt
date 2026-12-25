@@ -357,7 +357,13 @@ private fun AppliedStickers(stickers: List<ArchivedTemplateSticker>) {
 private fun ArchiveTemplateDetailPreview() {
     SharedTransitionLayout {
         ArchiveTemplateDetail(
-            template = ArchivedTemplate(id = 1L, name = "이어폰 그림", mood = "MINIMAL", imageUrl = ""),
+            template = ArchivedTemplate(
+                id = 1L,
+                name = "이어폰 그림",
+                mood = "MINIMAL",
+                imageUrl = "",
+                savedAtMillis = 0L,
+            ),
             stickersOf = {
                 List(size = 3) { index ->
                     ArchivedTemplateSticker(

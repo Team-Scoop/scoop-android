@@ -3,6 +3,7 @@ package com.hachiware.scoop.data.template.datasource
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
 import com.hachiware.scoop.data.template.model.ArchivedTemplateStickerModel
+import java.time.Instant
 
 /** 서버 연동 전까지 번들 리소스를 보관한 템플릿 mock으로 제공하는 로컬 데이터소스. */
 internal interface ArchiveLocalDataSource {
@@ -14,13 +15,50 @@ internal class DefaultArchiveLocalDataSource(
     private val packageName: String,
 ) : ArchiveLocalDataSource {
     // TODO: 보관한 템플릿 조회 API가 확정되면 이 mock을 원격 데이터 소스로 교체한다.
+    //  보관 시각은 아직 명세에 없어 ISO 8601(UTC) 문자열로 가정한다.
     override suspend fun getArchivedTemplates(): List<ArchivedTemplateModel> = listOf(
-        template(id = 1L, name = "일상 여행 소개집", mood = "TRAVEL", imageResId = ResourceR.drawable.demoday_template_card),
-        template(id = 2L, name = "크리스마스", mood = "YEAR_END", imageResId = ResourceR.drawable.banner_christmas),
-        template(id = 3L, name = "새해 복 많이 받으세요 올해도 잘 부탁해", mood = "YEAR_END", imageResId = ResourceR.drawable.banner_newyear),
-        template(id = 4L, name = "안녕 올해", mood = "MINIMAL", imageResId = ResourceR.drawable.banner_goodbye),
-        template(id = 5L, name = "연말 고양이", mood = "MEME", imageResId = ResourceR.drawable.yearend_cat),
-        template(id = 6L, name = "무드 보드", mood = "KITSCH", imageResId = ResourceR.drawable.mood_background),
+        template(
+            id = 1L,
+            name = "일상 여행 소개집",
+            mood = "TRAVEL",
+            savedAt = "2026-12-24T09:20:00Z",
+            imageResId = ResourceR.drawable.demoday_template_card,
+        ),
+        template(
+            id = 2L,
+            name = "크리스마스",
+            mood = "YEAR_END",
+            savedAt = "2026-12-22T14:05:00Z",
+            imageResId = ResourceR.drawable.banner_christmas,
+        ),
+        template(
+            id = 3L,
+            name = "새해 복 많이 받으세요 올해도 잘 부탁해",
+            mood = "YEAR_END",
+            savedAt = "2026-12-20T02:30:00Z",
+            imageResId = ResourceR.drawable.banner_newyear,
+        ),
+        template(
+            id = 4L,
+            name = "안녕 올해",
+            mood = "MINIMAL",
+            savedAt = "2026-12-15T11:45:00Z",
+            imageResId = ResourceR.drawable.banner_goodbye,
+        ),
+        template(
+            id = 5L,
+            name = "연말 고양이",
+            mood = "MEME",
+            savedAt = "2026-12-08T07:10:00Z",
+            imageResId = ResourceR.drawable.yearend_cat,
+        ),
+        template(
+            id = 6L,
+            name = "무드 보드",
+            mood = "KITSCH",
+            savedAt = "2026-11-28T13:00:00Z",
+            imageResId = ResourceR.drawable.mood_background,
+        ),
     )
 
     // TODO: 템플릿에 적용된 스티커 목록 조회 API(`GET /api/v1/templates/{id}`)를 연결하면 이 mock을 원격 데이터 소스로 교체한다.
@@ -50,12 +88,19 @@ internal class DefaultArchiveLocalDataSource(
             )
         }
 
-    private fun template(id: Long, name: String, mood: String, imageResId: Int): ArchivedTemplateModel =
+    private fun template(
+        id: Long,
+        name: String,
+        mood: String,
+        savedAt: String,
+        imageResId: Int,
+    ): ArchivedTemplateModel =
         ArchivedTemplateModel(
             id = id,
             name = name,
             mood = mood,
             imageUrl = resourceUrl(imageResId = imageResId),
+            savedAtMillis = Instant.parse(savedAt).toEpochMilli(),
         )
 
     private fun sticker(id: Long, name: String, mood: String, imageResId: Int): ArchivedTemplateStickerModel =
