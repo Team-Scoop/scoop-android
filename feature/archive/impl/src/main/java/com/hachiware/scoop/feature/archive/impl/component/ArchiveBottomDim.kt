@@ -54,7 +54,7 @@ internal fun ArchiveBottomDim(
                 .weight(weight = 1f)
                 .background(brush = Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Black))),
         )
-        // 바텀 바가 덮는 자리다. 바가 없는 데모에서도 dim 아래로 목록이 다시 비치지 않게 칠한다.
+        // 바텀 바가 덮는 자리다. 바가 움직이는 동안에도 dim 아래로 목록이 비치지 않게 칠한다.
         Box(
             modifier = Modifier
                 .fillMaxWidth()

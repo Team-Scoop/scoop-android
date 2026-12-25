@@ -17,6 +17,8 @@ android {
 
 dependencies {
     implementation(project(":core:datastore"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:resource"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
     implementation(project(":domain:template"))
