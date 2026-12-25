@@ -70,7 +70,7 @@ private const val ChipSlideDelayMillis = 50
 private const val ChipSlideMillis = 300
 
 /** 빠르게 출발해 앞자리에 가까워질수록 길게 감속한다. */
-private val ChipSlideEasing = CubicBezierEasing(a = 0.2f, b = 0f, c = 0f, d = 1f)
+internal val ArchiveSlideEasing = CubicBezierEasing(a = 0.2f, b = 0f, c = 0f, d = 1f)
 
 /** 사라진 칩이 다시 나타나기까지의 대기 시간. 고른 칩의 이동이 끝나기 조금 전에 나타나게 한다. */
 private const val ChipReappearDelayMillis = 70
@@ -143,7 +143,7 @@ internal fun ArchiveStickerFilterChips(
                 animationSpec = tween(
                     durationMillis = ChipSlideMillis,
                     delayMillis = ChipSlideDelayMillis,
-                    easing = ChipSlideEasing,
+                    easing = ArchiveSlideEasing,
                 ),
             )
         }
@@ -227,7 +227,7 @@ private class FilterChipMotion(isFront: Boolean) {
                 animationSpec = tween(
                     durationMillis = ChipSlideMillis,
                     delayMillis = ChipSlideDelayMillis,
-                    easing = ChipSlideEasing,
+                    easing = ArchiveSlideEasing,
                 ),
             )
         }

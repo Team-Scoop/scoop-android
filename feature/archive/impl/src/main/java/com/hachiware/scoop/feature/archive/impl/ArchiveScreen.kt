@@ -115,15 +115,18 @@ internal fun ArchiveScreen(
 
     // 순서가 바뀌거나 새 스티커가 들어오면 보던 항목을 따라가지 않고 맨 앞을 보여 준다.
     ScrollToTopOnChange(state = savedStickerGridState, key = uiState.stickerSortOrder)
-    ScrollToTopOnChange(
-        state = myStickerGridState,
-        key = uiState.stickerSortOrder to uiState.addedStickerKey,
-    )
+    val myStickerOrderKey = remember(key1 = uiState.stickerSortOrder, key2 = uiState.addedStickerKey) {
+        uiState.stickerSortOrder to uiState.addedStickerKey
+    }
+    ScrollToTopOnChange(state = myStickerGridState, key = myStickerOrderKey)
     ScrollToTopOnChange(state = templateGridState, key = uiState.templateSortOrder)
 
     val shownSavedStickers = uiState.shownSavedStickers
     val shownMyStickers = uiState.shownMyStickers
-    val shownTemplates = uiState.shownTemplates
+    // 내용이 같으면 같은 목록을 넘겨, 다른 상태가 바뀔 때 템플릿 목록이 다시 구성되지 않게 한다.
+    val shownTemplates = uiState.shownTemplates.let { templates ->
+        remember(key1 = templates) { templates }
+    }
     val savedStickerItems = remember(key1 = shownSavedStickers) {
         shownSavedStickers.map { sticker ->
             ArchiveStickerItem(
@@ -266,6 +269,7 @@ internal fun ArchiveScreen(
                                 stickers = savedStickerItems,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
+                                orderKey = uiState.stickerSortOrder,
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = savedStickerGridState,
@@ -275,6 +279,7 @@ internal fun ArchiveScreen(
                                 stickers = myStickerItems,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
+                                orderKey = myStickerOrderKey,
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = myStickerGridState,
@@ -286,6 +291,7 @@ internal fun ArchiveScreen(
                                 openTemplateKey = uiState.openTemplateKey,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
+                                orderKey = uiState.templateSortOrder,
                                 onTemplateClick = { key -> onItemClick(list, key) },
                                 onTemplateLongClick = { key -> onItemLongClick(list, key) },
                                 state = templateGridState,

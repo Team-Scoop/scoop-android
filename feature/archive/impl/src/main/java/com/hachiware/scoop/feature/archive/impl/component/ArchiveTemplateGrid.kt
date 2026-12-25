@@ -38,6 +38,7 @@ private const val TemplateImageAspectRatio = 152f / 208f
  * 템플릿 탭의 2열 목록.
  *
  * @param openTemplateKey 상세를 연 템플릿의 키. 이 카드의 이미지는 상세로 옮겨 간다.
+ * @param orderKey 정렬처럼 항목의 순서를 정하는 값. 바뀌면 칸이 움직이지 않고 바로 바뀐다.
  */
 @Composable
 internal fun SharedTransitionScope.ArchiveTemplateGrid(
@@ -45,11 +46,18 @@ internal fun SharedTransitionScope.ArchiveTemplateGrid(
     openTemplateKey: String?,
     isSelectionMode: Boolean,
     selectedKeys: Set<String>,
+    orderKey: Any,
     onTemplateClick: (String) -> Unit,
     onTemplateLongClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
 ) {
+    val isItemMotionEnabled = rememberItemMotionEnabled(
+        state = state,
+        orderKey = orderKey,
+        itemCount = templates.size,
+    )
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(count = TemplateColumnCount),
         modifier = modifier.fillMaxSize(),
@@ -71,6 +79,7 @@ internal fun SharedTransitionScope.ArchiveTemplateGrid(
                 selected = key in selectedKeys,
                 onClick = { onTemplateClick(key) },
                 onLongClick = { onTemplateLongClick(key) },
+                modifier = archiveItemMotion(enabled = isItemMotionEnabled),
             )
         }
     }
@@ -84,6 +93,7 @@ private fun SharedTransitionScope.TemplateCard(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val detailProgress = animateFloatAsState(
         targetValue = if (isOpen) 1f else 0f,
@@ -92,7 +102,7 @@ private fun SharedTransitionScope.TemplateCard(
     )
 
     Column(
-        modifier = Modifier.combinedClickable(
+        modifier = modifier.combinedClickable(
             interactionSource = null,
             indication = null,
             role = Role.Button,
