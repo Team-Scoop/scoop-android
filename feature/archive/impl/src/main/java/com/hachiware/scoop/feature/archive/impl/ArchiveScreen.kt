@@ -21,6 +21,7 @@ import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteConfirmSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeletedToast
@@ -192,6 +193,12 @@ internal fun ArchiveScreen(
                     }
                 }
             }
+
+            ArchiveBottomDim(
+                isBottomBarVisible = !uiState.isSelectionMode,
+                bottomInset = innerPadding.calculateBottomPadding(),
+                modifier = Modifier.align(alignment = Alignment.BottomCenter),
+            )
 
             ArchiveDeletedToast(
                 visible = uiState.pendingDeletion != null,
