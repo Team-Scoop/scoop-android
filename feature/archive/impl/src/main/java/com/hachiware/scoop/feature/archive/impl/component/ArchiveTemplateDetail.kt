@@ -76,7 +76,8 @@ private val BottomPadding = ScoopSpacing.spacing16
 private val MinGap = ScoopSpacing.spacing8
 private val PreviewComfortableHeight = 200.dp
 private val PreviewMinHeight = 48.dp
-private val FixedContentHeight = TopBarHeight + StickerSectionHeight + ScoopSize.buttonMd + BottomPadding
+private val FixedContentHeight =
+    TopBarHeight + StickerSectionHeight + ScoopSize.buttonMd + BottomPadding
 private val GapsHeight = PreviewTopGap + PreviewBottomGap + StickerToButtonGap
 private val MinContentHeight = FixedContentHeight + MinGap * 3 + PreviewMinHeight
 
@@ -200,7 +201,12 @@ private fun SharedTransitionScope.TemplateDetailContent(
                 )
             }
 
-            VerticalSpacer(height = shrunkGap(gap = PreviewBottomGap, contentHeight = contentHeight))
+            VerticalSpacer(
+                height = shrunkGap(
+                    gap = PreviewBottomGap,
+                    contentHeight = contentHeight
+                )
+            )
 
             // 스티커를 늦게 불러와도 이미지 크기가 바뀌지 않도록 자리를 잡아 둔다.
             Box(
@@ -212,7 +218,12 @@ private fun SharedTransitionScope.TemplateDetailContent(
                 if (stickers != null) AppliedStickers(stickers = stickers)
             }
 
-            VerticalSpacer(height = shrunkGap(gap = StickerToButtonGap, contentHeight = contentHeight))
+            VerticalSpacer(
+                height = shrunkGap(
+                    gap = StickerToButtonGap,
+                    contentHeight = contentHeight
+                )
+            )
 
             ScoopActionButton(
                 text = "내 사진으로 꾸미기",
@@ -245,7 +256,11 @@ private fun SharedTransitionScope.TemplateDetailContent(
 /** 화면이 낮을 때 [gap]을 [MinGap]까지 줄인다. 남는 높이는 이미지가 쓴다. */
 private fun shrunkGap(gap: Dp, contentHeight: Dp): Dp {
     val roomForGaps = contentHeight - FixedContentHeight - PreviewComfortableHeight
-    return lerp(start = MinGap, stop = gap, fraction = (roomForGaps / GapsHeight).coerceIn(range = 0f..1f))
+    return lerp(
+        start = MinGap,
+        stop = gap,
+        fraction = (roomForGaps / GapsHeight).coerceIn(range = 0f..1f)
+    )
 }
 
 @Composable
@@ -345,7 +360,12 @@ private fun ArchiveTemplateDetailPreview() {
             template = ArchivedTemplate(id = 1L, name = "이어폰 그림", mood = "MINIMAL", imageUrl = ""),
             stickersOf = {
                 List(size = 3) { index ->
-                    ArchivedTemplateSticker(id = index.toLong(), name = "스티커", mood = "MINIMAL", imageUrl = "")
+                    ArchivedTemplateSticker(
+                        id = index.toLong(),
+                        name = "스티커",
+                        mood = "MINIMAL",
+                        imageUrl = ""
+                    )
                 }
             },
             canUseStickers = true,

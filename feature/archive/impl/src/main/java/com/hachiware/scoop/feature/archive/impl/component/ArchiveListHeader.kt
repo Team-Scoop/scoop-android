@@ -44,9 +44,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.offset
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
@@ -55,12 +55,12 @@ import com.hachiware.scoop.core.designsystem.size.ScoopSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
-import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSortOrder
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
-import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 private const val ChipColorTransitionMillis = 150
 private const val ChipFadeMillis = 150
@@ -173,7 +173,8 @@ internal fun ArchiveStickerFilterChips(
         var usedWidth = 0
         val placeables = measurables.map { measurable ->
             measurable.measure(
-                constraints = constraints.copy(minWidth = 0, minHeight = 0).offset(horizontal = -usedWidth),
+                constraints = constraints.copy(minWidth = 0, minHeight = 0)
+                    .offset(horizontal = -usedWidth),
             ).also { placeable -> usedWidth += placeable.width + gap }
         }
         val contentWidth = usedWidth - gap
@@ -401,7 +402,9 @@ private fun SortButton(
 private fun ArchiveListHeaderPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing16)) {
         ArchiveListHeader(sortLabel = ArchiveSortOrder.Recent.label, onSortClick = {}) {
-            ArchiveStickerFilterChips(selectedFilter = ArchiveStickerFilter.Saved, onFilterClick = {})
+            ArchiveStickerFilterChips(
+                selectedFilter = ArchiveStickerFilter.Saved,
+                onFilterClick = {})
         }
         ArchiveListHeader(sortLabel = ArchiveSortOrder.Recent.label, onSortClick = {}) {
             ArchiveTemplateCount(templateCount = 6)

@@ -49,16 +49,25 @@ class ArchiveReducerMyStickerTest {
     @Test
     fun createClickOpensPhotoPickerOnlyOnce() {
         val first = reducer.reduce(currentState = loaded, event = ArchiveEvent.CreateStickerClicked)
-        val second = reducer.reduce(currentState = first.newState, event = ArchiveEvent.CreateStickerClicked)
+        val second =
+            reducer.reduce(currentState = first.newState, event = ArchiveEvent.CreateStickerClicked)
 
-        assertEquals(listOf(element = ArchiveSideEffect.LaunchStickerPhotoPicker), first.sideEffects)
+        assertEquals(
+            listOf(element = ArchiveSideEffect.LaunchStickerPhotoPicker),
+            first.sideEffects
+        )
         assertTrue(second.sideEffects.isEmpty())
         assertTrue(first.newState.reduce(event = ArchiveEvent.PhotoPickerClosed).canUseStickers)
     }
 
     @Test
     fun createButtonIsShownOnlyInMyStickers() {
-        val selecting = loaded.reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.MySticker, key = "1"))
+        val selecting = loaded.reduce(
+            event = ArchiveEvent.ItemLongClicked(
+                list = ArchiveList.MySticker,
+                key = "1"
+            )
+        )
         val deleted = selecting.reduce(event = ArchiveEvent.DeleteConfirmed(deletionId = 1))
 
         assertTrue(loaded.isCreateButtonVisible)

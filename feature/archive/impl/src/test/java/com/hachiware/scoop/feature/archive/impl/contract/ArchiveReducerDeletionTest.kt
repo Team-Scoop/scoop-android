@@ -53,7 +53,12 @@ class ArchiveReducerDeletionTest {
     @Test
     fun longClickResetsDeletedCount() {
         val state = loaded.delete(key = "1", deletionId = 1)
-            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "2"))
+            .reduce(
+                event = ArchiveEvent.ItemLongClicked(
+                    list = ArchiveList.SavedSticker,
+                    key = "2"
+                )
+            )
 
         assertEquals(0, state.lastDeletedCount)
     }

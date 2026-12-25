@@ -34,8 +34,8 @@ import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.size.ScoopSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
-import com.hachiware.scoop.core.resource.R as ResourceR
 import kotlin.math.roundToInt
+import com.hachiware.scoop.core.resource.R as ResourceR
 
 private const val GradientSolidStop = 0.6f
 
@@ -111,7 +111,12 @@ internal fun CreateStickerButton(
             label = "CreateStickerButtonTextAlpha",
         ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
         val scale = transition.animateFloat(
-            transitionSpec = { tween(durationMillis = ShrinkMillis, delayMillis = ShrinkDelayMillis) },
+            transitionSpec = {
+                tween(
+                    durationMillis = ShrinkMillis,
+                    delayMillis = ShrinkDelayMillis
+                )
+            },
             label = "CreateStickerButtonScale",
         ) { state -> if (state == EnterExitState.PostExit) ShrunkScale else 1f }
 
@@ -176,17 +181,19 @@ private fun ExpandingButton(
 }
 
 /** 자리는 다 펼친 너비로 잡아 오른쪽 끝을 고정하고, 원형에서 왼쪽으로 [progress]만큼 펼친다. */
-private fun Modifier.expandToLeft(progress: () -> Float): Modifier = layout { measurable, constraints ->
-    val height = ScoopSize.buttonMd.roundToPx()
-    val fullWidth = measurable.maxIntrinsicWidth(height = height)
-        .coerceAtMost(maximumValue = constraints.maxWidth)
-        .coerceAtLeast(minimumValue = height)
-    val width = height + ((fullWidth - height) * progress()).roundToInt()
-    val placeable = measurable.measure(constraints = Constraints.fixed(width = width, height = height))
-    layout(width = fullWidth, height = height) {
-        placeable.placeRelative(x = fullWidth - width, y = 0)
+private fun Modifier.expandToLeft(progress: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val height = ScoopSize.buttonMd.roundToPx()
+        val fullWidth = measurable.maxIntrinsicWidth(height = height)
+            .coerceAtMost(maximumValue = constraints.maxWidth)
+            .coerceAtLeast(minimumValue = height)
+        val width = height + ((fullWidth - height) * progress()).roundToInt()
+        val placeable =
+            measurable.measure(constraints = Constraints.fixed(width = width, height = height))
+        layout(width = fullWidth, height = height) {
+            placeable.placeRelative(x = fullWidth - width, y = 0)
+        }
     }
-}
 
 @Preview(name = "CreateStickerButton")
 @Composable

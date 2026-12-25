@@ -15,7 +15,11 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             newState = if (event.tab == currentState.selectedTab) {
                 currentState
             } else {
-                currentState.copy(selectedTab = event.tab, isSelectionMode = false, selectedKeys = emptySet())
+                currentState.copy(
+                    selectedTab = event.tab,
+                    isSelectionMode = false,
+                    selectedKeys = emptySet()
+                )
             },
         )
 
@@ -181,7 +185,11 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         if (selectedKeys.isEmpty()) return exitSelectionMode()
         return commitPendingDeletion()
             .copy(
-                pendingDeletion = ArchiveDeletion(id = deletionId, list = visibleList, keys = selectedKeys),
+                pendingDeletion = ArchiveDeletion(
+                    id = deletionId,
+                    list = visibleList,
+                    keys = selectedKeys
+                ),
                 lastDeletedCount = selectedKeys.size,
             )
             .exitSelectionMode()

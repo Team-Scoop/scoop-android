@@ -102,12 +102,13 @@ internal data class ArchiveUiState(
     val isAllSelected: Boolean
         get() = visibleKeys.isNotEmpty() && selectedKeys.containsAll(visibleKeys)
 
-    private fun <T> List<T>.sortedBySavedTime(savedAtMillis: (T) -> Long): List<T> = when (stickerSortOrder) {
-        ArchiveSortOrder.Recent -> sortedByDescending(selector = savedAtMillis)
-        // TODO: 스티커를 쓴 횟수를 알 수 있게 되면 많이 쓴 순으로 정렬한다. 그전까지는 최근 순으로 보여 준다.
-        ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
-        ArchiveSortOrder.Oldest -> sortedBy(selector = savedAtMillis)
-    }
+    private fun <T> List<T>.sortedBySavedTime(savedAtMillis: (T) -> Long): List<T> =
+        when (stickerSortOrder) {
+            ArchiveSortOrder.Recent -> sortedByDescending(selector = savedAtMillis)
+            // TODO: 스티커를 쓴 횟수를 알 수 있게 되면 많이 쓴 순으로 정렬한다. 그전까지는 최근 순으로 보여 준다.
+            ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
+            ArchiveSortOrder.Oldest -> sortedBy(selector = savedAtMillis)
+        }
 
     private fun hiddenKeys(list: ArchiveList): Set<String> =
         removedKeys[list].orEmpty() + pendingDeletion?.takeIf { it.list == list }?.keys.orEmpty()

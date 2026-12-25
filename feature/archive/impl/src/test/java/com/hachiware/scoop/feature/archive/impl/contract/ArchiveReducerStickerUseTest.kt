@@ -47,7 +47,13 @@ class ArchiveReducerStickerUseTest {
     }
 
     private fun useClicked(key: String): ArchiveEvent = ArchiveEvent.StickerUseClicked(
-        stickers = listOf(element = ArchiveStickerItem(key = key, imageModel = "", contentDescription = "")),
+        stickers = listOf(
+            element = ArchiveStickerItem(
+                key = key,
+                imageModel = "",
+                contentDescription = ""
+            )
+        ),
     )
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =

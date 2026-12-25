@@ -66,8 +66,8 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
-import java.io.File
 import kotlinx.coroutines.delay
+import java.io.File
 
 /** 삭제 토스트가 내려가기 시작한 뒤 만들기 버튼이 나타나기까지의 시간. 토스트가 사라지는 약 300ms를 포함한다. */
 private const val CreateButtonReturnDelayMillis = 500L
@@ -168,7 +168,11 @@ internal fun ArchiveScreen(
                 .graphicsLayer {
                     val radius = ScoopBlur.blur60.toPx() * backgroundBlurProgress.value
                     renderEffect = if (radius > 0f) {
-                        BlurEffect(radiusX = radius, radiusY = radius, edgeTreatment = TileMode.Clamp)
+                        BlurEffect(
+                            radiusX = radius,
+                            radiusY = radius,
+                            edgeTreatment = TileMode.Clamp
+                        )
                     } else {
                         null
                     }
@@ -297,15 +301,15 @@ internal fun ArchiveScreen(
 
                 CreateStickerButton(
                     visible = uiState.isCreateButtonVisible &&
-                        isDeletedToastCleared.value &&
-                        isMyStickerListSettled.value,
+                            isDeletedToastCleared.value &&
+                            isMyStickerListSettled.value,
                     onClick = onCreateStickerClick,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomEnd)
                         .padding(
                             end = ScoopLayout.screenPadding,
                             bottom = innerPadding.calculateBottomPadding() +
-                                ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
+                                    ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
                         ),
                 )
 
@@ -320,14 +324,14 @@ internal fun ArchiveScreen(
                 // 미리보기나 상세가 열려 있으면 그 안에서 안내한다. 프로세스가 다시 만들어지면 둘 다 닫혀 있다.
                 ArchiveStickerLoadFailedToast(
                     visible = uiState.stickerUse == ArchiveStickerUse.Failed &&
-                        uiState.previewKey == null &&
-                        uiState.openTemplateKey == null,
+                            uiState.previewKey == null &&
+                            uiState.openTemplateKey == null,
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
                         .padding(horizontal = ScoopLayout.screenPadding)
                         .padding(
                             bottom = innerPadding.calculateBottomPadding() +
-                                ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
+                                    ScoopBottomBarDefaults.ReservedBottomSpace + ScoopSpacing.spacing16,
                         ),
                 )
 
@@ -380,7 +384,7 @@ internal fun ArchiveScreen(
 
     if (uiState.isDeleteConfirmVisible) {
         val isMySticker = uiState.selectedTab == ArchiveTab.Sticker &&
-            uiState.stickerFilter == ArchiveStickerFilter.Mine
+                uiState.stickerFilter == ArchiveStickerFilter.Mine
         ArchiveDeleteConfirmSheet(
             itemName = uiState.selectedTab.label,
             itemCount = uiState.selectedKeys.size,

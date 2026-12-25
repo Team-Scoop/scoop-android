@@ -104,7 +104,9 @@ class ArchiveDemoActivity : ComponentActivity() {
                                         )
                                     },
                                     onStickerImagePicked = openIntake,
-                                    onBottomBarVisibilityChange = { visible -> isBottomBarVisible = visible },
+                                    onBottomBarVisibilityChange = { visible ->
+                                        isBottomBarVisible = visible
+                                    },
                                 )
                                 registerEditScreen(
                                     onBackClick = { backStack.removeLastOrNull() },

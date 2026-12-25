@@ -9,7 +9,12 @@ class ArchiveReducerPreviewTest {
 
     @Test
     fun clickingStickerOpensPreview() {
-        val state = ArchiveUiState().reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.SavedSticker, key = "1"))
+        val state = ArchiveUiState().reduce(
+            event = ArchiveEvent.ItemClicked(
+                list = ArchiveList.SavedSticker,
+                key = "1"
+            )
+        )
 
         assertEquals("1", state.previewKey)
     }
@@ -17,7 +22,12 @@ class ArchiveReducerPreviewTest {
     @Test
     fun clickingStickerInSelectionModeOnlyTogglesSelection() {
         val state = ArchiveUiState()
-            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "1"))
+            .reduce(
+                event = ArchiveEvent.ItemLongClicked(
+                    list = ArchiveList.SavedSticker,
+                    key = "1"
+                )
+            )
             .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.SavedSticker, key = "2"))
 
         assertEquals(setOf("1", "2"), state.selectedKeys)

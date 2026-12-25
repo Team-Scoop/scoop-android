@@ -37,7 +37,8 @@ internal fun List<String>.readableFilePaths(): List<String> =
 internal suspend fun copyStickerToClipboard(context: Context, sticker: ArchiveStickerItem) {
     // 나만의 스티커 파일은 FileProvider가 내줄 수 없는 곳에 있어 캐시에 옮겨 담는다.
     val file = cacheStickerImage(context = context, sticker = sticker) ?: return
-    val uri = FileProvider.getUriForFile(context, context.packageName + FileProviderAuthoritySuffix, file)
+    val uri =
+        FileProvider.getUriForFile(context, context.packageName + FileProviderAuthoritySuffix, file)
     context.getSystemService(ClipboardManager::class.java)
         ?.setPrimaryClip(ClipData.newUri(context.contentResolver, sticker.contentDescription, uri))
 }

@@ -11,11 +11,17 @@ import org.junit.Test
 class ArchiveReducerTemplateDetailTest {
     private val reducer = ArchiveReducer()
     private val template = ArchivedTemplate(id = 1L, name = "템플릿", mood = "MINIMAL", imageUrl = "")
-    private val templateTab = ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(element = template))
+    private val templateTab =
+        ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(element = template))
 
     @Test
     fun clickingTemplateOpensDetailAndHidesBottomBar() {
-        val state = templateTab.reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.Template, key = "1"))
+        val state = templateTab.reduce(
+            event = ArchiveEvent.ItemClicked(
+                list = ArchiveList.Template,
+                key = "1"
+            )
+        )
 
         assertEquals(template, state.openTemplate)
         assertFalse(state.isBottomBarVisible)
@@ -34,11 +40,21 @@ class ArchiveReducerTemplateDetailTest {
     @Test
     fun closingDetailKeepsLoadedStickers() {
         val stickers = listOf(
-            element = ArchivedTemplateSticker(id = 1L, name = "스티커", mood = "MINIMAL", imageUrl = ""),
+            element = ArchivedTemplateSticker(
+                id = 1L,
+                name = "스티커",
+                mood = "MINIMAL",
+                imageUrl = ""
+            ),
         )
         val state = templateTab
             .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.Template, key = "1"))
-            .reduce(event = ArchiveEvent.TemplateStickersLoaded(templateKey = "1", stickers = stickers))
+            .reduce(
+                event = ArchiveEvent.TemplateStickersLoaded(
+                    templateKey = "1",
+                    stickers = stickers
+                )
+            )
             .reduce(event = ArchiveEvent.TemplateDetailClosed)
 
         assertNull(state.openTemplate)
@@ -50,7 +66,12 @@ class ArchiveReducerTemplateDetailTest {
     fun clickFromInactiveListIsIgnored() {
         val state = templateTab
             .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.MySticker, key = "1"))
-            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "1"))
+            .reduce(
+                event = ArchiveEvent.ItemLongClicked(
+                    list = ArchiveList.SavedSticker,
+                    key = "1"
+                )
+            )
 
         assertEquals(templateTab, state)
     }

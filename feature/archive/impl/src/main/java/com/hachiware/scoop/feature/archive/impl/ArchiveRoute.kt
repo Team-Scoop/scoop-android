@@ -75,7 +75,10 @@ internal fun ArchiveRoute(
     ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
 
     BackHandler(enabled = uiState.isSelectionMode, onBack = viewModel::onSelectionCancel)
-    BackHandler(enabled = uiState.openTemplateKey != null, onBack = viewModel::onTemplateDetailClose)
+    BackHandler(
+        enabled = uiState.openTemplateKey != null,
+        onBack = viewModel::onTemplateDetailClose
+    )
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
