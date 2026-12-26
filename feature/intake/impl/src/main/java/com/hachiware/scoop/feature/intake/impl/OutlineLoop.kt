@@ -31,7 +31,8 @@ internal class OutlineLoop(outline: List<Offset>, pointCount: Int) {
     init {
         val resampled = resample(points = outline + outline.first(), count = pointCount)
             .dropLast(n = 1)
-        val oriented = if (signedArea(points = resampled) > 0f) resampled.asReversed() else resampled
+        val oriented =
+            if (signedArea(points = resampled) > 0f) resampled.asReversed() else resampled
         val start = oriented.indices.maxBy { oriented[it].x - oriented[it].y }
         points = oriented.drop(n = start) + oriented.take(n = start)
     }

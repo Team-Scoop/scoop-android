@@ -21,7 +21,11 @@ class BackdropTest {
     @Test
     fun gradientBackdropIsErased() {
         val backdrop = backdropOf { x, y ->
-            if (x in 40..59 && y in 40..59) Black else argb(red = 255 - x, green = 180 + y / 2, blue = 220)
+            if (x in 40..59 && y in 40..59) Black else argb(
+                red = 255 - x,
+                green = 180 + y / 2,
+                blue = 220
+            )
         }
 
         assertEquals(BackdropKind.Gradient, backdrop.kind)

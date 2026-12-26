@@ -221,7 +221,8 @@ internal class ObjectExtractor @Inject constructor(
     private fun refineFromColor(image: Bitmap, crop: PixelRect, selected: Mask): Mask {
         val inner = selected.innerPoints(rect = crop, gridSize = ColorHintGridSize)
         val hints = inner.map { it.toHint(crop = crop, isPositive = true) } +
-            selected.backdropPoints(crop = crop).map { it.toHint(crop = crop, isPositive = false) }
+                selected.backdropPoints(crop = crop)
+                    .map { it.toHint(crop = crop, isPositive = false) }
         return segmentCrop(image = image, crop = crop, strokes = hints.map { it.toStroke() })
             .keepSelected(seeds = inner.mapNotNull { it.relativeTo(rect = crop) })
             .fillHoles()
@@ -364,11 +365,12 @@ private fun Hint.toStroke(): Stroke = strokeOf(
     points = listOf(element = point),
 )
 
-private fun strokeOf(brushMode: Stroke.BrushMode, points: List<ImagePoint>): Stroke = Stroke.builder()
-    .setBrushMode(brushMode)
-    .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
-    .setCompleted(true)
-    .build()
+private fun strokeOf(brushMode: Stroke.BrushMode, points: List<ImagePoint>): Stroke =
+    Stroke.builder()
+        .setBrushMode(brushMode)
+        .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
+        .setCompleted(true)
+        .build()
 
 private fun InteractiveSegmenter.analyze(image: Bitmap) {
     // 입력 MPImage를 close하면 원본 비트맵이 recycle되므로 닫지 않는다.

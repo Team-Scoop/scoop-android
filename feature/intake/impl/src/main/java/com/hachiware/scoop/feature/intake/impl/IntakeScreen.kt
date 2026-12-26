@@ -477,7 +477,7 @@ private suspend fun PointerInputScope.detectPrompt(
     }
     if (isCompleted) {
         val isTooShort = points.maxOf { it.x } - points.minOf { it.x } < MinDragSpan &&
-            points.maxOf { it.y } - points.minOf { it.y } < MinDragSpan
+                points.maxOf { it.y } - points.minOf { it.y } < MinDragSpan
         onComplete(
             if (isTooShort) {
                 Prompt.Tap(point = start)

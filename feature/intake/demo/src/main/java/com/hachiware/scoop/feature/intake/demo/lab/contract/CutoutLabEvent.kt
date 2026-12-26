@@ -26,6 +26,7 @@ internal sealed interface CutoutLabEvent {
         override val photoId: Int,
         val preparation: Preparation,
     ) : WorkEvent
+
     data class PreparationFailed(override val photoId: Int) : WorkEvent
 
     /** [prompt]는 객체를 찾는 데 쓴 입력이다. */
@@ -34,6 +35,7 @@ internal sealed interface CutoutLabEvent {
         val prompt: Prompt,
         val result: CutoutResult,
     ) : WorkEvent
+
     data class ObjectNotFound(override val photoId: Int) : WorkEvent
     data class ExtractionFailed(override val photoId: Int) : WorkEvent
 }

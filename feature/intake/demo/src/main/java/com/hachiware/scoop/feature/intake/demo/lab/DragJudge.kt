@@ -77,12 +77,12 @@ internal fun judgeDrag(
 
     val factor = if (previous == DragShape.Lasso) LassoKeepFactor else 1f
     val isPaint = roundness * factor < MinLassoRoundness ||
-        gapRatio >= OpenGapRatio * factor ||
-        fillRatio * factor < MinLassoFillRatio
+            gapRatio >= OpenGapRatio * factor ||
+            fillRatio * factor < MinLassoFillRatio
     return DragJudgement(
         shape = if (isPaint) DragShape.Paint else DragShape.Lasso,
         isAmbiguous = !isPaint &&
-            (gapRatio > ClosedGapRatio || fillRatio < ClearLassoFillRatio),
+                (gapRatio > ClosedGapRatio || fillRatio < ClearLassoFillRatio),
         gapRatio = gapRatio,
         fillRatio = fillRatio,
         roundness = roundness,
@@ -120,7 +120,12 @@ private fun List<PathPoint>.convexHull(): List<PathPoint> {
 private fun List<PathPoint>.hullSide(): List<PathPoint> {
     val side = mutableListOf<PathPoint>()
     for (point in this) {
-        while (side.size >= 2 && turn(from = side[side.size - 2], via = side.last(), to = point) <= 0f) {
+        while (side.size >= 2 && turn(
+                from = side[side.size - 2],
+                via = side.last(),
+                to = point
+            ) <= 0f
+        ) {
             side.removeAt(index = side.lastIndex)
         }
         side.add(element = point)

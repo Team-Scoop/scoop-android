@@ -65,8 +65,8 @@ internal class CutoutLabViewModel @Inject constructor(
             }
             log(
                 title = "추출 ${uiState.value.index + 1}번 입력=${usedPrompt::class.simpleName} " +
-                    "방식=${result.source.label} 확대=${result.crop != null} " +
-                    "일치도=${result.agreement}",
+                        "방식=${result.source.label} 확대=${result.crop != null} " +
+                        "일치도=${result.agreement}",
                 times = result.times,
             )
             sendEvent(

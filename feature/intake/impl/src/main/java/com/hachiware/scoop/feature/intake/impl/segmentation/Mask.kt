@@ -31,7 +31,10 @@ internal data class PixelRect(val left: Int, val top: Int, val right: Int, val b
 internal data class PixelPoint(val x: Int, val y: Int)
 
 internal fun opacityOf(confidence: Float): Float =
-    ((confidence - EdgeStart) / (EdgeEnd - EdgeStart)).coerceIn(minimumValue = 0f, maximumValue = 1f)
+    ((confidence - EdgeStart) / (EdgeEnd - EdgeStart)).coerceIn(
+        minimumValue = 0f,
+        maximumValue = 1f
+    )
 
 /** 사방으로 긴 변의 [ratio]만큼 넓히고 이미지 안으로 자른다. */
 internal fun PixelRect.expand(ratio: Float, imageWidth: Int, imageHeight: Int): PixelRect {
@@ -47,9 +50,9 @@ internal fun PixelRect.expand(ratio: Float, imageWidth: Int, imageHeight: Int): 
 /** [rect]의 변에 닿아 잘렸을 수 있으면 true. 사진의 끝과 겹치는 변은 더 넓힐 수 없으므로 뺀다. */
 internal fun PixelRect.isClippedBy(rect: PixelRect, imageWidth: Int, imageHeight: Int): Boolean =
     (left <= rect.left && rect.left > 0) ||
-        (top <= rect.top && rect.top > 0) ||
-        (right >= rect.right && rect.right < imageWidth) ||
-        (bottom >= rect.bottom && rect.bottom < imageHeight)
+            (top <= rect.top && rect.top > 0) ||
+            (right >= rect.right && rect.right < imageWidth) ||
+            (bottom >= rect.bottom && rect.bottom < imageHeight)
 
 /**
  * [seeds]와 이어진 조각만 남긴다. 어느 조각에도 닿지 않으면 가장 넓은 조각을 남긴다.
@@ -206,9 +209,9 @@ internal fun Mask.innerPoints(rect: PixelRect, gridSize: Int): List<PixelPoint> 
             depths = depths,
             rect = rect,
             columns = cell % gridSize * rect.width / gridSize until
-                (cell % gridSize + 1) * rect.width / gridSize,
+                    (cell % gridSize + 1) * rect.width / gridSize,
             rows = cell / gridSize * rect.height / gridSize until
-                (cell / gridSize + 1) * rect.height / gridSize,
+                    (cell / gridSize + 1) * rect.height / gridSize,
             minDepth = MinInnerDepth,
         )
     }

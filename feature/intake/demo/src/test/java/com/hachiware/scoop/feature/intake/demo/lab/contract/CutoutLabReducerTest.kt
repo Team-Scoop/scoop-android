@@ -75,7 +75,8 @@ class CutoutLabReducerTest {
 
     @Test
     fun resultsOfThePreviousPhotoAreIgnored() {
-        val preparing = CutoutLabUiState(imageUris = listOf("a", "b"), photoId = 2, isPreparing = true)
+        val preparing =
+            CutoutLabUiState(imageUris = listOf("a", "b"), photoId = 2, isPreparing = true)
         val lateEvents = listOf(
             CutoutLabEvent.ImageLoaded(photoId = 1, image = image),
             CutoutLabEvent.PreparationFinished(photoId = 1, preparation = preparation()),

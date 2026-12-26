@@ -97,12 +97,13 @@ internal fun Pieces.toMask(selected: Set<Int>): Mask {
         height = mask.height,
         values = FloatArray(size = labels.size) { index ->
             val x = index % width
-            val isKept = isSelected[labels[index]] || mask.values[index] > 0f && labels[index] == 0 && (
-                x > 0 && isSelected[labels[index - 1]] ||
-                    x < width - 1 && isSelected[labels[index + 1]] ||
-                    index >= width && isSelected[labels[index - width]] ||
-                    index < labels.size - width && isSelected[labels[index + width]]
-                )
+            val isKept =
+                isSelected[labels[index]] || mask.values[index] > 0f && labels[index] == 0 && (
+                        x > 0 && isSelected[labels[index - 1]] ||
+                                x < width - 1 && isSelected[labels[index + 1]] ||
+                                index >= width && isSelected[labels[index - width]] ||
+                                index < labels.size - width && isSelected[labels[index + width]]
+                        )
             if (isKept) mask.values[index] else 0f
         },
     )
@@ -177,11 +178,11 @@ private fun Pieces.areNear(
 
 private fun PixelRect.isWithin(rect: PixelRect, distance: Float): Boolean =
     right > rect.left - distance && left < rect.right + distance &&
-        bottom > rect.top - distance && top < rect.bottom + distance
+            bottom > rect.top - distance && top < rect.bottom + distance
 
 private fun PixelPoint.isWithin(rect: PixelRect, distance: Float): Boolean =
     x >= rect.left - distance && x < rect.right + distance &&
-        y >= rect.top - distance && y < rect.bottom + distance
+            y >= rect.top - distance && y < rect.bottom + distance
 
 private fun Pieces.edgeOf(label: Int): List<PixelPoint> {
     val rect = bounds[label]
@@ -190,10 +191,10 @@ private fun Pieces.edgeOf(label: Int): List<PixelPoint> {
         (rect.left until rect.right).mapNotNull { x ->
             val index = y * width + x
             val isEdge = labels[index] == label && (
-                x == rect.left || x == rect.right - 1 || y == rect.top || y == rect.bottom - 1 ||
-                    labels[index - 1] != label || labels[index + 1] != label ||
-                    labels[index - width] != label || labels[index + width] != label
-                )
+                    x == rect.left || x == rect.right - 1 || y == rect.top || y == rect.bottom - 1 ||
+                            labels[index - 1] != label || labels[index + 1] != label ||
+                            labels[index - width] != label || labels[index + width] != label
+                    )
             if (isEdge) PixelPoint(x = x, y = y) else null
         }
     }

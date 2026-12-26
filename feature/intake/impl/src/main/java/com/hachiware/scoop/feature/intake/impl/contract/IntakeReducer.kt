@@ -93,7 +93,10 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
                         selection = null,
                         error = null,
                     ),
-                    sideEffect = IntakeSideEffect.ExtractObject(image = image, prompt = event.prompt),
+                    sideEffect = IntakeSideEffect.ExtractObject(
+                        image = image,
+                        prompt = event.prompt
+                    ),
                 )
             }
         }

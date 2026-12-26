@@ -18,6 +18,7 @@ internal sealed interface IntakeEvent {
         val cutout: Cutout,
         val contours: List<List<ImagePoint>>,
     ) : IntakeEvent
+
     data object ObjectNotFound : IntakeEvent
     data object ExtractionFailed : IntakeEvent
 }

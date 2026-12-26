@@ -283,7 +283,8 @@ internal class CutoutPipeline @Inject constructor(
 
         val inner = selected.innerPoints(rect = crop, gridSize = ColorHintGridSize)
         val hints = inner.map { it.toHint(crop = crop, isPositive = true) } +
-            selected.backdropPoints(crop = crop).map { it.toHint(crop = crop, isPositive = false) }
+                selected.backdropPoints(crop = crop)
+                    .map { it.toHint(crop = crop, isPositive = false) }
         val refined = times.measure(label = "2차 분할") {
             segmenter.segment(image = cropped, strokes = hints.map { it.toStroke() })
         }
@@ -327,7 +328,7 @@ internal class CutoutPipeline @Inject constructor(
             .expand(ratio = CropMarginRatio, imageWidth = image.width, imageHeight = image.height)
             .takeIf {
                 options.isRefineEnabled &&
-                    it.area <= image.width.toLong() * image.height * MaxCropAreaRatio
+                        it.area <= image.width.toLong() * image.height * MaxCropAreaRatio
             }
 
         val refined = crop?.let {
@@ -539,11 +540,12 @@ private fun Hint.toStroke(): Stroke = strokeOf(
     points = listOf(element = point),
 )
 
-private fun strokeOf(brushMode: Stroke.BrushMode, points: List<PromptPoint>): Stroke = Stroke.builder()
-    .setBrushMode(brushMode)
-    .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
-    .setCompleted(true)
-    .build()
+private fun strokeOf(brushMode: Stroke.BrushMode, points: List<PromptPoint>): Stroke =
+    Stroke.builder()
+        .setBrushMode(brushMode)
+        .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
+        .setCompleted(true)
+        .build()
 
 private fun InteractiveSegmenter.analyze(image: Bitmap) {
     // 입력 MPImage를 close하면 원본 비트맵이 recycle되므로 닫지 않는다.

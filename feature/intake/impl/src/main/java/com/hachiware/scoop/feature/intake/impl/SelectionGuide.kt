@@ -229,8 +229,9 @@ private fun GuideFinger(
     Canvas(modifier = modifier) {
         val touch = areaBounds.center
         val tip = Offset(x = FingerTouchX, y = FingerTouchY) *
-            (vector.defaultWidth.toPx() / vector.viewportWidth)
+                (vector.defaultWidth.toPx() / vector.viewportWidth)
         val pressScale = scale()
+
         // 검지 끝을 누른 자리에 둔 채 아이콘 크기를 바꾼다.
         fun onScreen(iconPoint: Offset) = touch + (iconPoint - tip) * pressScale
         val origin = onScreen(iconPoint = Offset.Zero)

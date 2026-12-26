@@ -25,15 +25,24 @@ class OutlineLoopTest {
     fun atTurnWrapsAroundTheLoop() {
         val points = OutlineLoop(outline = circle(), pointCount = 400).points
 
-        assertNear(expected = points.atTurn(position = 0.75f), actual = points.atTurn(position = -0.25f))
-        assertNear(expected = points.atTurn(position = 0.3f), actual = points.atTurn(position = 1.3f))
+        assertNear(
+            expected = points.atTurn(position = 0.75f),
+            actual = points.atTurn(position = -0.25f)
+        )
+        assertNear(
+            expected = points.atTurn(position = 0.3f),
+            actual = points.atTurn(position = 1.3f)
+        )
     }
 
     @Test
     fun outwardDirectionsLeaveTheObjectForBothTurns() {
         for (loop in listOf(circle(), circle().asReversed())) {
             outwardDirections(loop = loop).forEachIndexed { index, direction ->
-                assertNear(expected = (loop[index] - Center) / Radius * 10f, actual = direction * 10f)
+                assertNear(
+                    expected = (loop[index] - Center) / Radius * 10f,
+                    actual = direction * 10f
+                )
             }
         }
     }
@@ -61,7 +70,10 @@ class OutlineLoopTest {
             for (step in 0..20) {
                 val points = wave(contours = listOf(element = contour), sweep = step / 20f)
                 for (end in listOf(points.first(), points.last())) {
-                    assertTrue("$end", outsideDistance(point = end, convex = contour) >= Clearance - 1f)
+                    assertTrue(
+                        "$end",
+                        outsideDistance(point = end, convex = contour) >= Clearance - 1f
+                    )
                 }
             }
         }

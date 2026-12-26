@@ -42,8 +42,8 @@ internal fun dragPromptOf(points: List<ImagePoint>, width: Int, height: Int): Pr
     val fillRatio = (path.enclosedArea() / hullArea) / ((length + gap) / hullLength)
     val roundness = 4 * PI * hullArea / (hullLength * hullLength)
     val isPaint = roundness < MinLassoRoundness ||
-        gap >= length * OpenGapRatio ||
-        fillRatio < MinLassoFillRatio
+            gap >= length * OpenGapRatio ||
+            fillRatio < MinLassoFillRatio
     return if (isPaint) Prompt.Paint(points = points) else Prompt.Lasso(points = points)
 }
 
@@ -68,7 +68,12 @@ internal fun List<PathPoint>.convexHull(): List<PathPoint> {
 private fun List<PathPoint>.hullSide(): List<PathPoint> {
     val side = mutableListOf<PathPoint>()
     for (point in this) {
-        while (side.size >= 2 && turn(from = side[side.size - 2], via = side.last(), to = point) <= 0f) {
+        while (side.size >= 2 && turn(
+                from = side[side.size - 2],
+                via = side.last(),
+                to = point
+            ) <= 0f
+        ) {
             side.removeAt(index = side.lastIndex)
         }
         side.add(element = point)

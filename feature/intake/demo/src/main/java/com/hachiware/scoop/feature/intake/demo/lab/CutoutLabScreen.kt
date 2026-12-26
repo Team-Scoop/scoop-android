@@ -398,7 +398,7 @@ private suspend fun PointerInputScope.detectPrompt(
     onDraw(null)
     if (!isCompleted) return@awaitEachGesture
     val isTooShort = points.maxOf { it.x } - points.minOf { it.x } < MinDragSpan &&
-        points.maxOf { it.y } - points.minOf { it.y } < MinDragSpan
+            points.maxOf { it.y } - points.minOf { it.y } < MinDragSpan
     if (isTooShort) onTap(start) else onDrag(path)
 }
 

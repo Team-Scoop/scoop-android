@@ -77,7 +77,12 @@ internal fun DetailActionBar(
     }
 }
 
-@Preview(name = "DetailActionBar", widthDp = 360, showBackground = true, backgroundColor = 0xFF090A0C)
+@Preview(
+    name = "DetailActionBar",
+    widthDp = 360,
+    showBackground = true,
+    backgroundColor = 0xFF090A0C
+)
 @Composable
 private fun DetailActionBarPreview() {
     DetailActionBar(

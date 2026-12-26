@@ -109,9 +109,9 @@ private fun eraseBackdrop(
     val values = FloatArray(size = pixels.size) { index ->
         val x = index % width
         val isOnEdge = (x > 0 && isOutside[index - 1] != isOutside[index]) ||
-            (x < width - 1 && isOutside[index + 1] != isOutside[index]) ||
-            (index >= width && isOutside[index - width] != isOutside[index]) ||
-            (index < pixels.size - width && isOutside[index + width] != isOutside[index])
+                (x < width - 1 && isOutside[index + 1] != isOutside[index]) ||
+                (index >= width && isOutside[index - width] != isOutside[index]) ||
+                (index < pixels.size - width && isOutside[index + width] != isOutside[index])
         val confidence = distances[index] / (ObjectDistance * 2)
         when {
             !isOnEdge -> if (isOutside[index]) 0f else 1f
