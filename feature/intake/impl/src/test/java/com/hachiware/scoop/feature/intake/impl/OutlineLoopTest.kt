@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -16,18 +15,18 @@ class OutlineLoopTest {
             val loop = OutlineLoop(outline = outline, pointCount = 400)
 
             // 화면 좌표는 아래로 갈수록 y가 커진다.
-            assertNear(expected = at(degrees = -45), actual = loop.pointAt(position = 0f))
-            assertNear(expected = at(degrees = -135), actual = loop.pointAt(position = 0.25f))
-            assertNear(expected = at(degrees = 135), actual = loop.pointAt(position = 0.5f))
+            assertNear(expected = at(degrees = -45), actual = loop.points.atTurn(position = 0f))
+            assertNear(expected = at(degrees = -135), actual = loop.points.atTurn(position = 0.25f))
+            assertNear(expected = at(degrees = 135), actual = loop.points.atTurn(position = 0.5f))
         }
     }
 
     @Test
-    fun pointAtWrapsAroundTheLoop() {
-        val loop = OutlineLoop(outline = circle(), pointCount = 400)
+    fun atTurnWrapsAroundTheLoop() {
+        val points = OutlineLoop(outline = circle(), pointCount = 400).points
 
-        assertNear(expected = loop.pointAt(position = 0.75f), actual = loop.pointAt(position = -0.25f))
-        assertNear(expected = loop.pointAt(position = 0.3f), actual = loop.pointAt(position = 1.3f))
+        assertNear(expected = points.atTurn(position = 0.75f), actual = points.atTurn(position = -0.25f))
+        assertNear(expected = points.atTurn(position = 0.3f), actual = points.atTurn(position = 1.3f))
     }
 
     @Test
@@ -41,19 +40,40 @@ class OutlineLoopTest {
 
     @Test
     fun waveBendsIntoSShapeThroughTheCenter() {
-        val boundary = waveBoundary(contours = listOf(element = circle()))
-        val points = List(size = 65) { boundary.wavePoint(sweep = 0.5f, fraction = it / 64f) }
+        val points = wave(contours = listOf(element = circle()), sweep = 0.5f)
 
-        // 양 끝은 마주 보는 테두리 위에 있고, 가운데는 중심을 지난다.
-        assertNear(expected = at(degrees = -135), actual = points.first())
-        assertNear(expected = at(degrees = 45), actual = points.last())
         assertNear(expected = Center, actual = points[32])
         // 두 끝을 잇는 직선의 서로 다른 쪽으로 휜다.
         val chord = points.last() - points.first()
         fun sideOf(point: Offset) =
             chord.x * (point.y - points.first().y) - chord.y * (point.x - points.first().x)
         assertTrue(sideOf(point = points[12]) * sideOf(point = points[52]) < 0f)
-        assertTrue(abs(x = sideOf(point = points[12])) > 0f)
+    }
+
+    @Test
+    fun waveEndsStayOutsideTheObject() {
+        val triangle = listOf(
+            Offset(x = 0f, y = 0f),
+            Offset(x = 400f, y = 0f),
+            Offset(x = 0f, y = 200f),
+        )
+        for (contour in listOf(circle(), triangle)) {
+            for (step in 0..20) {
+                val points = wave(contours = listOf(element = contour), sweep = step / 20f)
+                for (end in listOf(points.first(), points.last())) {
+                    assertTrue("$end", outsideDistance(point = end, convex = contour) >= Clearance - 1f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun hiddenWaveIsOutsideTheObjectBeforeAndAfterTheSweep() {
+        for (sweep in listOf(0f, 1f)) {
+            val points = wave(contours = listOf(element = circle()), sweep = sweep, hidden = 1f)
+
+            assertTrue(points.all { outsideDistance(point = it, convex = circle()) > 0f })
+        }
     }
 
     @Test
@@ -61,10 +81,10 @@ class OutlineLoopTest {
         val left = circle(center = Offset(x = 100f, y = 100f), radius = 20f)
         val right = circle(center = Offset(x = 300f, y = 100f), radius = 20f)
 
-        val points = waveBoundary(contours = listOf(left, right)).points
+        val points = (0..20).flatMap { wave(contours = listOf(left, right), sweep = it / 20f) }
 
-        assertTrue(points.minOf { it.x } < 100f)
-        assertTrue(points.maxOf { it.x } > 300f)
+        assertTrue(points.minOf { it.x } < 80f)
+        assertTrue(points.maxOf { it.x } > 320f)
     }
 
     @Test
@@ -75,6 +95,25 @@ class OutlineLoopTest {
         // 머리 바로 앞은 꼬리의 끝이라 어둡다.
         assertTrue(traceOpacity(position = 0.45f, head = 0.4f) < 0.06f)
     }
+
+    private fun wave(
+        contours: List<List<Offset>>,
+        sweep: Float,
+        hidden: Float = 0f,
+    ): List<Offset> {
+        val boundary = WaveBoundary(contours = contours, clearance = Clearance)
+        return List(size = 65) {
+            boundary.wavePoint(sweep = sweep, fraction = it / 64f, hidden = hidden)
+        }
+    }
+
+    /** 시계 방향으로 도는 볼록한 다각형 [convex]의 변에서 바깥으로 가장 멀리 떨어진 거리. */
+    private fun outsideDistance(point: Offset, convex: List<Offset>): Float =
+        convex.indices.maxOf { index ->
+            val from = convex[index]
+            val side = convex[(index + 1) % convex.size] - from
+            (side.y * (point.x - from.x) - side.x * (point.y - from.y)) / side.getDistance()
+        }
 
     private fun circle(center: Offset = Center, radius: Float = Radius): List<Offset> =
         List(size = 360) { at(degrees = it, center = center, radius = radius) }
@@ -94,5 +133,6 @@ class OutlineLoopTest {
     private companion object {
         val Center = Offset(x = 200f, y = 200f)
         const val Radius = 100f
+        const val Clearance = 15f
     }
 }

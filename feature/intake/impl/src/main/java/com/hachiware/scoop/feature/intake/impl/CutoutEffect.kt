@@ -48,7 +48,7 @@ private const val WavePointCount = 65
 private const val WaveStart = 0.275f
 private const val WaveEnd = 0.975f
 
-// 물결이 나타나고 사라지는 구간(전체 이동에 대한 비율).
+// 물결이 객체 바깥에서 들어오고 빠져나가는 구간(전체 이동에 대한 비율).
 private const val WaveFadeFraction = 0.2f
 
 /**
@@ -112,11 +112,11 @@ internal fun CutoutEffect(
                             close()
                         }
                     }
-                    val boundary = waveBoundary(contours = outlines)
-                    val waveScale = (boundary.shortSide / WaveReferenceSide.toPx())
+                    val objectSize = objectPath.getBounds().size
+                    val waveScale = (objectSize.minDimension / WaveReferenceSide.toPx())
                         .coerceIn(minimumValue = MinWaveScale, maximumValue = 1f)
                     val wave = Wave(
-                        boundary = boundary,
+                        contours = outlines,
                         width = WaveWidth.toPx() * waveScale,
                         blurRadius = WaveBlur.toPx() * waveScale,
                     )
@@ -172,7 +172,12 @@ private class Trace(loop: OutlineLoop, profile: List<Pair<Float, Float>>) {
     }
 }
 
-private class Wave(private val boundary: OutlineLoop, width: Float, blurRadius: Float) {
+private class Wave(contours: List<List<Offset>>, width: Float, blurRadius: Float) {
+    // 번짐은 흐림 반경의 두 배쯤에서 보이지 않게 된다.
+    private val boundary = WaveBoundary(
+        contours = contours,
+        clearance = width / 2f + blurRadius * 2f,
+    )
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -193,6 +198,7 @@ private class Wave(private val boundary: OutlineLoop, width: Float, blurRadius: 
             val point = boundary.wavePoint(
                 sweep = sweep,
                 fraction = index.toFloat() / (WavePointCount - 1),
+                hidden = 1f - visibility,
             )
             if (index == 0) {
                 path.moveTo(x = point.x, y = point.y)

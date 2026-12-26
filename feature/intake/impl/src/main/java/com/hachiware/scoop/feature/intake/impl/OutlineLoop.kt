@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.lerp
 import com.hachiware.scoop.feature.intake.impl.segmentation.PathPoint
 import com.hachiware.scoop.feature.intake.impl.segmentation.convexHull
 import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 // 테두리는 칸 격자를 따라 계단 모양이므로 앞뒤 이만큼의 점과 평균을 낸다.
 private const val ContourSmoothRadius = 4
@@ -19,16 +21,12 @@ private const val WaveHugLength = 0.3f
 // 물결의 양 끝에서 이 구간은 테두리에 붙어 있다.
 private const val WaveHugFraction = 0.1f
 
+// 물결의 양 끝에서 이 구간에 걸쳐 객체 바깥에서 테두리로 들어온다.
+private const val WaveTipFraction = 0.2f
+
 /** 닫힌 선을 같은 간격의 점으로 나눈 것. 화면에서 시계 반대 방향으로 돌며 오른쪽 위에서 시작한다. */
 internal class OutlineLoop(outline: List<Offset>, pointCount: Int) {
     val points: List<Offset>
-
-    /** 가로와 세로 중 짧은 쪽의 길이. */
-    val shortSide: Float
-        get() = minOf(
-            a = points.maxOf { it.x } - points.minOf { it.x },
-            b = points.maxOf { it.y } - points.minOf { it.y },
-        )
 
     init {
         val resampled = resample(points = outline + outline.first(), count = pointCount)
@@ -37,45 +35,64 @@ internal class OutlineLoop(outline: List<Offset>, pointCount: Int) {
         val start = oriented.indices.maxBy { oriented[it].x - oriented[it].y }
         points = oriented.drop(n = start) + oriented.take(n = start)
     }
-
-    /** [position]은 시작점에서 돈 바퀴 수. 한 바퀴를 넘거나 음수여도 된다. */
-    fun pointAt(position: Float): Offset {
-        val index = (position - floor(x = position)) * points.size
-        val from = index.toInt()
-        return lerp(
-            start = points[from % points.size],
-            stop = points[(from + 1) % points.size],
-            fraction = index - from,
-        )
-    }
 }
 
-/** 조각이 여럿이거나 오목해도 물결이 접히지 않도록, 전체를 볼록하게 감싼 테두리를 물결의 기준으로 삼는다. */
-internal fun waveBoundary(contours: List<List<Offset>>): OutlineLoop {
-    val hull = contours.flatten()
-        .map { PathPoint(x = it.x, y = it.y) }
-        .convexHull()
-        .map { Offset(x = it.x, y = it.y) }
-    val even = OutlineLoop(outline = hull, pointCount = WaveBoundaryPointCount).points
-    return OutlineLoop(
-        outline = smoothClosed(points = even, radius = WaveBoundarySmoothRadius),
-        pointCount = WaveBoundaryPointCount,
+/** 닫힌 선의 점마다 있는 값을 [position]에서 읽는다. [position]은 첫 점에서 돈 바퀴 수이며 음수여도 된다. */
+internal fun List<Offset>.atTurn(position: Float): Offset {
+    val index = (position - floor(x = position)) * size
+    val from = index.toInt()
+    return lerp(
+        start = this[from % size],
+        stop = this[(from + 1) % size],
+        fraction = index - from,
     )
 }
 
 /**
- * 객체를 가로지르는 물결 위의 점.
- *
- * 양 끝이 테두리를 따라가다 안쪽으로 꺾여 서로 만나므로 S자가 된다.
- *
- * @param sweep 0이면 테두리의 시작점, 1이면 맞은편에 있다.
- * @param fraction 물결의 한쪽 끝이 0, 다른 쪽 끝이 1이다.
+ * 객체를 가로지르는 물결의 기준 테두리.
+ * 조각이 여럿이거나 오목해도 물결이 접히지 않도록 전체를 볼록하게 감싼다.
+ * @param clearance 객체에서 이만큼 떨어지면 물결의 굵기와 번짐까지 보이지 않는 거리(px)
  */
-internal fun OutlineLoop.wavePoint(sweep: Float, fraction: Float): Offset = lerp(
-    start = pointAt(position = sweep / 2f + WaveHugLength * fraction),
-    stop = pointAt(position = -sweep / 2f + WaveHugLength * (1f - fraction)),
-    fraction = smoothStep(value = (fraction - WaveHugFraction) / (1f - 2f * WaveHugFraction)),
-)
+internal class WaveBoundary(contours: List<List<Offset>>, private val clearance: Float) {
+    private val points: List<Offset>
+    private val outward: List<Offset>
+
+    // 모서리를 둥글리면서 안쪽으로 들어온 가장 긴 거리.
+    private val inset: Float
+
+    init {
+        val hull = contours.flatten()
+            .map { PathPoint(x = it.x, y = it.y) }
+            .convexHull()
+            .map { Offset(x = it.x, y = it.y) }
+        val even = OutlineLoop(outline = hull, pointCount = WaveBoundaryPointCount).points
+        val rounded = smoothClosed(points = even, radius = WaveBoundarySmoothRadius)
+        inset = even.indices.maxOf { (even[it] - rounded[it]).getDistance() }
+        points = OutlineLoop(outline = rounded, pointCount = WaveBoundaryPointCount).points
+        outward = outwardDirections(loop = points)
+    }
+
+    /**
+     * 물결 위의 점.
+     * 양 끝이 테두리를 따라가다 안쪽으로 꺾여 서로 만나므로 S자가 된다. 끝은 객체 바깥에 두어 보이지 않는다.
+     * @param sweep 0이면 테두리의 시작점, 1이면 맞은편에 있다.
+     * @param fraction 물결의 한쪽 끝이 0, 다른 쪽 끝이 1이다.
+     * @param hidden 1이면 물결 전체가 객체 바깥에 있다.
+     */
+    fun wavePoint(sweep: Float, fraction: Float, hidden: Float): Offset {
+        val tip = 1f - smoothStep(value = min(a = fraction, b = 1f - fraction) / WaveTipFraction)
+        val distance = (inset + clearance) * max(a = tip, b = hidden)
+        fun edgeAt(position: Float) =
+            points.atTurn(position = position) + outward.atTurn(position = position) * distance
+        return lerp(
+            start = edgeAt(position = sweep / 2f + WaveHugLength * fraction),
+            stop = edgeAt(position = -sweep / 2f + WaveHugLength * (1f - fraction)),
+            fraction = smoothStep(
+                value = (fraction - WaveHugFraction) / (1f - 2f * WaveHugFraction),
+            ),
+        )
+    }
+}
 
 internal fun smoothStep(value: Float): Float {
     val clamped = value.coerceIn(minimumValue = 0f, maximumValue = 1f)
