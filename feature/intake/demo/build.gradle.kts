@@ -2,6 +2,7 @@ plugins {
     id("scoop.android.application")
     id("scoop.android.hilt")
     id("scoop.android.compose")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -25,4 +26,8 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.lifecycle.navigation3)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.mediapipe.tasks.vision)
+
+    testImplementation(libs.junit)
 }
