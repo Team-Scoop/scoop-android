@@ -1,3 +1,6 @@
+import groovy.json.JsonOutput
+import java.util.Properties
+
 plugins {
     id("scoop.android.application")
     id("scoop.android.compose")
@@ -7,6 +10,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val localProperties = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+    .asText.map { text -> Properties().apply { load(text.reader()) } }
+
+val kakaoNativeAppKey = providers.gradleProperty("KAKAO_NATIVE_APP_KEY")
+    .orElse(localProperties.map { properties -> properties.getProperty("KAKAO_NATIVE_APP_KEY", "").removeSurrounding(delimiter = "\"") })
+    .getOrElse("")
+
 android {
     namespace = "com.hachiware.scoop"
 
@@ -14,6 +24,12 @@ android {
         applicationId = "com.hachiware.scoop"
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "KAKAO_NATIVE_APP_KEY", JsonOutput.toJson(kakaoNativeAppKey))
+        manifestPlaceholders["KAKAO_NATIVE_APP_KEY"] = kakaoNativeAppKey
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 }
 
@@ -24,6 +40,8 @@ dependencies {
     implementation(project(":data:edit"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
+    implementation(project(path = ":domain:auth"))
+    implementation(project(path = ":data:auth"))
 
     // Baseline Profile
     baselineProfile(project(":baselineprofile"))
@@ -45,6 +63,8 @@ dependencies {
     implementation(project(":feature:splash:impl"))
     implementation(project(":feature:onboarding:api"))
     implementation(project(":feature:onboarding:impl"))
+    implementation(project(":feature:login:api"))
+    implementation(project(":feature:login:impl"))
     implementation(project(":feature:home:api"))
     implementation(project(":feature:home:impl"))
     implementation(project(":feature:archive:api"))
@@ -64,4 +84,7 @@ dependencies {
 
     // Image loading
     implementation(libs.coil.network.okhttp)
+
+    // Kakao SDK
+    implementation(libs.kakao.sdk.user)
 }

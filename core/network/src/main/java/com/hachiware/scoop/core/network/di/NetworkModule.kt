@@ -1,6 +1,8 @@
 package com.hachiware.scoop.core.network.di
 
 import com.hachiware.scoop.core.network.BuildConfig
+import com.hachiware.scoop.core.network.auth.AuthHeaderInterceptor
+import com.hachiware.scoop.core.network.auth.AuthTokenAuthenticator
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,26 +20,55 @@ import javax.inject.Singleton
 internal object NetworkModule {
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(
+        authHeaderInterceptor: AuthHeaderInterceptor,
+        authTokenAuthenticator: AuthTokenAuthenticator,
+    ): OkHttpClient {
         val builder = OkHttpClient.Builder()
+            .addInterceptor(interceptor = authHeaderInterceptor)
+            .authenticator(authenticator = authTokenAuthenticator)
         if (BuildConfig.DEBUG) {
-            val loggingInterceptor = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
-            builder.addInterceptor(loggingInterceptor)
+            builder.addInterceptor(interceptor = createLoggingInterceptor())
         }
         return builder.build()
     }
 
     @Provides
-    fun provideJson(): Json = Json.Default
+    fun provideJson(): Json = Json {
+        ignoreUnknownKeys = true
+    }
 
     @Provides
     @Singleton
     fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit =
-        Retrofit.Builder()
-            .baseUrl(BuildConfig.BASEURL)
+        createRetrofit(client = client, json = json)
+
+    @Provides
+    @Singleton
+    @UnauthenticatedRetrofit
+    fun provideUnauthenticatedRetrofit(json: Json): Retrofit {
+        val builder = OkHttpClient.Builder()
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(interceptor = createLoggingInterceptor())
+        }
+        return createRetrofit(client = builder.build(), json = json)
+    }
+
+    private fun createLoggingInterceptor(): HttpLoggingInterceptor =
+        HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+
+    private fun createRetrofit(client: OkHttpClient, json: Json): Retrofit {
+        val normalizedBaseUrl = if (BuildConfig.BASEURL.endsWith(suffix = "/")) {
+            BuildConfig.BASEURL
+        } else {
+            "${BuildConfig.BASEURL}/"
+        }
+        return Retrofit.Builder()
+            .baseUrl(normalizedBaseUrl)
             .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(json.asConverterFactory(contentType = "application/json".toMediaType()))
             .build()
+    }
 }
