@@ -119,11 +119,12 @@ internal fun ScoopNavHost() {
             onBottomBarVisibilityChange = { visible ->
                 navigationState.setBottomBarVisible(route = HomeKey, visible = visible)
             },
-            onBannerClick = { keyword, previewImageResId ->
+            onBannerClick = { keyword, templateName, previewImageUrl ->
                 navigationState.navigate(
                     route = HomeTabTemplateDetailKey(
                         keyword = keyword,
-                        previewImageResId = previewImageResId,
+                        templateName = templateName,
+                        previewImageUrl = previewImageUrl,
                     ),
                 )
             },

@@ -28,7 +28,7 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
     onSearchClick: () -> Unit = {},
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
-    onBannerClick: (String, Int) -> Unit = { _, _ -> },
+    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
     onBackClick: () -> Unit = {},
     onUseInTemplateClick: (String, List<Int>) -> Unit = { _, _ -> },
     detailMetadata: Map<String, Any> = emptyMap(),
@@ -65,7 +65,7 @@ internal fun HomeRoute(
     onSearchClick: () -> Unit,
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
-    onBannerClick: (String, Int) -> Unit = { _, _ -> },
+    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

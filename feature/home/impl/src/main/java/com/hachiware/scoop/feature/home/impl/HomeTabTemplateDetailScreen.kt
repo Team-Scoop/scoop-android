@@ -38,11 +38,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButton
@@ -107,6 +111,7 @@ internal fun HomeTabTemplateDetailScreen(
             VerticalSpacer(height = PreviewTopGap)
 
             HomeTemplatePreviewCard(
+                previewImageUrl = uiState.previewImageUrl,
                 previewImageResId = uiState.previewImageResId,
                 templateName = uiState.templateName,
                 modifier = Modifier
@@ -220,10 +225,12 @@ private fun HomeTemplateDetailTopBar(
 
 @Composable
 private fun HomeTemplatePreviewCard(
+    previewImageUrl: String?,
     previewImageResId: Int,
     templateName: String,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val density = LocalDensity.current
     val cornerRadiusPx = with(receiver = density) { ScoopRadius.radius16.toPx() }
     val foldSizePx = with(receiver = density) { PreviewFoldCornerSize.toPx() }
@@ -283,12 +290,27 @@ private fun HomeTemplatePreviewCard(
             .clip(shape = foldedCardShape)
             .background(color = ScoopColors.bgSurface),
     ) {
-        Image(
-            painter = painterResource(id = previewImageResId),
-            contentDescription = templateName,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (!previewImageUrl.isNullOrBlank()) {
+            val imageRequest = remember(key1 = previewImageUrl) {
+                ImageRequest.Builder(context = context)
+                    .data(data = previewImageUrl)
+                    .crossfade(enable = true)
+                    .build()
+            }
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = templateName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (previewImageResId != 0) {
+            Image(
+                painter = painterResource(id = previewImageResId),
+                contentDescription = templateName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         // 우측 하단 36dp 접힌 모서리 삼각형
         Box(

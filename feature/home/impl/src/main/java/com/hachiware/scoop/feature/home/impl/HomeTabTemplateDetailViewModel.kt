@@ -21,6 +21,8 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
     private val getTemplateImagesUseCase: GetTemplateImagesUseCase,
 ) : BaseViewModel<HomeTabTemplateDetailUiState, HomeTabTemplateDetailEvent, HomeTabTemplateDetailSideEffect>(
     initialState = HomeTabTemplateDetailUiState(
+        templateName = key.templateName,
+        previewImageUrl = key.previewImageUrl,
         previewImageResId = key.previewImageResId,
     ),
     reducer = HomeTabTemplateDetailReducer(),

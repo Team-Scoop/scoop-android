@@ -2,6 +2,7 @@
 plugins {
     id("scoop.android.library")
     id("scoop.android.hilt")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -9,5 +10,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:resource"))
+    implementation(project(path = ":core:network"))
+    implementation(project(path = ":core:resource"))
 }
