@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,10 +52,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabEvent
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabSideEffect
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabUiState
+import com.hachiware.scoop.feature.intake.demo.lab.contract.LabView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
@@ -80,16 +86,27 @@ internal data object CutoutLabKey : NavKey
 
 @Composable
 internal fun CutoutLabRoute(onLassoClick: () -> Unit) {
-    val viewModel = viewModel<CutoutLabViewModel>()
+    val viewModel = hiltViewModel<CutoutLabViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = MaxImageCount),
-        onResult = viewModel::openImages,
+        onResult = { uris ->
+            viewModel.sendEvent(
+                event = CutoutLabEvent.ImagesPicked(imageUris = uris.map { it.toString() }),
+            )
+        },
     )
 
+    TrackSideEffect(
+        sideEffect = viewModel.sideEffect,
+        prepareImage = viewModel::prepareImage,
+        extractObject = viewModel::extractObject,
+        logDragJudgement = viewModel::logDragJudgement,
+    )
     MaterialTheme(colorScheme = darkColorScheme()) {
         CutoutLabScreen(
             uiState = uiState,
+            sendEvent = viewModel::sendEvent,
             onPickClick = {
                 photoPicker.launch(
                     input = PickVisualMediaRequest(
@@ -98,25 +115,38 @@ internal fun CutoutLabRoute(onLassoClick: () -> Unit) {
                 )
             },
             onLassoClick = onLassoClick,
-            onIndexChange = viewModel::showImage,
-            onTap = viewModel::tap,
-            onDrag = viewModel::drag,
-            onViewChange = viewModel::changeView,
-            onOptionsChange = viewModel::changeOptions,
         )
+    }
+}
+
+@Composable
+private fun TrackSideEffect(
+    sideEffect: Flow<CutoutLabSideEffect>,
+    prepareImage: (photoId: Int, imageUri: String, method: CutoutMethod) -> Unit,
+    extractObject: (photoId: Int, image: Bitmap, prompt: Prompt, options: CutoutOptions) -> Unit,
+    logDragJudgement: (judgement: DragJudgement) -> Unit,
+) {
+    LaunchedEffect(key1 = sideEffect) {
+        sideEffect.collect { effect ->
+            when (effect) {
+                is CutoutLabSideEffect.PrepareImage ->
+                    prepareImage(effect.photoId, effect.imageUri, effect.method)
+
+                is CutoutLabSideEffect.ExtractObject ->
+                    extractObject(effect.photoId, effect.image, effect.prompt, effect.options)
+
+                is CutoutLabSideEffect.LogDragJudgement -> logDragJudgement(effect.judgement)
+            }
+        }
     }
 }
 
 @Composable
 private fun CutoutLabScreen(
     uiState: CutoutLabUiState,
+    sendEvent: (CutoutLabEvent) -> Unit,
     onPickClick: () -> Unit,
     onLassoClick: () -> Unit,
-    onIndexChange: (Int) -> Unit,
-    onTap: (PromptPoint) -> Unit,
-    onDrag: (DragPath) -> Unit,
-    onViewChange: (LabView) -> Unit,
-    onOptionsChange: (CutoutOptions) -> Unit,
 ) {
     Scaffold { innerPadding ->
         Column(
@@ -132,15 +162,15 @@ private fun CutoutLabScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(onClick = onPickClick) { Text(text = "사진 고르기") }
-                if (uiState.uris.isNotEmpty()) {
+                if (uiState.imageUris.isNotEmpty()) {
                     TextButton(
-                        onClick = { onIndexChange(uiState.index - 1) },
+                        onClick = { sendEvent(CutoutLabEvent.IndexChanged(index = uiState.index - 1)) },
                         enabled = uiState.index > 0,
                     ) { Text(text = "이전") }
-                    Text(text = "${uiState.index + 1}/${uiState.uris.size}")
+                    Text(text = "${uiState.index + 1}/${uiState.imageUris.size}")
                     TextButton(
-                        onClick = { onIndexChange(uiState.index + 1) },
-                        enabled = uiState.index < uiState.uris.lastIndex,
+                        onClick = { sendEvent(CutoutLabEvent.IndexChanged(index = uiState.index + 1)) },
+                        enabled = uiState.index < uiState.imageUris.lastIndex,
                     ) { Text(text = "다음") }
                 }
                 TextButton(onClick = onLassoClick) { Text(text = "올가미") }
@@ -162,8 +192,8 @@ private fun CutoutLabScreen(
                     else -> PromptArea(
                         image = image,
                         uiState = uiState,
-                        onTap = onTap,
-                        onDrag = onDrag,
+                        onTap = { sendEvent(CutoutLabEvent.Tapped(point = it)) },
+                        onDrag = { sendEvent(CutoutLabEvent.Dragged(path = it)) },
                     )
                 }
                 if (uiState.isBusy) CircularProgressIndicator()
@@ -172,7 +202,7 @@ private fun CutoutLabScreen(
                 LabView.entries.forEach { view ->
                     FilterChip(
                         selected = uiState.view == view,
-                        onClick = { onViewChange(view) },
+                        onClick = { sendEvent(CutoutLabEvent.ViewChanged(view = view)) },
                         label = { Text(text = view.label) },
                     )
                 }
@@ -180,7 +210,7 @@ private fun CutoutLabScreen(
             OptionChips(
                 options = uiState.options,
                 isEnabled = !uiState.isBusy,
-                onOptionsChange = onOptionsChange,
+                onOptionsChange = { sendEvent(CutoutLabEvent.OptionsChanged(options = it)) },
             )
             Text(
                 text = uiState.report(),

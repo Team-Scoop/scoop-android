@@ -2,7 +2,7 @@
 
     <application
         android:name=".IntakeDemoApplication"
-        android:label="Scoop Intake Demo"
+        android:label="Scoop Intake Playground"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".IntakeDemoActivity"

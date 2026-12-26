@@ -1,17 +1,17 @@
 package com.hachiware.scoop.feature.intake.demo.lab
 
-import android.app.Application
 import android.graphics.Bitmap
-import android.net.Uri
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabEvent
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabReducer
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabSideEffect
+import com.hachiware.scoop.feature.intake.demo.lab.contract.CutoutLabUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -19,146 +19,71 @@ import kotlin.time.DurationUnit
 
 private const val LogTag = "CutoutLab"
 
-internal enum class LabView(val label: String) {
-    Coarse(label = "1차 마스크"),
-    Final(label = "최종 마스크"),
-    Cutout(label = "결과"),
-}
-
-internal data class CutoutLabUiState(
-    val uris: List<Uri> = emptyList(),
-    val index: Int = 0,
-    val image: Bitmap? = null,
-    val isPreparing: Boolean = false,
-    val isExtracting: Boolean = false,
-    val preparation: Preparation? = null,
-    val prompt: Prompt? = null,
-    val result: CutoutResult? = null,
-    val options: CutoutOptions = CutoutOptions(),
-    /** 마지막으로 끈 선의 판정. 탭했으면 null */
-    val dragJudgement: DragJudgement? = null,
-    val view: LabView = LabView.Final,
-    val message: String? = null,
+@HiltViewModel
+internal class CutoutLabViewModel @Inject constructor(
+    private val pipeline: CutoutPipeline,
+) : BaseViewModel<CutoutLabUiState, CutoutLabEvent, CutoutLabSideEffect>(
+    initialState = CutoutLabUiState(),
+    reducer = CutoutLabReducer(),
 ) {
-    val isBusy: Boolean get() = isPreparing || isExtracting
-}
-
-/** 실험 화면 전용이라 본 피처의 MVI 계약을 따르지 않고 상태를 직접 바꾼다. */
-internal class CutoutLabViewModel(application: Application) : AndroidViewModel(application) {
-    private val pipeline = CutoutPipeline(context = application)
-    private val _uiState = MutableStateFlow(value = CutoutLabUiState())
-    val uiState: StateFlow<CutoutLabUiState> = _uiState.asStateFlow()
-
     private var job: Job? = null
 
     init {
         addCloseable(closeable = pipeline)
     }
 
-    fun openImages(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        _uiState.update { it.copy(uris = uris) }
-        showImage(index = 0)
-    }
-
-    fun showImage(index: Int) {
-        val uri = _uiState.value.uris.getOrNull(index = index) ?: return
-        _uiState.update {
-            it.copy(
-                index = index,
-                image = null,
-                isPreparing = true,
-                isExtracting = false,
-                preparation = null,
-                prompt = null,
-                dragJudgement = null,
-                result = null,
-                message = null,
-            )
-        }
-        run(failureMessage = "사진을 준비하지 못했어요") {
-            val image = pipeline.loadImage(uri = uri)
-            _uiState.update { it.copy(image = image) }
-            val preparation = pipeline.prepare(
-                image = image,
-                method = _uiState.value.options.method,
-            )
+    fun prepareImage(photoId: Int, imageUri: String, method: CutoutMethod) =
+        run(failureEvent = CutoutLabEvent.PreparationFailed(photoId = photoId)) {
+            val image = pipeline.loadImage(imageUri = imageUri)
+            sendEvent(event = CutoutLabEvent.ImageLoaded(photoId = photoId, image = image))
+            val preparation = pipeline.prepare(image = image, method = method)
             log(
                 title = "준비 ${image.width}x${image.height} 배경=${preparation.backdropKind.label}",
                 times = preparation.times,
             )
-            _uiState.update { it.copy(isPreparing = false, preparation = preparation) }
+            sendEvent(
+                event = CutoutLabEvent.PreparationFinished(
+                    photoId = photoId,
+                    preparation = preparation,
+                ),
+            )
         }
-    }
 
-    fun tap(point: PromptPoint) =
-        select(prompt = Prompt.Tap(point = point), dragJudgement = null)
-
-    fun drag(path: DragPath) = select(
-        prompt = when (path.judgement.shape) {
-            DragShape.Lasso -> Prompt.Lasso(points = path.points)
-            DragShape.Paint -> Prompt.Paint(points = path.points)
-        },
-        dragJudgement = path.judgement,
-    )
-
-    private fun select(prompt: Prompt, dragJudgement: DragJudgement?) {
-        val state = _uiState.value
-        if (state.image == null || state.isBusy) return
-        dragJudgement?.let { Log.i(LogTag, "끌기 판정 ${it.toText()}") }
-        _uiState.update { it.copy(dragJudgement = dragJudgement) }
-        extract(prompt = prompt)
-    }
-
-    fun changeOptions(options: CutoutOptions) {
-        val state = _uiState.value
-        if (state.isBusy) return
-        _uiState.update { it.copy(options = options) }
-        state.prompt?.let { extract(prompt = it) }
-    }
-
-    fun changeView(view: LabView) = _uiState.update { it.copy(view = view) }
-
-    private fun extract(prompt: Prompt) {
-        val state = _uiState.value
-        val image = state.image ?: return
-        _uiState.update {
-            it.copy(isExtracting = true, prompt = prompt, result = null, message = null)
-        }
-        run(failureMessage = "객체를 추출하지 못했어요") {
+    fun extractObject(photoId: Int, image: Bitmap, prompt: Prompt, options: CutoutOptions) =
+        run(failureEvent = CutoutLabEvent.ExtractionFailed(photoId = photoId)) {
             var usedPrompt = prompt
-            var result = pipeline.extract(image = image, prompt = prompt, options = state.options)
+            var result = pipeline.extract(image = image, prompt = prompt, options = options)
             val fallback = prompt.toPaintFallback()
             if (result == null && fallback != null) {
                 Log.i(LogTag, "올가미로 찾지 못해 칠하기로 다시 시도")
-                result = pipeline.extract(
-                    image = image,
-                    prompt = fallback,
-                    options = state.options,
-                )
-                if (result != null) usedPrompt = fallback
+                usedPrompt = fallback
+                result = pipeline.extract(image = image, prompt = fallback, options = options)
             }
-            if (result != null) {
-                log(
-                    title = "추출 ${state.index + 1}번 입력=${usedPrompt::class.simpleName} " +
-                        "방식=${result.source.label} 확대=${result.crop != null} " +
-                        "일치도=${result.agreement}",
-                    times = result.times,
-                )
+            if (result == null) {
+                sendEvent(event = CutoutLabEvent.ObjectNotFound(photoId = photoId))
+                return@run
             }
-            _uiState.update {
-                it.copy(
-                    isExtracting = false,
+            log(
+                title = "추출 ${uiState.value.index + 1}번 입력=${usedPrompt::class.simpleName} " +
+                    "방식=${result.source.label} 확대=${result.crop != null} " +
+                    "일치도=${result.agreement}",
+                times = result.times,
+            )
+            sendEvent(
+                event = CutoutLabEvent.ObjectExtracted(
+                    photoId = photoId,
                     prompt = usedPrompt,
                     result = result,
-                    message = if (result == null) "객체를 찾지 못했어요" else null,
-                )
-            }
+                ),
+            )
         }
+
+    fun logDragJudgement(judgement: DragJudgement) {
+        Log.i(LogTag, "끌기 판정 ${judgement.toText()}")
     }
 
-    /** 이전 작업은 취소해, 사진을 넘긴 뒤에 늦게 온 결과가 표시되지 않게 한다. */
-    private fun run(failureMessage: String, block: suspend () -> Unit) {
+    /** 사진을 넘기면 필요 없어진 이전 작업은 취소한다. */
+    private fun run(failureEvent: CutoutLabEvent, block: suspend () -> Unit) {
         job?.cancel()
         job = viewModelScope.launch {
             try {
@@ -166,10 +91,8 @@ internal class CutoutLabViewModel(application: Application) : AndroidViewModel(a
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                Log.w(LogTag, failureMessage, exception)
-                _uiState.update {
-                    it.copy(isPreparing = false, isExtracting = false, message = failureMessage)
-                }
+                Log.w(LogTag, "작업에 실패했다: $failureEvent", exception)
+                sendEvent(event = failureEvent)
             }
         }
     }

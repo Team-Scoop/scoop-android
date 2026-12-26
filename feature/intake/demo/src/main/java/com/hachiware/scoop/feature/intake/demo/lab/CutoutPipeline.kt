@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import android.net.Uri
+import androidx.core.net.toUri
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.ByteBufferExtractor
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
@@ -12,11 +12,13 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenter
 import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenterOptions
 import com.google.mediapipe.tasks.vision.interactivesegmenter.Stroke
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -93,7 +95,9 @@ internal class Preparation(val backdropKind: BackdropKind, val times: List<Stage
 private class Hint(val point: PromptPoint, val isPositive: Boolean)
 
 /** 가리킨 객체를 배경에 맞는 방법으로 대략 찾고, 필요하면 확대해 다듬은 뒤 잘라 낸다. 단계별 시간도 잰다. */
-internal class CutoutPipeline(private val context: Context) : AutoCloseable {
+internal class CutoutPipeline @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : AutoCloseable {
     // 태스크는 setImage 상태를 가지며 동시 호출을 보장하지 않으므로 한 번에 하나씩 실행한다.
     private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
 
@@ -109,8 +113,8 @@ internal class CutoutPipeline(private val context: Context) : AutoCloseable {
     private var analyzedImage: Bitmap? = null
 
     /** EXIF 방향을 적용하고 긴 변을 [MaxImageSide] 이하로 줄여 읽는다. */
-    suspend fun loadImage(uri: Uri): Bitmap = withContext(context = Dispatchers.IO) {
-        val source = ImageDecoder.createSource(context.contentResolver, uri)
+    suspend fun loadImage(imageUri: String): Bitmap = withContext(context = Dispatchers.IO) {
+        val source = ImageDecoder.createSource(context.contentResolver, imageUri.toUri())
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
