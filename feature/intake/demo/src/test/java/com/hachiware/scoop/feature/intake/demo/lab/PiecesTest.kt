@@ -36,6 +36,14 @@ class PiecesTest {
     }
 
     @Test
+    fun lassoDrawnTwiceSelectsTheSamePieces() {
+        val once = lasso(left = 62, right = 155)
+        val twice = Prompt.Lasso(points = once.points + once.points)
+
+        assertEquals(setOf(2), pieces.select(prompt = twice))
+    }
+
+    @Test
     fun evenlySplitPiecesAreNotSingleObject() {
         assertTrue(pieces.isSingleObject(selected = setOf(element = 1)))
         assertFalse(pieces.isSingleObject(selected = setOf(1, 2, 3)))
