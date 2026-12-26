@@ -42,6 +42,8 @@ dependencies {
     implementation(project(":data:sticker"))
     implementation(project(path = ":domain:auth"))
     implementation(project(path = ":data:auth"))
+    implementation(project(":domain:archive"))
+    implementation(project(":data:archive"))
 
     // Baseline Profile
     baselineProfile(project(":baselineprofile"))

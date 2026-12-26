@@ -3,18 +3,21 @@ package com.hachiware.scoop.data.sticker.datasource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.core.graphics.scale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -30,6 +33,9 @@ interface MyStickerLocalDataSource {
     val stickers: Flow<List<MyStickerEntity>>
 
     suspend fun insert(id: String, image: Bitmap)
+
+    /** 목록과 이미지 파일을 함께 지운다. 지우지 못한 ID를 반환한다. */
+    suspend fun delete(ids: Set<String>): Set<String>
 }
 
 data class MyStickerEntity(
@@ -37,6 +43,7 @@ data class MyStickerEntity(
     val imagePath: String,
     val width: Int,
     val height: Int,
+    val savedAtMillis: Long,
 )
 
 /** 이미지는 앱 전용 저장소의 PNG 파일로, 목록은 Preferences DataStore에 둔다. */
@@ -67,8 +74,29 @@ internal class DefaultMyStickerLocalDataSource(
         }
     }
 
+    override suspend fun delete(ids: Set<String>): Set<String> =
+        withContext(context = NonCancellable + Dispatchers.IO) {
+            var failedIds: Set<String>? = null
+            try {
+                dataStore.edit { preferences ->
+                    val storedIds = preferences.stickerIds()
+                    val targets = ids.intersect(other = storedIds)
+                    val failed = deleteStickerFiles(ids = targets, file = ::file)
+                    failedIds = failed
+                    val remainingIds = storedIds - (targets - failed)
+                    preferences[StickerIdsKey] = remainingIds.joinToString(separator = IdSeparator)
+                }
+            } catch (exception: IOException) {
+                // 파일을 지운 뒤 목록 저장만 실패했다면 사라진 스티커를 화면에 복구하지 않는다.
+                if (failedIds == null) throw exception
+                Log.w("MyStickerLocalDataSource", "삭제 후 스티커 목록을 저장하지 못했다.", exception)
+            }
+            failedIds.orEmpty()
+        }
+
     private fun readEntity(id: String): MyStickerEntity? {
-        val path = file(id = id).absolutePath
+        val file = file(id = id)
+        val path = file.absolutePath
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, options)
         if (options.outWidth <= 0 || options.outHeight <= 0) return null
@@ -77,6 +105,8 @@ internal class DefaultMyStickerLocalDataSource(
             imagePath = path,
             width = options.outWidth,
             height = options.outHeight,
+            // 파일은 저장할 때 한 번만 쓰므로 수정 시각이 곧 저장한 시각이다.
+            savedAtMillis = file.lastModified(),
         )
     }
 
