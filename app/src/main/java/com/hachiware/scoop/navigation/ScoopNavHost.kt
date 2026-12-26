@@ -44,6 +44,7 @@ import com.hachiware.scoop.feature.onboarding.impl.registerOnboardingScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
 import com.hachiware.scoop.feature.splash.api.SplashKey
 import com.hachiware.scoop.feature.splash.impl.registerSplashScreen
+import com.hachiware.scoop.feature.sticker.api.StickerCategoryDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
@@ -140,8 +141,10 @@ internal fun ScoopNavHost() {
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         registerStickerScreen(
-            onCategoryClick = { keyword ->
-                navigationState.navigate(route = StickerTabListKey(keyword = keyword))
+            onCategoryClick = { categoryApiValue ->
+                navigationState.navigate(
+                    route = StickerCategoryDetailKey(categoryApiValue = categoryApiValue),
+                )
             },
             onBackClick = navigationState::goBack,
             onTemplateClick = { keyword ->
