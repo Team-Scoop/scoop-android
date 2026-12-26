@@ -68,6 +68,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBackButton
@@ -356,7 +359,8 @@ private fun ImageContent(
                 // 추출한 객체가 너무 가늘면 테두리가 없을 수 있다.
                 if (selection != null && selection.contours.isNotEmpty()) {
                     CutoutEffect(
-                        contours = selection.contours,
+                        selection = selection,
+                        imageWidth = image.width,
                         cycle = { effectCycle.value },
                         modifier = Modifier
                             .fillMaxSize()
@@ -412,20 +416,29 @@ private fun ImageContent(
 /** 사진 너비가 [imageWidth]픽셀인 영역을 채운 부모에서, [cutout]이 잘려 나온 자리에 놓는다. */
 private fun Modifier.placeInImage(cutout: Cutout, imageWidth: Int): Modifier =
     layout { measurable, constraints ->
-        val scale = constraints.maxWidth.toFloat() / imageWidth
+        val bounds = cutout.boundsIn(
+            areaWidth = constraints.maxWidth.toFloat(),
+            imageWidth = imageWidth,
+        )
         val placeable = measurable.measure(
-            constraints = Constraints.fixed(
-                width = (cutout.bitmap.width * scale).roundToInt(),
-                height = (cutout.bitmap.height * scale).roundToInt(),
-            ),
+            constraints = Constraints.fixed(width = bounds.width, height = bounds.height),
         )
         layout(width = constraints.maxWidth, height = constraints.maxHeight) {
-            placeable.place(
-                x = (cutout.left * scale).roundToInt(),
-                y = (cutout.top * scale).roundToInt(),
-            )
+            placeable.place(position = bounds.topLeft)
         }
     }
+
+/** 너비가 [imageWidth]픽셀인 사진을 너비 [areaWidth]인 영역에 채웠을 때, 객체가 잘려 나온 자리. */
+internal fun Cutout.boundsIn(areaWidth: Float, imageWidth: Int): IntRect {
+    val scale = areaWidth / imageWidth
+    return IntRect(
+        offset = IntOffset(x = (left * scale).roundToInt(), y = (top * scale).roundToInt()),
+        size = IntSize(
+            width = (bitmap.width * scale).roundToInt(),
+            height = (bitmap.height * scale).roundToInt(),
+        ),
+    )
+}
 
 private fun PointerInputScope.toImagePoint(offset: Offset): ImagePoint = ImagePoint(
     x = (offset.x / size.width).coerceIn(minimumValue = 0f, maximumValue = 1f),

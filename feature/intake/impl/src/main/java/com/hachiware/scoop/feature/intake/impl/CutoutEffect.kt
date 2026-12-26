@@ -11,20 +11,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.withSaveLayer
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toRect
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
+import com.hachiware.scoop.feature.intake.impl.contract.ObjectSelection
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Paint as LayerPaint
 
 private val TraceWidth = 3.dp
 private val TraceGlowWidth = 5.dp
@@ -54,12 +63,15 @@ private const val WaveFadeFraction = 0.2f
 /**
  * 잘라 낸 객체의 테두리를 따라 도는 빛과, 안쪽을 지나가는 S자 물결.
  *
- * @param contours 사진 크기에 대한 비율 좌표의 테두리. 이 영역의 비율은 사진과 같아야 한다.
+ * 이 영역의 비율은 사진과 같아야 한다.
+ *
+ * @param imageWidth 사진의 너비(px)
  * @param cycle 빛이 한 바퀴를 도는 동안 0에서 1까지 커지는 값. 그릴 때 읽는다.
  */
 @Composable
 internal fun CutoutEffect(
-    contours: List<List<ImagePoint>>,
+    selection: ObjectSelection,
+    imageWidth: Int,
     cycle: () -> Float,
     modifier: Modifier = Modifier,
 ) {
@@ -79,7 +91,7 @@ internal fun CutoutEffect(
                 .drawWithCache {
                     val width = TraceGlowWidth.toPx()
                     val traces = buildTraces(
-                        outlines = contours.map { toOutline(contour = it) },
+                        outlines = selection.contours.map { toOutline(contour = it) },
                         profile = listOf(0f to 1f, width to 1f),
                     )
                     onDrawBehind {
@@ -93,7 +105,7 @@ internal fun CutoutEffect(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val outlines = contours.map { toOutline(contour = it) }
+                    val outlines = selection.contours.map { toOutline(contour = it) }
                     val width = TraceWidth.toPx()
                     val traces = buildTraces(
                         outlines = outlines,
@@ -105,15 +117,12 @@ internal fun CutoutEffect(
                             width + 0.5f to 0f,
                         ),
                     )
-                    val objectPath = Path().apply {
-                        outlines.forEach { outline ->
-                            moveTo(x = outline.first().x, y = outline.first().y)
-                            outline.drop(n = 1).forEach { lineTo(x = it.x, y = it.y) }
-                            close()
-                        }
-                    }
-                    val objectSize = objectPath.getBounds().size
-                    val waveScale = (objectSize.minDimension / WaveReferenceSide.toPx())
+                    val cutoutImage = selection.cutout.bitmap.asImageBitmap()
+                    val cutoutBounds = selection.cutout.boundsIn(
+                        areaWidth = size.width,
+                        imageWidth = imageWidth,
+                    )
+                    val waveScale = (cutoutBounds.minDimension / WaveReferenceSide.toPx())
                         .coerceIn(minimumValue = MinWaveScale, maximumValue = 1f)
                     val wave = Wave(
                         contours = outlines,
@@ -122,12 +131,10 @@ internal fun CutoutEffect(
                     )
                     onDrawBehind {
                         val head = cycle()
-                        clipPath(path = objectPath) {
-                            drawIntoCanvas {
-                                wave.draw(
-                                    canvas = it.nativeCanvas,
-                                    progress = (head - WaveStart) / (WaveEnd - WaveStart),
-                                )
+                        val waveProgress = (head - WaveStart) / (WaveEnd - WaveStart)
+                        if (waveProgress > 0f && waveProgress < 1f) {
+                            drawInside(image = cutoutImage, bounds = cutoutBounds) { canvas ->
+                                wave.draw(canvas = canvas, progress = waveProgress)
                             }
                         }
                         drawIntoCanvas { canvas ->
@@ -136,6 +143,29 @@ internal fun CutoutEffect(
                     }
                 },
         )
+    }
+}
+
+/** [image]의 불투명한 곳에만 그린다. 고리 모양 객체의 구멍에는 그리지 않는다. */
+private fun DrawScope.drawInside(
+    image: ImageBitmap,
+    bounds: IntRect,
+    draw: (canvas: Canvas) -> Unit,
+) {
+    val rect = bounds.toRect()
+    // DstIn은 이미지가 덮은 곳만 지우므로 그 밖은 미리 잘라 낸다.
+    clipRect(left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom) {
+        drawIntoCanvas { canvas ->
+            canvas.withSaveLayer(bounds = rect, paint = LayerPaint()) {
+                draw(canvas.nativeCanvas)
+                drawImage(
+                    image = image,
+                    dstOffset = bounds.topLeft,
+                    dstSize = bounds.size,
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
     }
 }
 
@@ -188,9 +218,8 @@ private class Wave(contours: List<List<Offset>>, width: Float, blurRadius: Float
         maskFilter = BlurMaskFilter(blurRadius, BlurMaskFilter.Blur.NORMAL)
     }
 
-    /** [progress]가 0..1을 벗어나면 그리지 않는다. */
+    /** @param progress 객체를 가로지른 정도(0..1) */
     fun draw(canvas: Canvas, progress: Float) {
-        if (progress <= 0f || progress >= 1f) return
         val visibility = smoothStep(value = min(a = progress, b = 1f - progress) / WaveFadeFraction)
         val sweep = smoothStep(value = progress)
         path.rewind()
