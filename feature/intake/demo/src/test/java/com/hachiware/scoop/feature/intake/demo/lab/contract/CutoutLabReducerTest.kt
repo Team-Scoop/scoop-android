@@ -20,7 +20,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import sun.misc.Unsafe
 
 class CutoutLabReducerTest {
     private val reducer = CutoutLabReducer()
@@ -104,7 +103,7 @@ class CutoutLabReducerTest {
 
     @Test
     fun dragIsLoggedAndExtractedAsJudged() {
-        val judgement = judgement(shape = DragShape.Paint)
+        val judgement = paintJudgement()
 
         val dragged = reducer.reduce(
             currentState = ready,
@@ -141,6 +140,31 @@ class CutoutLabReducerTest {
     }
 
     @Test
+    fun optionsApplyToTheOriginalLassoAfterPaintFallback() {
+        val lasso = Prompt.Lasso(points = points)
+        val found = reducer.reduce(
+            currentState = ready.copy(prompt = lasso, isExtracting = true),
+            event = CutoutLabEvent.ObjectExtracted(
+                photoId = 1,
+                prompt = Prompt.Paint(points = points),
+                result = result(),
+            ),
+        ).newState
+        assertEquals(Prompt.Paint(points = points), found.foundPrompt)
+
+        val options = CutoutOptions(method = CutoutMethod.Model)
+        val retried = reducer.reduce(
+            currentState = found,
+            event = CutoutLabEvent.OptionsChanged(options = options),
+        )
+        assertNull(retried.newState.foundPrompt)
+        assertEquals(
+            listOf(element = extraction(prompt = lasso, options = options)),
+            retried.sideEffects,
+        )
+    }
+
+    @Test
     fun failedExtractionCanBeTriedAgain() {
         val lasso = Prompt.Lasso(points = points)
         val extracting = ready.copy(prompt = lasso, isExtracting = true)
@@ -174,8 +198,8 @@ class CutoutLabReducerTest {
         options = options,
     )
 
-    private fun judgement(shape: DragShape) = DragJudgement(
-        shape = shape,
+    private fun paintJudgement() = DragJudgement(
+        shape = DragShape.Paint,
         isAmbiguous = false,
         gapRatio = 0f,
         fillRatio = 1f,
@@ -198,11 +222,8 @@ class CutoutLabReducerTest {
         )
     }
 
-    /** 단위 테스트에서는 Bitmap을 만들 수 없어, 내용을 읽지 않는 빈 객체로 대신한다. */
-    private fun fakeBitmap(): Bitmap {
-        val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe")
-            .apply { isAccessible = true }
-            .get(null) as Unsafe
-        return unsafe.allocateInstance(Bitmap::class.java) as Bitmap
-    }
+    /** Bitmap은 공개된 생성자가 없어, 내용을 읽지 않는 빈 객체를 리플렉션으로 만든다. */
+    private fun fakeBitmap(): Bitmap = Bitmap::class.java.getDeclaredConstructor()
+        .apply { isAccessible = true }
+        .newInstance()
 }

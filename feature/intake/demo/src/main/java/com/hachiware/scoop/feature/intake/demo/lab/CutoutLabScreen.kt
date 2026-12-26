@@ -334,7 +334,7 @@ private fun PromptArea(
                     style = Stroke(width = OutlineWidth.toPx()),
                 )
             }
-            when (val prompt = uiState.prompt) {
+            when (val prompt = uiState.foundPrompt ?: uiState.prompt) {
                 null -> Unit
                 is Prompt.Tap -> drawTap(point = prompt.point)
                 is Prompt.Paint -> drawPaint(points = prompt.points)
@@ -499,7 +499,7 @@ private fun CutoutLabUiState.report(): String = buildString {
         appendLine(value = "배경: ${it.backdropKind.label} · 고르기 전: ${it.times.toText()}")
     }
     dragJudgement?.let {
-        val isFallback = it.shape == DragShape.Lasso && prompt is Prompt.Paint
+        val isFallback = prompt is Prompt.Lasso && foundPrompt is Prompt.Paint
         val suffix = if (isFallback) " → 찾지 못해 칠하기로" else ""
         appendLine(value = "끌기 판정: ${it.toText()}$suffix")
     }

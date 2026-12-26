@@ -116,6 +116,7 @@ internal class CutoutLabReducer : Reducer<CutoutLabUiState, CutoutLabEvent, Cuto
             newState = currentState.copy(
                 isExtracting = true,
                 prompt = prompt,
+                foundPrompt = null,
                 result = null,
                 message = null,
             ),
@@ -146,7 +147,7 @@ internal class CutoutLabReducer : Reducer<CutoutLabUiState, CutoutLabEvent, Cuto
 
         is CutoutLabEvent.ObjectExtracted -> currentState.copy(
             isExtracting = false,
-            prompt = event.prompt,
+            foundPrompt = event.prompt,
             result = event.result,
         )
 

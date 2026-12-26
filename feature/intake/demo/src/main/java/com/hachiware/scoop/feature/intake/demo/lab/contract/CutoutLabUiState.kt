@@ -22,7 +22,10 @@ internal data class CutoutLabUiState(
     val isPreparing: Boolean = false,
     val isExtracting: Boolean = false,
     val preparation: Preparation? = null,
+    /** 사용자가 그린 그대로의 입력. 옵션을 바꾸면 이 입력으로 다시 찾는다. */
     val prompt: Prompt? = null,
+    /** [result]를 찾은 입력. 올가미로 찾지 못해 칠하기로 찾았으면 [prompt]와 다르다. */
+    val foundPrompt: Prompt? = null,
     val result: CutoutResult? = null,
     val options: CutoutOptions = CutoutOptions(),
     /** 마지막으로 끈 선의 판정. 탭했으면 null */
