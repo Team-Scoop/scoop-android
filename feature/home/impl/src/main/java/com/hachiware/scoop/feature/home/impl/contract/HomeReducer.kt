@@ -56,6 +56,41 @@ internal class HomeReducer : Reducer<HomeUiState, HomeEvent, HomeSideEffect> {
                 ),
             )
         }
+        is HomeEvent.RecommendedTemplatesLoaded -> {
+            val recommendedItems = event.templates.map { template -> template.toUiItem() }
+            val updatedSections = currentState.templateSections.map { section ->
+                if (section.mood == null) {
+                    section.copy(templates = recommendedItems)
+                } else {
+                    section
+                }
+            }
+            ReducerResult(
+                newState = currentState.copy(templateSections = updatedSections),
+            )
+        }
+        is HomeEvent.MoodTemplatesLoaded -> {
+            val templatesByMood = buildMap {
+                event.groups.forEach { group ->
+                    val mood = group.templateMood ?: return@forEach
+                    put(
+                        key = mood,
+                        value = group.templates.map { template -> template.toUiItem() },
+                    )
+                }
+            }
+            val updatedSections = currentState.templateSections.map { section ->
+                val mood = section.mood
+                if (mood != null && templatesByMood.containsKey(key = mood)) {
+                    section.copy(templates = templatesByMood[mood].orEmpty())
+                } else {
+                    section
+                }
+            }
+            ReducerResult(
+                newState = currentState.copy(templateSections = updatedSections),
+            )
+        }
         is HomeEvent.TodayScoopCategoriesLoaded -> ReducerResult(
             newState = currentState.copy(todayScoopCategories = event.categories),
         )

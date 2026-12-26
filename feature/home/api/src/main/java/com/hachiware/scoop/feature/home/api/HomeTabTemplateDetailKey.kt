@@ -7,10 +7,14 @@ import kotlinx.serialization.Serializable
  * 홈 탭 템플릿 상세 오버레이 화면을 여는 Navigation 3 목적지 키.
  *
  * @property keyword 선택한 템플릿 조회용 키워드.
- * @property previewImageResId 메인 프리뷰에 표시할 대표 이미지 리소스 ID.
+ * @property templateName 상세 상단에 표시할 템플릿 이름.
+ * @property previewImageUrl 메인 프리뷰에 표시할 서버 이미지 URL.
+ * @property previewImageResId 로컬 폴백 프리뷰 이미지 리소스 ID.
  */
 @Serializable
 data class HomeTabTemplateDetailKey(
     val keyword: String,
-    val previewImageResId: Int,
+    val templateName: String = "템플릿 이름",
+    val previewImageUrl: String? = null,
+    val previewImageResId: Int = 0,
 ) : NavKey

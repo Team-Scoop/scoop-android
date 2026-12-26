@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -61,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -69,6 +69,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp as floatLerp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.ScoopBottomBarDefaults
 import com.hachiware.scoop.core.designsystem.component.ScoopBrandTopBar
@@ -83,6 +86,7 @@ import com.hachiware.scoop.core.ui.transition.navSharedElement
 import com.hachiware.scoop.feature.home.impl.component.CurrentTemplateLabel
 import com.hachiware.scoop.feature.home.impl.component.HomeTemplateSelectorOverlay
 import com.hachiware.scoop.feature.home.impl.component.templateLabelAccentPaletteFor
+import com.hachiware.scoop.feature.home.impl.contract.HomeTemplateUiItem
 import com.hachiware.scoop.feature.home.impl.contract.HomeUiState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -148,21 +152,6 @@ private const val SectionTransitionMillis = 280
 private const val LabelColorAnimationMillis = 240
 private const val TemplateSelectorOverlayFadeMillis = 200
 
-private data class HomeBannerItem(
-    val imageResId: Int,
-)
-
-private val HomeBanners: List<HomeBannerItem> = listOf(
-    HomeBannerItem(imageResId = ResourceR.drawable.banner_christmas),
-    HomeBannerItem(imageResId = ResourceR.drawable.banner_goodbye),
-    HomeBannerItem(imageResId = ResourceR.drawable.banner_newyear),
-)
-
-private val ReversedHomeBanners: List<HomeBannerItem> = HomeBanners.reversed()
-
-private fun bannersForSection(sectionIndex: Int): List<HomeBannerItem> =
-    if ((sectionIndex + 1) % 2 == 0) ReversedHomeBanners else HomeBanners
-
 /**
  * 홈 탭 화면을 그린다.
  * 상단 브랜드 탑바와 '현재 템플릿 표출 영역'은 고정되며,
@@ -178,7 +167,7 @@ internal fun HomeScreen(
     onDismissTemplateSelector: () -> Unit = {},
     onToggleTemplateSelectorSection: (Int) -> Unit = {},
     onConfirmTemplateSelection: () -> Unit = {},
-    onBannerClick: (String, Int) -> Unit = { _, _ -> },
+    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
     bannerLayoutSpec: HomeBannerLayoutSpec = HomeBannerLayoutSpec(),
 ) {
     BackHandler(
@@ -187,8 +176,8 @@ internal fun HomeScreen(
     )
 
     val sectionCount = uiState.templateSections.size
-    val pagerStates = List(size = sectionCount) {
-        rememberPagerState(pageCount = { HomeBanners.size })
+    val pagerStates = List(size = sectionCount) { sectionIndex ->
+        rememberPagerState(pageCount = { uiState.templateSections[sectionIndex].templates.size })
     }
 
     val coroutineScope = rememberCoroutineScope()
@@ -420,9 +409,10 @@ internal fun HomeScreen(
                             },
                             label = "HomeTemplateSectionContent",
                         ) { sectionIndex ->
+                            val section = uiState.templateSections[sectionIndex]
                             val showSwipeUpGuide = sectionIndex < uiState.templateSections.lastIndex
                             val sectionPagerState = pagerStates[sectionIndex]
-                            val sectionBanners = bannersForSection(sectionIndex = sectionIndex)
+                            val sectionTemplates = section.templates
 
                             Column(
                                 modifier = Modifier
@@ -437,11 +427,11 @@ internal fun HomeScreen(
                             ) {
                                 HomeBannerPager(
                                     pagerState = sectionPagerState,
-                                    banners = sectionBanners,
+                                    templates = sectionTemplates,
                                     layoutSpec = bannerLayoutSpec,
-                                    onBannerClick = { imageResId ->
-                                        val sectionKeyword = uiState.templateSections[sectionIndex].title
-                                        onBannerClick(sectionKeyword, imageResId)
+                                    onBannerClick = { template ->
+                                        val sectionKeyword = template.templateMood?.label ?: section.title
+                                        onBannerClick(sectionKeyword, template.name, template.templateUrl)
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -451,7 +441,7 @@ internal fun HomeScreen(
                                 VerticalSpacer(height = bannerLayoutSpec.indicatorTopGap)
 
                                 HomeBannerIndicator(
-                                    pageCount = sectionBanners.size,
+                                    pageCount = sectionTemplates.size,
                                     currentPage = sectionPagerState.currentPage,
                                     currentPageOffsetFraction = sectionPagerState.currentPageOffsetFraction,
                                 )
@@ -555,11 +545,13 @@ private fun resolveBannerDimensions(
 @Composable
 private fun HomeBannerPager(
     pagerState: PagerState,
-    banners: List<HomeBannerItem>,
+    templates: List<HomeTemplateUiItem>,
     layoutSpec: HomeBannerLayoutSpec,
     modifier: Modifier = Modifier,
-    onBannerClick: (Int) -> Unit = {},
+    onBannerClick: (HomeTemplateUiItem) -> Unit = {},
 ) {
+    val context = LocalContext.current
+
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter,
@@ -573,6 +565,24 @@ private fun HomeBannerPager(
             return@BoxWithConstraints
         }
 
+        if (templates.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .width(width = dimensions.width)
+                    .height(height = dimensions.activeHeight)
+                    .clip(shape = ScoopShapes.card)
+                    .background(color = ScoopColors.bgSurface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "준비 중인 템플릿이에요",
+                    color = ScoopColors.textTertiary,
+                    style = ScoopTypography.body3,
+                )
+            }
+            return@BoxWithConstraints
+        }
+
         val horizontalPadding = ((maxWidth - dimensions.width) / 2)
             .coerceAtLeast(minimumValue = 0.dp)
 
@@ -582,10 +592,12 @@ private fun HomeBannerPager(
             pageSpacing = layoutSpec.pageSpacing,
             snapPosition = SnapPosition.Center,
             contentPadding = PaddingValues(horizontal = horizontalPadding),
+            key = { page -> templates.getOrNull(index = page)?.id ?: page },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height = dimensions.activeHeight),
         ) { page ->
+            val template = templates.getOrNull(index = page) ?: return@HorizontalPager
             val pageOffset = abs(
                 x = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
             ).coerceIn(minimumValue = 0f, maximumValue = 1f)
@@ -595,6 +607,12 @@ private fun HomeBannerPager(
                 fraction = pageOffset,
             )
             val bannerInteractionSource = remember { MutableInteractionSource() }
+            val imageRequest = remember(key1 = template.templateUrl) {
+                ImageRequest.Builder(context = context)
+                    .data(data = template.templateUrl)
+                    .crossfade(enable = true)
+                    .build()
+            }
 
             Box(
                 modifier = Modifier
@@ -607,16 +625,17 @@ private fun HomeBannerPager(
                         .width(width = dimensions.width)
                         .height(height = cardHeight)
                         .clip(shape = ScoopShapes.card)
+                        .background(color = ScoopColors.bgSurface)
                         .clickable(
                             interactionSource = bannerInteractionSource,
                             indication = null,
                             role = Role.Button,
-                            onClick = { onBannerClick(banners[page].imageResId) },
+                            onClick = { onBannerClick(template) },
                         ),
                 ) {
-                    Image(
-                        painter = painterResource(id = banners[page].imageResId),
-                        contentDescription = null,
+                    AsyncImage(
+                        model = imageRequest,
+                        contentDescription = template.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
