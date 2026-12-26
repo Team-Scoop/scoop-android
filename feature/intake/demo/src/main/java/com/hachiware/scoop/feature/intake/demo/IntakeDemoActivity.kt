@@ -12,6 +12,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.hachiware.scoop.feature.intake.api.IntakeKey
+import com.hachiware.scoop.feature.intake.demo.lab.CutoutLabKey
+import com.hachiware.scoop.feature.intake.demo.lab.CutoutLabRoute
 import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -25,7 +27,7 @@ class IntakeDemoActivity : ComponentActivity() {
         )
         setContent {
             val backStack = rememberNavBackStack(
-                elements = listOf(element = IntakeKey()).toTypedArray(),
+                elements = listOf(element = CutoutLabKey).toTypedArray(),
             )
             NavDisplay(
                 backStack = backStack,
@@ -33,9 +35,21 @@ class IntakeDemoActivity : ComponentActivity() {
                     add(element = rememberSaveableStateHolderNavEntryDecorator())
                     add(element = rememberViewModelStoreNavEntryDecorator())
                 },
-                // 데모에는 스티커 목록이 없어 저장하면 종료한다.
                 entryProvider = entryProvider {
-                    registerIntakeScreen(onBackClick = ::finish, onStickerSaved = ::finish)
+                    entry<CutoutLabKey> {
+                        CutoutLabRoute(
+                            onLassoClick = {
+                                if (backStack.lastOrNull() !is IntakeKey) {
+                                    backStack.add(element = IntakeKey())
+                                }
+                            },
+                        )
+                    }
+                    // 데모에는 스티커 목록이 없어 저장하면 실험 화면으로 돌아간다.
+                    registerIntakeScreen(
+                        onBackClick = { backStack.removeLastOrNull() },
+                        onStickerSaved = { backStack.removeLastOrNull() },
+                    )
                 },
             )
         }
