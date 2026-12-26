@@ -19,7 +19,7 @@ private const val MinLassoFillRatio = 0.4f
 // 원은 1, 가로세로 1:10인 사각형은 약 0.26이다. 이보다 가늘면 직선이나 왕복한 선으로 본다.
 private const val MinLassoRoundness = 0.15f
 
-private data class PathPoint(val x: Float, val y: Float)
+internal data class PathPoint(val x: Float, val y: Float)
 
 /**
  * 끌어서 그린 모양을 보고 객체를 둘러싼 올가미인지, 객체 위를 문지른 칠하기인지 정한다.
@@ -58,7 +58,7 @@ private fun List<PathPoint>.thinOut(minGap: Float): List<PathPoint> {
 }
 
 /** 점들을 모두 감싸는 볼록한 다각형. */
-private fun List<PathPoint>.convexHull(): List<PathPoint> {
+internal fun List<PathPoint>.convexHull(): List<PathPoint> {
     val sorted = distinct().sortedWith(comparator = compareBy({ it.x }, { it.y }))
     if (sorted.size < 3) return sorted
     return sorted.hullSide() + sorted.asReversed().hullSide()

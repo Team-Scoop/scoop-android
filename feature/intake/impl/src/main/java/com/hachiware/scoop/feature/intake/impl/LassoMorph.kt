@@ -1,9 +1,7 @@
 package com.hachiware.scoop.feature.intake.impl
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.lerp
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
-import com.hachiware.scoop.feature.intake.impl.contract.ObjectSelection
 import com.hachiware.scoop.feature.intake.impl.contract.Prompt
 import kotlin.math.PI
 import kotlin.math.cos
@@ -17,10 +15,16 @@ private const val MorphPointCount = 256
 private const val TapRadiusRatio = 0.02f
 private const val TapPointCount = 32
 
-/** 그린 선의 점 [from]이 같은 순번의 테두리 점 [to]로 움직인다. */
+/**
+ * 그린 선의 점 [from]이 같은 순번의 테두리 점 [to]로 움직인다.
+ *
+ * [to]는 첫 점과 마지막 점이 같다. 그래서 끝이 벌어진 선은 테두리로 바뀌면서 서서히 닫힌다.
+ * [outward]는 [to]의 점마다 객체 바깥쪽을 가리키는 길이 1의 방향이다.
+ */
 internal class LassoMorph(
     val from: List<ImagePoint>,
     val to: List<ImagePoint>,
+    val outward: List<Offset>,
 )
 
 /**
@@ -29,20 +33,30 @@ internal class LassoMorph(
  * 비율 좌표는 가로세로 길이가 달라, 거리는 사진의 픽셀 좌표에서 잰다.
  */
 internal fun lassoMorphs(
-    selection: ObjectSelection,
+    prompt: Prompt,
+    contours: List<List<ImagePoint>>,
     imageWidth: Int,
     imageHeight: Int,
 ): List<LassoMorph> {
     fun List<ImagePoint>.toPixels() = map { Offset(x = it.x * imageWidth, y = it.y * imageHeight) }
     fun List<Offset>.toRatios() = map { ImagePoint(x = it.x / imageWidth, y = it.y / imageHeight) }
 
-    val outline = selection.prompt.drawnPoints(imageWidth = imageWidth, imageHeight = imageHeight)
+    val drawn = prompt.drawnPoints(imageWidth = imageWidth, imageHeight = imageHeight)
     // 칠한 선은 끝에서 시작점까지 되짚어 와, 그린 모양 그대로 닫는다.
-    val closed = if (selection.prompt is Prompt.Paint) outline + outline.asReversed() else outline
-    val from = resampleClosed(points = closed.toPixels(), count = MorphPointCount)
-    return selection.contours.map { contour ->
-        val to = resampleClosed(points = contour.toPixels(), count = MorphPointCount)
-        LassoMorph(from = from.toRatios(), to = align(from = from, to = to).toRatios())
+    val outline = if (prompt is Prompt.Paint) drawn + drawn.asReversed() else drawn
+    val from = resample(points = outline.toPixels(), count = MorphPointCount)
+    return contours.map { contour ->
+        val smooth = smoothContour(points = contour.toPixels())
+        val to = align(
+            from = from,
+            to = resample(points = smooth + smooth.first(), count = MorphPointCount),
+        )
+        val outward = outwardDirections(loop = to.dropLast(n = 1))
+        LassoMorph(
+            from = from.toRatios(),
+            to = to.toRatios(),
+            outward = outward + outward.first(),
+        )
     }
 }
 
@@ -59,31 +73,14 @@ internal fun Prompt.drawnPoints(imageWidth: Int, imageHeight: Int): List<ImagePo
     }
 }
 
-private fun resampleClosed(points: List<Offset>, count: Int): List<Offset> {
-    val lengths = points.indices.map { (points[(it + 1) % points.size] - points[it]).getDistance() }
-    val spacing = lengths.sum() / count
-    var segment = 0
-    var passed = 0f
-
-    return List(size = count) { index ->
-        val distance = spacing * index
-        while (segment < points.lastIndex && passed + lengths[segment] < distance) {
-            passed += lengths[segment]
-            segment++
-        }
-        val length = lengths[segment]
-        val fraction = if (length > 0f) {
-            ((distance - passed) / length).coerceIn(minimumValue = 0f, maximumValue = 1f)
-        } else {
-            0f
-        }
-        lerp(start = points[segment], stop = points[(segment + 1) % points.size], fraction = fraction)
-    }
-}
-
 /** 도는 방향을 [from]에 맞추고, 점들이 가장 적게 움직이도록 [to]의 시작점을 돌린다. */
 private fun align(from: List<Offset>, to: List<Offset>): List<Offset> {
-    val oriented = if (signedArea(points = from) * signedArea(points = to) < 0f) to.asReversed() else to
+    val loop = to.dropLast(n = 1)
+    val oriented = if (signedArea(points = from) * signedArea(points = loop) < 0f) {
+        loop.asReversed()
+    } else {
+        loop
+    }
     val size = oriented.size
     val shift = oriented.indices.minBy { shift ->
         var total = 0f
@@ -92,15 +89,5 @@ private fun align(from: List<Offset>, to: List<Offset>): List<Offset> {
         }
         total
     }
-    return List(size = size) { oriented[(it + shift) % size] }
-}
-
-private fun signedArea(points: List<Offset>): Float {
-    var total = 0f
-    points.indices.forEach { index ->
-        val current = points[index]
-        val next = points[(index + 1) % points.size]
-        total += current.x * next.y - next.x * current.y
-    }
-    return total / 2f
+    return List(size = size + 1) { oriented[(it + shift) % size] }
 }

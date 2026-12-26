@@ -5,6 +5,8 @@ import android.graphics.Paint
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -85,6 +87,7 @@ import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeUiState
 import com.hachiware.scoop.feature.intake.impl.contract.Prompt
 import com.hachiware.scoop.feature.intake.impl.segmentation.dragPromptOf
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.hachiware.scoop.core.resource.R as ResourceR
 
@@ -96,6 +99,7 @@ private val LassoShadowColor = Color.Black.copy(alpha = 0.35f)
 private const val MorphDurationMillis = 600
 
 private const val BlurDurationMillis = 500
+private const val EffectCycleMillis = 2800
 
 // 이보다 좁게 끈 것은 탭하다 손가락이 밀린 것으로 본다(이미지 크기에 대한 비율).
 private const val MinDragSpan = 0.03f
@@ -255,11 +259,17 @@ private fun ImageContent(
     val cutoutBitmap = remember(key1 = selection) { selection?.cutout?.bitmap?.asImageBitmap() }
     val morphs = remember(key1 = image, key2 = selection) {
         selection?.let {
-            lassoMorphs(selection = it, imageWidth = image.width, imageHeight = image.height)
+            lassoMorphs(
+                prompt = it.prompt,
+                contours = it.contours,
+                imageWidth = image.width,
+                imageHeight = image.height,
+            )
         }.orEmpty()
     }
     val morphProgress = remember(key1 = selection) { Animatable(initialValue = 0f) }
     val blurProgress = remember(key1 = selection) { Animatable(initialValue = 0f) }
+    val effectCycle = remember(key1 = selection) { Animatable(initialValue = 0f) }
     LaunchedEffect(key1 = selection) {
         if (selection == null) return@LaunchedEffect
         morphProgress.animateTo(
@@ -269,9 +279,17 @@ private fun ImageContent(
                 easing = FastOutSlowInEasing,
             ),
         )
-        blurProgress.animateTo(
+        launch {
+            blurProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BlurDurationMillis),
+            )
+        }
+        effectCycle.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = BlurDurationMillis),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = EffectCycleMillis, easing = LinearEasing),
+            ),
         )
     }
 
@@ -335,6 +353,16 @@ private fun ImageContent(
                         contentScale = ContentScale.FillBounds,
                     )
                 }
+                // 추출한 객체가 너무 가늘면 테두리가 없을 수 있다.
+                if (selection != null && selection.contours.isNotEmpty()) {
+                    CutoutEffect(
+                        contours = selection.contours,
+                        cycle = { effectCycle.value },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = blurProgress.value },
+                    )
+                }
                 val extractingPrompt = uiState.extractingPrompt
                 when {
                     extractingPrompt != null -> DrawnOutline(
@@ -353,7 +381,10 @@ private fun ImageContent(
                     else -> MorphOutline(
                         morphs = morphs,
                         progress = { morphProgress.value },
-                        modifier = Modifier.fillMaxSize(),
+                        // 테두리로 바뀐 선은 배경이 흐려지는 동안 도는 빛에 자리를 넘긴다.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = 1f - blurProgress.value },
                     )
                 }
             }
@@ -467,6 +498,8 @@ private fun MorphOutline(
 ) {
     Canvas(modifier = modifier) {
         val fraction = progress()
+        // 이어서 나타나는 도는 빛과 겹치도록, 선의 안쪽이 객체 테두리에 닿을 만큼 바깥으로 민다.
+        val shift = LassoWidth.toPx() / 2f * fraction
         // 조각마다 따로 그리면 겹친 동안 그림자가 진해지므로 하나의 경로로 모은다.
         val path = Path()
         morphs.forEach { morph ->
@@ -478,10 +511,9 @@ private fun MorphOutline(
                         start = toOffset(x = from.x, y = from.y),
                         stop = toOffset(x = to.x, y = to.y),
                         fraction = fraction,
-                    )
+                    ) + morph.outward[index] * shift
                 },
             )
-            path.close()
         }
         drawLassoPath(path = path)
     }
