@@ -36,7 +36,7 @@ private const val ChannelCount = 3
 /** [Complex]는 색으로 지울 수 없는 사진이나 무늬다. */
 internal enum class BackdropKind { Transparent, Solid, Gradient, Complex }
 
-/** @property objects 배경을 뺀 나머지. 처음 읽을 때 계산한다. */
+/** @property objects 배경을 뺀 나머지. 처음 읽을 때 계산하며, [BackdropKind.Complex]이면 읽을 수 없다. */
 internal class Backdrop(val kind: BackdropKind, computeObjects: () -> Mask) {
     val objects: Mask by lazy(initializer = computeObjects)
 }
@@ -65,6 +65,10 @@ internal fun analyzeBackdrop(pixels: IntArray, width: Int, height: Int): Backdro
         isSolid -> BackdropKind.Solid
         samples.plainRatio(color = color) >= PlainBorderRatio -> BackdropKind.Gradient
         else -> BackdropKind.Complex
+    }
+    if (kind == BackdropKind.Complex) {
+        // 색으로 지우지 않으므로, 사진을 다루는 동안 픽셀을 붙잡아 두지 않는다.
+        return Backdrop(kind = kind) { error(message = "색으로 지울 수 없는 배경이다.") }
     }
     return Backdrop(kind = kind) {
         eraseBackdrop(pixels = pixels, width = width, height = height, color = color)

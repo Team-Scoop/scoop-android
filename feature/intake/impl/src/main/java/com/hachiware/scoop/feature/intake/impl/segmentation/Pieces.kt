@@ -160,6 +160,7 @@ private fun Pieces.areNear(
     )
     val limit = longSide * GroupGapRatio
     // 영역이 멀면 픽셀까지 볼 필요가 없다. 가까우면 마주 보는 가장자리끼리만 비교한다.
+    if (!firstBounds.isWithin(rect = secondBounds, distance = limit)) return false
     val secondEdge = edges.getOrPut(key = second) { edgeOf(label = second) }
         .filter { it.isWithin(rect = firstBounds, distance = limit) }
     if (secondEdge.isEmpty()) return false
@@ -173,6 +174,10 @@ private fun Pieces.areNear(
             }
         }
 }
+
+private fun PixelRect.isWithin(rect: PixelRect, distance: Float): Boolean =
+    right > rect.left - distance && left < rect.right + distance &&
+        bottom > rect.top - distance && top < rect.bottom + distance
 
 private fun PixelPoint.isWithin(rect: PixelRect, distance: Float): Boolean =
     x >= rect.left - distance && x < rect.right + distance &&
