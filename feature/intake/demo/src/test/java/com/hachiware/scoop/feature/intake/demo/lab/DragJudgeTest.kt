@@ -20,9 +20,9 @@ class DragJudgeTest {
     )
 
     @Test
-    fun circleDrawnTwiceIsAmbiguousLasso() = assertShape(
+    fun circleDrawnTwiceIsLasso() = assertShape(
         expected = DragShape.Lasso,
-        isAmbiguous = true,
+        isAmbiguous = false,
         points = arc(degrees = 720),
     )
 
@@ -82,6 +82,21 @@ class DragJudgeTest {
     )
 
     @Test
+    fun loopAlongConcaveObjectIsLasso() = assertShape(
+        expected = DragShape.Lasso,
+        isAmbiguous = false,
+        points = line(
+            0.2f to 0.2f,
+            0.4f to 0.2f,
+            0.4f to 0.6f,
+            0.8f to 0.6f,
+            0.8f to 0.8f,
+            0.2f to 0.8f,
+            0.2f to 0.25f,
+        ),
+    )
+
+    @Test
     fun handTremorDoesNotTurnLassoIntoPaint() {
         val shaken = arc(degrees = 350).mapIndexed { index, point ->
             val offset = if (index % 2 == 0) 0.002f else -0.002f
@@ -121,11 +136,11 @@ class DragJudgeTest {
     }
 
     @Test
-    fun earlyReleasedZigzagFindsObjectAfterPaintFallback() {
-        // 큰 조각의 위쪽만 문지르다 손을 떼어, 올가미로는 절반을 덮지 못한다.
+    fun earlyReleasedZigzagSelectsObjectAsPaint() {
+        // 큰 조각의 위쪽만 문지르다 손을 떼어, 올가미였다면 절반을 덮지 못해 고르지 못한다.
         val points = line(0.2f to 0.2f, 0.8f to 0.25f, 0.25f to 0.5f, 0.5f to 0.5f)
         val judgement = judgeDrag(points = points, width = 100, height = 100)
-        assertEquals(DragShape.Lasso, judgement.shape)
+        assertEquals(DragShape.Paint, judgement.shape)
         val pieces = Mask(
             width = 100,
             height = 100,

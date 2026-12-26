@@ -11,11 +11,10 @@ private const val MinPointGapRatio = 0.01f
 private const val ClosedGapRatio = 0.2f
 private const val OpenGapRatio = 0.4f
 
-// 외곽 둘레보다 이만큼 길게 그렸으면 지그재그로 문질렀거나 여러 바퀴 돈 것이다.
-private const val ScribbleLengthRatio = 1.5f
-
-// 여러 바퀴 돌면 넓이도 바퀴 수만큼 쌓이지만, 지그재그는 서로 지워져 쌓이지 않는다.
-private const val MinTurnAreaRatio = 0.6f
+// 두르면 몇 바퀴를 돌아도 채움 비율이 1에 가깝지만, 지그재그는 오간 넓이가 서로 지워져 작다.
+// 오목한 객체를 따라 둘러도 낮아지므로, 두 값 사이는 올가미로 두되 애매한 것으로 본다.
+private const val MinLassoFillRatio = 0.4f
+private const val ClearLassoFillRatio = 0.6f
 
 // 원은 1, 가로세로 1:10인 사각형은 약 0.26이다. 이보다 가늘면 직선이나 왕복한 선으로 본다.
 private const val MinLassoRoundness = 0.15f
@@ -31,16 +30,14 @@ internal enum class DragShape(val label: String) {
 /**
  * @property isAmbiguous 모양만으로 정하기 어려워 올가미로 둔 경우 true
  * @property gapRatio 시작점과 끝점의 거리 ÷ 선 길이
- * @property lengthRatio 끝점을 이어 닫은 선의 길이 ÷ 볼록 껍질의 둘레
- * @property areaRatio 둘러싼 넓이 ÷ 볼록 껍질의 넓이. 여러 바퀴 돌면 1보다 크다.
+ * @property fillRatio 둘러싼 넓이와 끝점을 이어 닫은 선 길이를 각각 볼록 껍질의 넓이, 둘레로 나눈 뒤 견준 비율
  * @property roundness 볼록 껍질이 원에 가까운 정도(0..1)
  */
 internal data class DragJudgement(
     val shape: DragShape,
     val isAmbiguous: Boolean,
     val gapRatio: Float,
-    val lengthRatio: Float,
-    val areaRatio: Float,
+    val fillRatio: Float,
     val roundness: Float,
 )
 
@@ -70,26 +67,24 @@ internal fun judgeDrag(
     val hullArea = hull.enclosedArea()
 
     val gapRatio = if (length > 0f) gap / length else 1f
-    val lengthRatio = if (hullLength > 0f) (length + gap) / hullLength else 1f
-    val areaRatio = if (hullArea > 0f) path.enclosedArea() / hullArea else 0f
+    val fillRatio = if (hullArea > 0f) {
+        (path.enclosedArea() / hullArea) / ((length + gap) / hullLength)
+    } else {
+        0f
+    }
     val roundness =
         if (hullLength > 0f) (4 * PI * hullArea / (hullLength * hullLength)).toFloat() else 0f
 
     val factor = if (previous == DragShape.Lasso) LassoKeepFactor else 1f
-    val isLong = lengthRatio >= ScribbleLengthRatio * factor
     val isPaint = roundness * factor < MinLassoRoundness ||
         gapRatio >= OpenGapRatio * factor ||
-        (isLong && areaRatio * factor < lengthRatio * MinTurnAreaRatio)
+        fillRatio * factor < MinLassoFillRatio
     return DragJudgement(
         shape = if (isPaint) DragShape.Paint else DragShape.Lasso,
-        isAmbiguous = !isPaint && (
-            gapRatio > ClosedGapRatio ||
-                lengthRatio >= ScribbleLengthRatio ||
-                areaRatio < MinTurnAreaRatio
-            ),
+        isAmbiguous = !isPaint &&
+            (gapRatio > ClosedGapRatio || fillRatio < ClearLassoFillRatio),
         gapRatio = gapRatio,
-        lengthRatio = lengthRatio,
-        areaRatio = areaRatio,
+        fillRatio = fillRatio,
         roundness = roundness,
     )
 }

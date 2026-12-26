@@ -184,8 +184,7 @@ internal fun DragJudgement.toText(): String {
     val name = if (isAmbiguous) "${shape.label}(애매함)" else shape.label
     val ratios = listOf(
         "끝점 간격" to gapRatio,
-        "길이" to lengthRatio,
-        "넓이" to areaRatio,
+        "채움" to fillRatio,
         "둥근 정도" to roundness,
     )
     return "$name · " + ratios.joinToString { (label, ratio) ->
