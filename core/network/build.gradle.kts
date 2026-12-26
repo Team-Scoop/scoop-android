@@ -40,6 +40,9 @@ dependencies {
     api(libs.okhttp)
     api(libs.kotlinx.serialization.json)
 
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.retrofit.kotlinx.serialization)
+
+    testImplementation(libs.junit)
 }

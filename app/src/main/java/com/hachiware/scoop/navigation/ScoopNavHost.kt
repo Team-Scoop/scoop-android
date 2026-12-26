@@ -37,6 +37,8 @@ import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.registerHomeScreen
 import com.hachiware.scoop.feature.intake.api.IntakeKey
 import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
+import com.hachiware.scoop.feature.login.api.LoginKey
+import com.hachiware.scoop.feature.login.impl.registerLoginScreen
 import com.hachiware.scoop.feature.onboarding.api.OnboardingKey
 import com.hachiware.scoop.feature.onboarding.impl.registerOnboardingScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
@@ -108,9 +110,10 @@ internal fun ScoopNavHost() {
             onFinished = { navigationState.navigateClearingStart(route = OnboardingKey) },
         )
         registerOnboardingScreen(
-            onStartClick = {
-                // TODO: 로그인 화면 구현 후 navigationState.navigateClearingStart(route = LoginKey)로 전환
-            },
+            onStartClick = { navigationState.navigateClearingStart(route = LoginKey) },
+        )
+        registerLoginScreen(
+            onLoginSuccess = { navigationState.navigateClearingStart(route = HomeKey) },
         )
         registerHomeScreen(
             onBottomBarVisibilityChange = { visible ->
