@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.hachiware.scoop.feature.sticker.api.StickerCategoryDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
@@ -65,8 +66,10 @@ class StickerDemoActivity : ComponentActivity() {
                 sceneStrategies = listOf(element = dialogSceneStrategy),
                 entryProvider = entryProvider {
                     registerStickerScreen(
-                        onCategoryClick = { keyword ->
-                            backStack.add(element = StickerTabListKey(keyword = keyword))
+                        onCategoryClick = { categoryApiValue ->
+                            backStack.add(
+                                element = StickerCategoryDetailKey(categoryApiValue = categoryApiValue),
+                            )
                         },
                         onBackClick = {
                             if (backStack.size > 1) {

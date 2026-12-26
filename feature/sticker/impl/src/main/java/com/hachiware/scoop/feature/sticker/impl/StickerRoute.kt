@@ -16,10 +16,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.hachiware.scoop.feature.sticker.api.StickerCategoryDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabStickerDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabTemplateDetailKey
+import com.hachiware.scoop.feature.sticker.impl.contract.StickerCategoryDetailSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabListSideEffect
 import com.hachiware.scoop.feature.sticker.impl.contract.StickerTabStickerDetailSideEffect
@@ -43,6 +45,18 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
         StickerRoute(
             viewModel = viewModel,
             onCategoryClick = onCategoryClick,
+            onStickerClick = onStickerClick,
+        )
+    }
+
+    entry<StickerCategoryDetailKey> { key ->
+        val viewModel = hiltViewModel<StickerCategoryDetailViewModel, StickerCategoryDetailViewModel.Factory> { factory ->
+            factory.create(key = key)
+        }
+        StickerCategoryDetailRoute(
+            viewModel = viewModel,
+            onBackClick = onBackClick,
+            onStickerClick = onStickerClick,
         )
     }
 
@@ -91,15 +105,43 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
 internal fun StickerRoute(
     viewModel: StickerViewModel,
     onCategoryClick: (String) -> Unit,
+    onStickerClick: (String, Int) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     StickerScreen(
         uiState = uiState,
-        onCategoryFocused = viewModel::onCategoryFocused,
-        onCategoryClick = onCategoryClick,
+        onCategoryArrowClick = { category -> onCategoryClick(category.apiValue) },
+        onStickerClick = { sticker -> onStickerClick(sticker.name, sticker.imageResId) },
     )
+}
+
+/** 스티커 카테고리 상세 화면의 상태를 구독하고 일회성 효과를 처리한다. */
+@Composable
+internal fun StickerCategoryDetailRoute(
+    viewModel: StickerCategoryDetailViewModel,
+    onBackClick: () -> Unit,
+    onStickerClick: (String, Int) -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TrackCategoryDetailSideEffect(sideEffect = viewModel.sideEffect)
+    StickerCategoryDetailScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onSubCategoryClick = viewModel::onSubCategoryClick,
+        onStickerClick = { sticker -> onStickerClick(sticker.name, sticker.imageResId) },
+    )
+}
+
+@Composable
+private fun TrackCategoryDetailSideEffect(
+    sideEffect: Flow<StickerCategoryDetailSideEffect>,
+) {
+    LaunchedEffect(key1 = sideEffect) {
+        sideEffect.collect { }
+    }
 }
 
 /** 스티커 템플릿 상세 목록 화면의 상태를 구독하고 일회성 효과를 처리한다. */
