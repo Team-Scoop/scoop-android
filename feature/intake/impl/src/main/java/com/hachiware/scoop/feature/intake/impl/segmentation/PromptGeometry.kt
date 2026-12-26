@@ -59,37 +59,58 @@ private fun Prompt.Lasso.insidePoints(): List<ImagePoint> {
         .filter { isInside(point = it) }
 }
 
-/** 올가미 안의 픽셀을 줄마다 테두리와 만나는 위치 사이로 채운다. */
+/** 올가미 안의 픽셀을 줄마다 채운다. */
 internal inline fun Prompt.Lasso.forEachInsidePixel(
     imageWidth: Int,
     imageHeight: Int,
     onPixel: (x: Int, y: Int) -> Unit,
 ) {
     for (y in 0 until imageHeight) {
-        val crossings = crossingsAt(y = (y + 0.5f) / imageHeight)
-        for (pair in 0 until crossings.size / 2) {
-            val start = ceil(x = crossings[pair * 2] * imageWidth - 0.5f).toInt()
-            val end = ceil(x = crossings[pair * 2 + 1] * imageWidth - 0.5f).toInt()
+        for (span in insideSpansAt(y = (y + 0.5f) / imageHeight)) {
+            val start = ceil(x = span.start * imageWidth - 0.5f).toInt()
+            val end = ceil(x = span.end * imageWidth - 0.5f).toInt()
             for (x in max(a = 0, b = start) until min(a = imageWidth, b = end)) onPixel(x, y)
         }
     }
 }
 
-/** 높이 [y]의 가로선이 테두리와 만나는 x좌표를 왼쪽부터 구한다. */
-internal fun Prompt.Lasso.crossingsAt(y: Float): List<Float> =
-    points.indices.mapNotNull { index ->
+/** 가로선에서 올가미 안에 든 x좌표의 구간. [end]는 포함하지 않는다. */
+internal class InsideSpan(val start: Float, val end: Float)
+
+private class Crossing(val x: Float, val turn: Int)
+
+/**
+ * 높이 [y]의 가로선에서 올가미 안에 든 구간을 왼쪽부터 구한다.
+ *
+ * 같은 곳을 여러 바퀴 둘러도 안쪽으로 남도록, 만난 횟수 대신 테두리가 감싼 바퀴 수를 센다.
+ */
+internal fun Prompt.Lasso.insideSpansAt(y: Float): List<InsideSpan> {
+    val crossings = points.indices.mapNotNull { index ->
         val from = points[index]
         val to = points[(index + 1) % points.size]
         if ((from.y > y) == (to.y > y)) {
             null
         } else {
-            from.x + (y - from.y) / (to.y - from.y) * (to.x - from.x)
+            Crossing(
+                x = from.x + (y - from.y) / (to.y - from.y) * (to.x - from.x),
+                turn = if (to.y > from.y) 1 else -1,
+            )
         }
-    }.sorted()
+    }.sortedBy { it.x }
 
-/** 점에서 오른쪽으로 그은 선이 테두리와 홀수 번 만나면 안쪽이다. */
+    val spans = mutableListOf<InsideSpan>()
+    var turns = 0
+    var start = 0f
+    for (crossing in crossings) {
+        if (turns == 0) start = crossing.x
+        turns += crossing.turn
+        if (turns == 0) spans.add(element = InsideSpan(start = start, end = crossing.x))
+    }
+    return spans
+}
+
 private fun Prompt.Lasso.isInside(point: ImagePoint): Boolean =
-    crossingsAt(y = point.y).count { it > point.x } % 2 == 1
+    insideSpansAt(y = point.y).any { point.x >= it.start && point.x < it.end }
 
 private fun ImagePoint.toPixel(imageWidth: Int, imageHeight: Int): PixelPoint = PixelPoint(
     x = (x * imageWidth).toInt().coerceIn(minimumValue = 0, maximumValue = imageWidth - 1),

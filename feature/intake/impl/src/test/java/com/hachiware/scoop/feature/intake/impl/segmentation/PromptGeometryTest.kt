@@ -24,6 +24,18 @@ class PromptGeometryTest {
     }
 
     @Test
+    fun lassoSeedsDoNotDependOnTheNumberOfTurns() {
+        val once = triangle.seeds(imageWidth = 100, imageHeight = 100)
+
+        listOf(2, 3).forEach { turns ->
+            val lasso = Prompt.Lasso(points = List(size = turns) { triangle.points }.flatten())
+            assertEquals(once, lasso.seeds(imageWidth = 100, imageHeight = 100))
+            val reversed = Prompt.Lasso(points = lasso.points.asReversed())
+            assertEquals(once, reversed.seeds(imageWidth = 100, imageHeight = 100))
+        }
+    }
+
+    @Test
     fun lassoDensePointsReturnToStart() {
         val points = triangle.densePoints(imageWidth = 100, imageHeight = 100)
 
