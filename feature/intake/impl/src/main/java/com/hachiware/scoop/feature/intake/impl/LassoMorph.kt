@@ -4,18 +4,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.ObjectSelection
+import com.hachiware.scoop.feature.intake.impl.contract.Prompt
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
 
-// 올가미와 테두리를 같은 개수의 점으로 다시 나눠 하나씩 짝짓는다.
+// 그린 선과 테두리를 같은 개수의 점으로 다시 나눠 하나씩 짝짓는다.
 private const val MorphPointCount = 256
 
-/** 올가미의 점 [from]이 같은 순번의 테두리 점 [to]로 움직인다. */
+// 탭한 자리에 두르는 원의 반지름(사진의 긴 변에 대한 비율).
+private const val TapRadiusRatio = 0.02f
+private const val TapPointCount = 32
+
+/** 그린 선의 점 [from]이 같은 순번의 테두리 점 [to]로 움직인다. */
 internal class LassoMorph(
     val from: List<ImagePoint>,
     val to: List<ImagePoint>,
 )
 
 /**
- * 조각이 여럿이면 올가미가 갈라져 각 조각을 두른다.
+ * 조각이 여럿이면 선이 갈라져 각 조각을 두른다.
  *
  * 비율 좌표는 가로세로 길이가 달라, 거리는 사진의 픽셀 좌표에서 잰다.
  */
@@ -27,10 +36,26 @@ internal fun lassoMorphs(
     fun List<ImagePoint>.toPixels() = map { Offset(x = it.x * imageWidth, y = it.y * imageHeight) }
     fun List<Offset>.toRatios() = map { ImagePoint(x = it.x / imageWidth, y = it.y / imageHeight) }
 
-    val from = resampleClosed(points = selection.lasso.toPixels(), count = MorphPointCount)
+    val outline = selection.prompt.drawnPoints(imageWidth = imageWidth, imageHeight = imageHeight)
+    // 칠한 선은 끝에서 시작점까지 되짚어 와, 그린 모양 그대로 닫는다.
+    val closed = if (selection.prompt is Prompt.Paint) outline + outline.asReversed() else outline
+    val from = resampleClosed(points = closed.toPixels(), count = MorphPointCount)
     return selection.contours.map { contour ->
         val to = resampleClosed(points = contour.toPixels(), count = MorphPointCount)
         LassoMorph(from = from.toRatios(), to = align(from = from, to = to).toRatios())
+    }
+}
+
+/** 화면에 그릴 선. 탭은 누른 자리에 작은 원을 두른다. */
+internal fun Prompt.drawnPoints(imageWidth: Int, imageHeight: Int): List<ImagePoint> {
+    if (this !is Prompt.Tap) return points
+    val radius = max(a = imageWidth, b = imageHeight) * TapRadiusRatio
+    return List(size = TapPointCount + 1) { index ->
+        val angle = 2 * PI * index / TapPointCount
+        ImagePoint(
+            x = point.x + (radius * cos(x = angle)).toFloat() / imageWidth,
+            y = point.y + (radius * sin(x = angle)).toFloat() / imageHeight,
+        )
     }
 }
 

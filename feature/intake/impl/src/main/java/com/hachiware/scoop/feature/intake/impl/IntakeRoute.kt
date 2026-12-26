@@ -14,9 +14,9 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.feature.intake.api.IntakeKey
 import com.hachiware.scoop.feature.intake.impl.contract.Cutout
-import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeEvent
 import com.hachiware.scoop.feature.intake.impl.contract.IntakeSideEffect
+import com.hachiware.scoop.feature.intake.impl.contract.Prompt
 import kotlinx.coroutines.flow.Flow
 
 /** 본 앱과 데모 앱이 같은 목적지와 Route를 등록한다. */
@@ -78,7 +78,7 @@ private fun TrackSideEffect(
     finishWithSavedSticker: () -> Unit,
     saveSticker: (cutout: Cutout) -> Unit,
     loadImage: (imageUri: String) -> Unit,
-    extractObject: (image: Bitmap, lasso: List<ImagePoint>) -> Unit,
+    extractObject: (image: Bitmap, prompt: Prompt) -> Unit,
 ) {
     val currentNavigateToBack by rememberUpdatedState(newValue = navigateToBack)
 
@@ -91,7 +91,7 @@ private fun TrackSideEffect(
                 IntakeSideEffect.FinishWithSavedSticker -> currentFinishWithSavedSticker()
                 is IntakeSideEffect.SaveSticker -> saveSticker(effect.cutout)
                 is IntakeSideEffect.LoadImage -> loadImage(effect.imageUri)
-                is IntakeSideEffect.ExtractObject -> extractObject(effect.image, effect.lasso)
+                is IntakeSideEffect.ExtractObject -> extractObject(effect.image, effect.prompt)
             }
         }
     }

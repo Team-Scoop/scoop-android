@@ -82,41 +82,45 @@ internal class IntakeReducer : Reducer<IntakeUiState, IntakeEvent, IntakeSideEff
             ),
         )
 
-        is IntakeEvent.LassoDrawn -> {
+        is IntakeEvent.PromptGiven -> {
             val image = currentState.image
             if (image == null || currentState.isBusy) {
                 reducerResult(newState = currentState)
             } else {
                 reducerResult(
                     newState = currentState.copy(
-                        extractingLasso = event.points,
+                        extractingPrompt = event.prompt,
                         selection = null,
                         error = null,
                     ),
-                    sideEffect = IntakeSideEffect.ExtractObject(image = image, lasso = event.points),
+                    sideEffect = IntakeSideEffect.ExtractObject(image = image, prompt = event.prompt),
                 )
             }
         }
 
         is IntakeEvent.ObjectExtracted -> reducerResult(
             newState = currentState.copy(
-                extractingLasso = null,
-                selection = currentState.extractingLasso?.let { lasso ->
-                    ObjectSelection(lasso = lasso, contours = event.contours, cutout = event.cutout)
+                extractingPrompt = null,
+                selection = currentState.extractingPrompt?.let {
+                    ObjectSelection(
+                        prompt = event.prompt,
+                        contours = event.contours,
+                        cutout = event.cutout,
+                    )
                 },
             ),
         )
 
         IntakeEvent.ObjectNotFound -> reducerResult(
             newState = currentState.copy(
-                extractingLasso = null,
+                extractingPrompt = null,
                 error = IntakeError.ObjectNotFound,
             ),
         )
 
         IntakeEvent.ExtractionFailed -> reducerResult(
             newState = currentState.copy(
-                extractingLasso = null,
+                extractingPrompt = null,
                 error = IntakeError.ExtractionFailed,
             ),
         )
