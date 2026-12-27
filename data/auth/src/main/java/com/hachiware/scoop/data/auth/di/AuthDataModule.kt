@@ -50,7 +50,7 @@ internal abstract class AuthRepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAuthTokenProvider(
-        impl: DefaultAuthLocalDataSource,
+        impl: AuthLocalDataSource,
     ): AuthTokenProvider
 
     @Binds
