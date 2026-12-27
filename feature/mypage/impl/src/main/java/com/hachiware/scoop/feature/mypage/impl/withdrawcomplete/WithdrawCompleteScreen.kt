@@ -18,12 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
-import com.hachiware.scoop.core.designsystem.component.ScoopPrimaryActionButton
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
+import com.hachiware.scoop.feature.mypage.impl.component.WithdrawPrimaryButton
 
 @Composable
 internal fun WithdrawCompleteScreen(onLoginClick: () -> Unit) {
@@ -47,7 +48,7 @@ internal fun WithdrawCompleteScreen(onLoginClick: () -> Unit) {
                     painter = painterResource(id = R.drawable.ic_circle_check),
                     contentDescription = null,
                     tint = ScoopColors.brandDefault,
-                    modifier = Modifier.size(size = 48.dp),
+                    modifier = Modifier.size(size = 52.dp),
                 )
                 Spacer(modifier = Modifier.height(height = ScoopSpacing.spacing12))
                 Text(
@@ -59,11 +60,12 @@ internal fun WithdrawCompleteScreen(onLoginClick: () -> Unit) {
                 Text(
                     text = "스쿱을 이용해 주셔서 감사해요.",
                     style = ScoopTypography.body2Regular,
+                    lineHeight = 24.sp,
                     color = ScoopColors.textSecondary,
                 )
             }
 
-            ScoopPrimaryActionButton(text = "로그인 화면으로", onClick = onLoginClick)
+            WithdrawPrimaryButton(text = "로그인 화면으로", onClick = onLoginClick)
         }
     }
 }
