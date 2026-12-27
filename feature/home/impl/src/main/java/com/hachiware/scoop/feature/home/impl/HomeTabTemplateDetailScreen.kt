@@ -61,7 +61,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
-import com.hachiware.scoop.domain.template.model.TemplateSticker
+import com.hachiware.scoop.domain.template.model.TemplateDetailSticker
 import com.hachiware.scoop.feature.home.impl.contract.HomeTabTemplateDetailUiState
 
 private val DetailTopBarHeight = 56.dp
@@ -78,8 +78,6 @@ private val BottomHeartTouchSize = 56.dp
 private val BottomActionButtonRadius = 8.dp
 private val ScreenBottomPadding = 46.dp
 private const val SaveSnackbarTransitionMillis = 250
-// TODO: 디자인 시스템에 선택된 스티커 카드용 Semantic 컬러 토큰 추가 시 교체 필요
-private val SelectedStickerCardColor = Color(color = 0xFF484B4E)
 
 /**
  * 홈 탭에서 템플릿 배너 클릭 시 열리는 템플릿 상세 오버레이 화면.
@@ -89,9 +87,9 @@ private val SelectedStickerCardColor = Color(color = 0xFF484B4E)
 internal fun HomeTabTemplateDetailScreen(
     uiState: HomeTabTemplateDetailUiState,
     onCloseClick: () -> Unit,
-    onStickerClick: (Int) -> Unit = {},
-    onHeartClick: () -> Unit = {},
-    onUseInTemplateClick: (List<Int>) -> Unit = {},
+    onStickerClick: (String, String) -> Unit = { _, _ -> },
+    onBookmarkClick: () -> Unit = {},
+    onUseInTemplateClick: (List<String>) -> Unit = {},
     saveSnackbarMessage: String? = null,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -134,18 +132,17 @@ internal fun HomeTabTemplateDetailScreen(
 
             HomeAppliedStickersPager(
                 stickers = uiState.stickers,
-                selectedStickerIndex = uiState.selectedStickerIndex,
                 onStickerClick = onStickerClick,
             )
 
             VerticalSpacer(height = PagerToBottomActionsGap)
 
             HomeTemplateDetailBottomActions(
-                isHeartFilled = uiState.isStickerSelected,
-                onHeartClick = onHeartClick,
+                isBookmarked = uiState.isBookmarked,
+                onBookmarkClick = onBookmarkClick,
                 onUseClick = {
                     onUseInTemplateClick(
-                        uiState.stickers.map { sticker -> sticker.imageResId },
+                        uiState.stickers.map { sticker -> sticker.stickerUrl },
                     )
                 },
                 modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
@@ -361,10 +358,11 @@ private fun HomeAppliedStickersHeader(
 
 @Composable
 private fun HomeAppliedStickersPager(
-    stickers: List<TemplateSticker>,
-    selectedStickerIndex: Int?,
-    onStickerClick: (Int) -> Unit,
+    stickers: List<TemplateDetailSticker>,
+    onStickerClick: (String, String) -> Unit,
 ) {
+    val context = LocalContext.current
+
     LazyRow(
         contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
@@ -372,27 +370,31 @@ private fun HomeAppliedStickersPager(
     ) {
         itemsIndexed(
             items = stickers,
-            key = { index, sticker -> "${index}_${sticker.name}_${sticker.imageResId}" },
-        ) { index, sticker ->
-            val isSelected = index == selectedStickerIndex
+            key = { _, sticker -> sticker.id },
+        ) { _, sticker ->
             val interactionSource = remember { MutableInteractionSource() }
-            val backgroundColor = if (isSelected) SelectedStickerCardColor else ScoopColors.bgSurface
+            val imageRequest = remember(key1 = sticker.stickerUrl) {
+                ImageRequest.Builder(context = context)
+                    .data(data = sticker.stickerUrl)
+                    .crossfade(enable = true)
+                    .build()
+            }
 
             Box(
                 modifier = Modifier
                     .size(size = PagerCardSize)
                     .clip(shape = ScoopShapes.card)
-                    .background(color = backgroundColor)
+                    .background(color = ScoopColors.bgSurface)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
                         role = Role.Button,
-                        onClick = { onStickerClick(index) },
+                        onClick = { onStickerClick(sticker.name, sticker.stickerUrl) },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(id = sticker.imageResId),
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = sticker.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(size = PagerStickerImageSize),
@@ -404,16 +406,16 @@ private fun HomeAppliedStickersPager(
 
 @Composable
 private fun HomeTemplateDetailBottomActions(
-    isHeartFilled: Boolean,
-    onHeartClick: () -> Unit,
+    isBookmarked: Boolean,
+    onBookmarkClick: () -> Unit,
     onUseClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heartInteractionSource = remember { MutableInteractionSource() }
-    val heartIconRes = if (isHeartFilled) {
-        ResourceR.drawable.ic_heart_fill
+    val bookmarkInteractionSource = remember { MutableInteractionSource() }
+    val bookmarkIconRes = if (isBookmarked) {
+        ResourceR.drawable.ic_bookmark_fill
     } else {
-        ResourceR.drawable.ic_heart
+        ResourceR.drawable.ic_bookmark
     }
     val actionShape = remember { RoundedCornerShape(size = BottomActionButtonRadius) }
 
@@ -425,15 +427,15 @@ private fun HomeTemplateDetailBottomActions(
             modifier = Modifier
                 .size(size = BottomHeartTouchSize)
                 .clickable(
-                    interactionSource = heartInteractionSource,
+                    interactionSource = bookmarkInteractionSource,
                     indication = null,
                     role = Role.Button,
-                    onClick = onHeartClick,
+                    onClick = onBookmarkClick,
                 ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(id = heartIconRes),
+                painter = painterResource(id = bookmarkIconRes),
                 contentDescription = "저장",
                 modifier = Modifier.size(size = ScoopIconSize.size24),
                 tint = ScoopColors.textPrimary,

@@ -71,6 +71,7 @@ internal fun StickerScreen(
         topBar = {
             ScoopBrandTopBar(
                 onSearchClick = onSearchClick,
+                showSearchAction = false,
                 modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
             )
         },

@@ -72,6 +72,7 @@ fun ScoopBrandTopBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = ScoopColors.bgBase,
+    showSearchAction: Boolean = true,
 ) {
     ScoopBrandTopBar(
         actionIcon = ResourceR.drawable.ic_search,
@@ -79,6 +80,7 @@ fun ScoopBrandTopBar(
         onActionClick = onSearchClick,
         modifier = modifier,
         containerColor = containerColor,
+        showAction = showSearchAction,
     )
 }
 
@@ -89,6 +91,7 @@ fun ScoopBrandTopBar(
     onActionClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = ScoopColors.bgBase,
+    showAction: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -104,19 +107,21 @@ fun ScoopBrandTopBar(
         modifier = modifier,
         containerColor = containerColor,
         actions = {
-            Icon(
-                painter = painterResource(id = actionIcon),
-                contentDescription = actionDescription,
-                modifier = Modifier
-                    .size(size = ScoopIconSize.size24)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onActionClick,
-                    ),
-                tint = ScoopColors.textPrimary,
-            )
+            if (showAction) {
+                Icon(
+                    painter = painterResource(id = actionIcon),
+                    contentDescription = actionDescription,
+                    modifier = Modifier
+                        .size(size = ScoopIconSize.size24)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onActionClick,
+                        ),
+                    tint = ScoopColors.textPrimary,
+                )
+            }
         },
     )
 }

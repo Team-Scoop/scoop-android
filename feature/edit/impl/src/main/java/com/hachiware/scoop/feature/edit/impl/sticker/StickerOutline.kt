@@ -67,7 +67,12 @@ internal fun rememberStickerOutline(stickerKey: String): State<StickerOutline> {
         initialValue = outlines[stickerKey] ?: StickerOutline.Square,
         key1 = stickerKey,
     ) {
-        value = withContext(context = Dispatchers.Default) {
+        val dispatcher = if (stickerUrl(stickerKey = stickerKey) != null) {
+            Dispatchers.IO
+        } else {
+            Dispatchers.Default
+        }
+        value = withContext(context = dispatcher) {
             outlines.getOrPut(key = stickerKey) {
                 loadStickerOutline(resources = resources, stickerKey = stickerKey)
             }
@@ -77,15 +82,18 @@ internal fun rememberStickerOutline(stickerKey: String): State<StickerOutline> {
 
 private fun loadStickerOutline(resources: Resources, stickerKey: String): StickerOutline {
     val path = stickerFilePath(stickerKey = stickerKey)
-    val bitmap = if (path != null) {
-        loadFileSticker(path = path)
-    } else {
-        val options = BitmapFactory.Options().apply { inScaled = false }
-        BitmapFactory.decodeResource(
-            resources,
-            stickerDrawableRes(stickerKey = stickerKey),
-            options
-        )
+    val url = stickerUrl(stickerKey = stickerKey)
+    val bitmap = when {
+        path != null -> loadFileSticker(path = path)
+        url != null -> loadRemoteSticker(url = url)
+        else -> {
+            val options = BitmapFactory.Options().apply { inScaled = false }
+            BitmapFactory.decodeResource(
+                resources,
+                stickerDrawableRes(stickerKey = stickerKey),
+                options
+            )
+        }
     } ?: return StickerOutline.Square
     val width = bitmap.width
     val height = bitmap.height

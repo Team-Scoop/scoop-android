@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
@@ -43,23 +44,38 @@ private val BottomActionSize = 56.dp
 private const val CopyToastTransitionMillis = 250
 internal val StickerDetailScreenBottomPadding = 46.dp
 
-/** 상세 오버레이 화면 우측 상단에 닫기 아이콘을 배치하는 탑바. */
+/** 상세 오버레이 화면 상단에 선택적 제목과 우측 닫기 아이콘을 배치하는 탑바. */
 @Composable
-internal fun StickerDetailTopBar(onCloseClick: () -> Unit) {
+internal fun StickerDetailTopBar(
+    onCloseClick: () -> Unit,
+    title: String? = null,
+) {
     val interactionSource = remember { MutableInteractionSource() }
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(height = DetailTopBarHeight)
             .padding(horizontal = ScoopLayout.screenPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
     ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                color = ScoopColors.textPrimary,
+                style = ScoopTypography.headline1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(alignment = Alignment.Center)
+                    .padding(horizontal = ScoopSpacing.spacing32),
+            )
+        }
+
         Icon(
             painter = painterResource(id = ResourceR.drawable.ic_close),
             contentDescription = "닫기",
             modifier = Modifier
+                .align(alignment = Alignment.CenterEnd)
                 .size(size = ScoopIconSize.size24)
                 .clickable(
                     interactionSource = interactionSource,
@@ -159,7 +175,7 @@ internal fun BoxScope.StickerCopyToast(
             ),
     ) {
         ScoopToast(
-            message = "복사했어요",
+            message = "스티커를 복사했어요",
             type = ScoopToastType.Success,
             action = ScoopToastAction(
                 text = "인스타그램 바로가기",
