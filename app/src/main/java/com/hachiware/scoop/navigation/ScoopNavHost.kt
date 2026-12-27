@@ -148,9 +148,10 @@ internal fun ScoopNavHost() {
                 )
             },
             onBackClick = navigationState::goBack,
-            onStickerClick = { name, imageUrl ->
+            onStickerClick = { stickerId, name, imageUrl ->
                 navigationState.navigate(
                     route = StickerTabStickerDetailKey(
+                        stickerId = stickerId,
                         name = name,
                         imageUrl = imageUrl,
                     ),
@@ -184,9 +185,10 @@ internal fun ScoopNavHost() {
                     ),
                 )
             },
-            onStickerUrlClick = { name, imageUrl ->
+            onStickerUrlClick = { stickerId, name, imageUrl ->
                 navigationState.navigate(
                     route = StickerTabStickerDetailKey(
+                        stickerId = stickerId,
                         name = name,
                         imageUrl = imageUrl,
                     ),
@@ -226,6 +228,7 @@ internal fun ScoopNavHost() {
                     ),
                 )
             },
+            onStickerImagePicked = openIntake,
             detailMetadata = OverlayInPaneSceneStrategy.overlay(),
         )
         registerArchiveScreen(

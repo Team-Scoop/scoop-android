@@ -12,4 +12,5 @@ internal data class HomeTabTemplateDetailUiState(
     val previewImageResId: Int = 0,
     val stickers: List<TemplateDetailSticker> = emptyList(),
     val isBookmarked: Boolean = false,
+    val isBookmarkUpdating: Boolean = false,
 )

@@ -45,6 +45,7 @@ enum class ScoopToastType(
     val iconTint: Color,
 ) {
     Success(iconRes = R.drawable.ic_circle_check_fill, iconTint = ScoopColors.statusSuccess),
+    Cancel(iconRes = R.drawable.ic_circle_check_fill, iconTint = ScoopColors.statusError),
     Error(iconRes = R.drawable.ic_circle_exclamation_fill, iconTint = ScoopColors.statusError),
 }
 

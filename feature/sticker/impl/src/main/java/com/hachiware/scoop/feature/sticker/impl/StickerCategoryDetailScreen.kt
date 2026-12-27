@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
@@ -60,6 +62,11 @@ private val TopBarToSubCategoryGap = 20.dp
 private val SubCategoryToGridGap = 20.dp
 private val GridItemSpacing = 10.dp
 private val GridBottomPadding = 60.dp
+private val GridToCreateCtaGap = 40.dp
+private val CreateCtaTextToButtonGap = 12.dp
+private val CreateCtaButtonCornerRadius = 8.dp
+private val CreateCtaButtonHorizontalPadding = 46.dp
+private val CreateCtaButtonVerticalPadding = 12.dp
 private val SubCategoryChipSpacing = 8.dp
 private val SubCategoryChipCornerRadius = 6.dp
 private val SubCategoryChipFoldSize = 12.dp
@@ -77,6 +84,7 @@ internal fun StickerCategoryDetailScreen(
     onBackClick: () -> Unit,
     onSubCategoryClick: (StickerSubCategory) -> Unit = {},
     onStickerClick: (StickerPreviewUiItem) -> Unit = {},
+    onCreateMyStickerClick: () -> Unit = {},
 ) {
     val accentPalette = scoopCategoryLabelAccentPaletteFor(index = uiState.category.ordinal)
 
@@ -107,23 +115,16 @@ internal fun StickerCategoryDetailScreen(
                 )
             }
 
-            if (uiState.isLoaded && uiState.stickers.isEmpty()) {
+            if (uiState.stickers.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .weight(weight = 1f)
                         .fillMaxWidth()
-                        .padding(
-                            start = ScoopLayout.screenPadding,
-                            top = SubCategoryToGridGap,
-                            end = ScoopLayout.screenPadding,
-                            bottom = GridBottomPadding,
-                        ),
+                        .padding(horizontal = ScoopLayout.screenPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "현재 카테고리의 스티커가 없어요",
-                        color = ScoopColors.textTertiary,
-                        style = ScoopTypography.body3,
+                    CreateMyStickerCtaSection(
+                        onClick = onCreateMyStickerClick,
                     )
                 }
             } else {
@@ -148,6 +149,16 @@ internal fun StickerCategoryDetailScreen(
                         StickerCategoryGridTile(
                             sticker = sticker,
                             onClick = { onStickerClick(sticker) },
+                        )
+                    }
+
+                    item(
+                        key = "create_my_sticker_cta",
+                        span = { GridItemSpan(currentLineSpan = maxLineSpan) },
+                    ) {
+                        CreateMyStickerCtaSection(
+                            onClick = onCreateMyStickerClick,
+                            modifier = Modifier.padding(top = GridToCreateCtaGap - GridItemSpacing),
                         )
                     }
                 }
@@ -354,6 +365,59 @@ private fun StickerCategoryGridTile(
                 contentDescription = sticker.name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreateMyStickerCtaSection(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val buttonShape = remember { RoundedCornerShape(size = CreateCtaButtonCornerRadius) }
+    val buttonGradient = remember {
+        Brush.linearGradient(
+            colorStops = arrayOf(
+                0f to ScoopColors.accentBlueFold,
+                1f to ScoopColors.accentBlue,
+            ),
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "원하는 스티커가 없다면?",
+            color = ScoopColors.textTertiary,
+            style = ScoopTypography.body2Medium,
+        )
+
+        VerticalSpacer(height = CreateCtaTextToButtonGap)
+
+        Box(
+            modifier = Modifier
+                .clip(shape = buttonShape)
+                .background(brush = buttonGradient)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(
+                    horizontal = CreateCtaButtonHorizontalPadding,
+                    vertical = CreateCtaButtonVerticalPadding,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "내 사진으로 스티커 만들기",
+                color = ScoopColors.textOnBrand,
+                style = ScoopTypography.headline2,
             )
         }
     }

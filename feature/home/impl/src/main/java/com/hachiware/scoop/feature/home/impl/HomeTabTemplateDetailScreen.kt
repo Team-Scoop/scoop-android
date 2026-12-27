@@ -87,10 +87,11 @@ private const val SaveSnackbarTransitionMillis = 250
 internal fun HomeTabTemplateDetailScreen(
     uiState: HomeTabTemplateDetailUiState,
     onCloseClick: () -> Unit,
-    onStickerClick: (String, String) -> Unit = { _, _ -> },
+    onStickerClick: (Long, String, String) -> Unit = { _, _, _ -> },
     onBookmarkClick: () -> Unit = {},
     onUseInTemplateClick: (List<String>) -> Unit = {},
     saveSnackbarMessage: String? = null,
+    saveSnackbarType: ScoopToastType = ScoopToastType.Success,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -139,6 +140,7 @@ internal fun HomeTabTemplateDetailScreen(
 
             HomeTemplateDetailBottomActions(
                 isBookmarked = uiState.isBookmarked,
+                isBookmarkEnabled = !uiState.isBookmarkUpdating,
                 onBookmarkClick = onBookmarkClick,
                 onUseClick = {
                     onUseInTemplateClick(
@@ -171,7 +173,7 @@ internal fun HomeTabTemplateDetailScreen(
             if (saveSnackbarMessage != null) {
                 ScoopToast(
                     message = saveSnackbarMessage,
-                    type = ScoopToastType.Success,
+                    type = saveSnackbarType,
                 )
             }
         }
@@ -359,7 +361,7 @@ private fun HomeAppliedStickersHeader(
 @Composable
 private fun HomeAppliedStickersPager(
     stickers: List<TemplateDetailSticker>,
-    onStickerClick: (String, String) -> Unit,
+    onStickerClick: (Long, String, String) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -389,7 +391,7 @@ private fun HomeAppliedStickersPager(
                         interactionSource = interactionSource,
                         indication = null,
                         role = Role.Button,
-                        onClick = { onStickerClick(sticker.name, sticker.stickerUrl) },
+                        onClick = { onStickerClick(sticker.id, sticker.name, sticker.stickerUrl) },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -407,6 +409,7 @@ private fun HomeAppliedStickersPager(
 @Composable
 private fun HomeTemplateDetailBottomActions(
     isBookmarked: Boolean,
+    isBookmarkEnabled: Boolean,
     onBookmarkClick: () -> Unit,
     onUseClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -429,6 +432,7 @@ private fun HomeTemplateDetailBottomActions(
                 .clickable(
                     interactionSource = bookmarkInteractionSource,
                     indication = null,
+                    enabled = isBookmarkEnabled,
                     role = Role.Button,
                     onClick = onBookmarkClick,
                 ),

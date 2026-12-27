@@ -3,6 +3,9 @@ package com.hachiware.scoop.feature.home.impl
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateSavedUseCase
+import com.hachiware.scoop.domain.template.usecase.RemoveArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.SaveArchivedTemplateUseCase
 import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.contract.HomeTabTemplateDetailEvent
 import com.hachiware.scoop.feature.home.impl.contract.HomeTabTemplateDetailReducer
@@ -20,6 +23,9 @@ import kotlinx.coroutines.launch
 internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
     @Assisted private val key: HomeTabTemplateDetailKey,
     private val getTemplateDetailStickersUseCase: GetTemplateDetailStickersUseCase,
+    private val getTemplateSavedUseCase: GetTemplateSavedUseCase,
+    private val saveArchivedTemplateUseCase: SaveArchivedTemplateUseCase,
+    private val removeArchivedTemplatesUseCase: RemoveArchivedTemplatesUseCase,
 ) : BaseViewModel<HomeTabTemplateDetailUiState, HomeTabTemplateDetailEvent, HomeTabTemplateDetailSideEffect>(
     initialState = HomeTabTemplateDetailUiState(
         templateId = key.templateId,
@@ -34,13 +40,44 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
         fun create(key: HomeTabTemplateDetailKey): HomeTabTemplateDetailViewModel
     }
 
+    private var isBookmarkRequestInFlight: Boolean = false
+
     init {
         loadTemplateDetailStickers()
+        loadTemplateSavedState()
     }
 
     fun onBookmarkClick() {
-        // TODO: 현재 템플릿 정보(key.templateId)를 활용해 템플릿 북마크 저장/해제 서버 API 호출 연동
-        sendEvent(event = HomeTabTemplateDetailEvent.BookmarkClicked)
+        if (key.templateId <= 0L || isBookmarkRequestInFlight) return
+        val currentlyBookmarked = uiState.value.isBookmarked
+        isBookmarkRequestInFlight = true
+        sendEvent(event = HomeTabTemplateDetailEvent.BookmarkUpdateStarted)
+
+        viewModelScope.launch {
+            try {
+                if (currentlyBookmarked) {
+                    removeArchivedTemplatesUseCase(ids = setOf(element = key.templateId))
+                    sendEvent(
+                        event = HomeTabTemplateDetailEvent.BookmarkUpdateSucceeded(
+                            isBookmarked = false,
+                        ),
+                    )
+                } else {
+                    saveArchivedTemplateUseCase(templateId = key.templateId)
+                    sendEvent(
+                        event = HomeTabTemplateDetailEvent.BookmarkUpdateSucceeded(
+                            isBookmarked = true,
+                        ),
+                    )
+                }
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (_: Throwable) {
+                sendEvent(event = HomeTabTemplateDetailEvent.BookmarkUpdateFailed)
+            } finally {
+                isBookmarkRequestInFlight = false
+            }
+        }
     }
 
     private fun loadTemplateDetailStickers() {
@@ -53,6 +90,20 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
                 throw cancellationException
             } catch (_: Throwable) {
                 // 네트워크 오류 시 앱이 중단되지 않도록 빈 상태를 유지한다.
+            }
+        }
+    }
+
+    private fun loadTemplateSavedState() {
+        if (key.templateId <= 0L) return
+        viewModelScope.launch {
+            try {
+                val saved = getTemplateSavedUseCase(templateId = key.templateId)
+                sendEvent(event = HomeTabTemplateDetailEvent.BookmarkStateLoaded(isBookmarked = saved))
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (_: Throwable) {
+                // 네트워크 오류 시 기본 상태(false)를 유지한다.
             }
         }
     }

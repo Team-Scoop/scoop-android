@@ -20,6 +20,7 @@ import com.hachiware.scoop.data.template.model.toMoodTemplatesGroupModel
 import com.hachiware.scoop.data.template.model.toTemplateDetailStickerModel
 import com.hachiware.scoop.data.template.remote.InventoryTemplateApi
 import com.hachiware.scoop.data.template.remote.TemplateApi
+import com.hachiware.scoop.data.template.remote.TemplateSaveRequest
 
 private const val LatestSort = "LATEST"
 private const val OldestSort = "OLDEST"
@@ -37,6 +38,8 @@ interface TemplateRepository {
 
     /** 보관한 시각 순서로 반환한다. [oldestFirst]가 `false`면 최근에 보관한 것이 앞에 온다. */
     suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel>
+    suspend fun isTemplateSaved(templateId: Long): Boolean
+    suspend fun saveArchivedTemplate(templateId: Long)
     suspend fun removeArchivedTemplates(ids: Set<Long>)
     suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel>
 }
@@ -86,6 +89,15 @@ internal class DefaultTemplateRepository(
     override suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel> =
         inventoryTemplateApi.getTemplates(sort = if (oldestFirst) OldestSort else LatestSort)
             .map { response -> response.toArchivedTemplateModel() }
+
+    override suspend fun isTemplateSaved(templateId: Long): Boolean =
+        inventoryTemplateApi.isTemplateSaved(templateId = templateId).saved
+
+    override suspend fun saveArchivedTemplate(templateId: Long) {
+        inventoryTemplateApi.saveTemplate(
+            request = TemplateSaveRequest(templateId = templateId),
+        )
+    }
 
     override suspend fun removeArchivedTemplates(ids: Set<Long>) {
         if (ids.isEmpty()) return

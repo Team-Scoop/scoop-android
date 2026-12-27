@@ -87,9 +87,10 @@ class StickerDemoActivity : ComponentActivity() {
                                 ),
                             )
                         },
-                        onStickerUrlClick = { name, imageUrl ->
+                        onStickerUrlClick = { stickerId, name, imageUrl ->
                             backStack.add(
                                 element = StickerTabStickerDetailKey(
+                                    stickerId = stickerId,
                                     name = name,
                                     imageUrl = imageUrl,
                                 ),

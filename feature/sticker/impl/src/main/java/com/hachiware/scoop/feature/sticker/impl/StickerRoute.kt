@@ -16,6 +16,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.hachiware.scoop.core.designsystem.component.ScoopToastType
 import com.hachiware.scoop.feature.sticker.api.StickerCategoryDetailKey
 import com.hachiware.scoop.feature.sticker.api.StickerKey
 import com.hachiware.scoop.feature.sticker.api.StickerTabListKey
@@ -36,10 +37,11 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
     onBackClick: () -> Unit = {},
     onTemplateClick: (String) -> Unit = {},
     onStickerClick: (String, Int) -> Unit = { _, _ -> },
-    onStickerUrlClick: (String, String) -> Unit = { _, _ -> },
+    onStickerUrlClick: (Long, String, String) -> Unit = { _, _, _ -> },
     onUseInStickerClick: (String, Int) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 스티커 이미지 리소스 전달 */
     onUseInStickerUrlClick: (String, String) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 원격 스티커 이미지 URL 전달 */
     onUseInTemplateClick: (String, List<Int>) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 템플릿 스티커 이미지 리소스 목록 전달 */
+    onStickerImagePicked: (String) -> Unit = {}, /** '내 사진으로 스티커 만들기'에서 선택한 사진 URI 전달 */
     detailMetadata: Map<String, Any> = emptyMap(),
 ) {
     entry<StickerKey> {
@@ -61,6 +63,7 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
             onBackClick = onBackClick,
             onStickerClick = onStickerClick,
             onStickerUrlClick = onStickerUrlClick,
+            onStickerImagePicked = onStickerImagePicked,
         )
     }
 
@@ -111,7 +114,7 @@ internal fun StickerRoute(
     viewModel: StickerViewModel,
     onCategoryClick: (String) -> Unit,
     onStickerClick: (String, Int) -> Unit,
-    onStickerUrlClick: (String, String) -> Unit,
+    onStickerUrlClick: (Long, String, String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -122,7 +125,7 @@ internal fun StickerRoute(
         onStickerClick = { sticker ->
             val imageUrl = sticker.imageUrl
             if (!imageUrl.isNullOrBlank()) {
-                onStickerUrlClick(sticker.name, imageUrl)
+                onStickerUrlClick(sticker.stickerId, sticker.name, imageUrl)
             } else if (sticker.imageResId != 0) {
                 onStickerClick(sticker.name, sticker.imageResId)
             }
@@ -136,9 +139,11 @@ internal fun StickerCategoryDetailRoute(
     viewModel: StickerCategoryDetailViewModel,
     onBackClick: () -> Unit,
     onStickerClick: (String, Int) -> Unit,
-    onStickerUrlClick: (String, String) -> Unit,
+    onStickerUrlClick: (Long, String, String) -> Unit,
+    onStickerImagePicked: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val launchPhotoPicker = rememberPhotoPickerLauncher(onPicked = onStickerImagePicked)
 
     TrackCategoryDetailSideEffect(sideEffect = viewModel.sideEffect)
     StickerCategoryDetailScreen(
@@ -148,11 +153,12 @@ internal fun StickerCategoryDetailRoute(
         onStickerClick = { sticker ->
             val imageUrl = sticker.imageUrl
             if (!imageUrl.isNullOrBlank()) {
-                onStickerUrlClick(sticker.name, imageUrl)
+                onStickerUrlClick(sticker.stickerId, sticker.name, imageUrl)
             } else if (sticker.imageResId != 0) {
                 onStickerClick(sticker.name, sticker.imageResId)
             }
         },
+        onCreateMyStickerClick = launchPhotoPicker,
     )
 }
 
@@ -199,6 +205,9 @@ internal fun StickerTabStickerDetailRoute(
     var pendingStickerUrl by remember { mutableStateOf<String?>(value = null) }
     var copyToastTrigger by remember { mutableIntStateOf(value = 0) }
     var isCopyToastVisible by remember { mutableStateOf(value = false) }
+    var saveSnackbarTrigger by remember { mutableIntStateOf(value = 0) }
+    var saveSnackbarMessage by remember { mutableStateOf<String?>(value = null) }
+    var saveSnackbarType by remember { mutableStateOf(value = ScoopToastType.Success) }
     val launchPhotoPicker = rememberPhotoPickerLauncher(
         onPicked = { imageUri ->
             val stickerUrl = pendingStickerUrl
@@ -218,7 +227,21 @@ internal fun StickerTabStickerDetailRoute(
         }
     }
 
-    TrackTabStickerDetailSideEffect(sideEffect = viewModel.sideEffect)
+    LaunchedEffect(key1 = saveSnackbarTrigger) {
+        if (saveSnackbarTrigger > 0) {
+            delay(timeMillis = 2500L)
+            saveSnackbarMessage = null
+        }
+    }
+
+    TrackTabStickerDetailSideEffect(
+        sideEffect = viewModel.sideEffect,
+        onShowSaveSnackbar = { message, isSaved ->
+            saveSnackbarMessage = message
+            saveSnackbarType = if (isSaved) ScoopToastType.Success else ScoopToastType.Cancel
+            saveSnackbarTrigger++
+        },
+    )
     StickerTabStickerDetailScreen(
         uiState = uiState,
         onCloseClick = onCloseClick,
@@ -253,6 +276,8 @@ internal fun StickerTabStickerDetailRoute(
             pendingStickerResId = imageResId
             launchPhotoPicker()
         },
+        saveSnackbarMessage = saveSnackbarMessage,
+        saveSnackbarType = saveSnackbarType,
     )
 }
 
@@ -320,9 +345,18 @@ private fun TrackTabListSideEffect(sideEffect: Flow<StickerTabListSideEffect>) {
 }
 
 @Composable
-private fun TrackTabStickerDetailSideEffect(sideEffect: Flow<StickerTabStickerDetailSideEffect>) {
+private fun TrackTabStickerDetailSideEffect(
+    sideEffect: Flow<StickerTabStickerDetailSideEffect>,
+    onShowSaveSnackbar: (String, Boolean) -> Unit,
+) {
     LaunchedEffect(key1 = sideEffect) {
-        sideEffect.collect { }
+        sideEffect.collect { effect ->
+            when (effect) {
+                is StickerTabStickerDetailSideEffect.ShowSaveSnackbar -> {
+                    onShowSaveSnackbar(effect.message, effect.isSaved)
+                }
+            }
+        }
     }
 }
 

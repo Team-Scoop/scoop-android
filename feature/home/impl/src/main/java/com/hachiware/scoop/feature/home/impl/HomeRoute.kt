@@ -14,6 +14,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.hachiware.scoop.core.designsystem.component.ScoopToastType
 import com.hachiware.scoop.feature.home.api.HomeKey
 import com.hachiware.scoop.feature.home.api.HomeTabTemplateDetailKey
 import com.hachiware.scoop.feature.home.impl.contract.HomeSideEffect
@@ -30,7 +31,7 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
     onBannerClick: (Long, String, String, String) -> Unit = { _, _, _, _ -> },
     onBackClick: () -> Unit = {},
-    onStickerClick: (String, String) -> Unit = { _, _ -> },
+    onStickerClick: (Long, String, String) -> Unit = { _, _, _ -> },
     onUseInTemplateClick: (String, List<String>) -> Unit = { _, _ -> },
     detailMetadata: Map<String, Any> = emptyMap(),
 ) {
@@ -97,13 +98,14 @@ internal fun HomeRoute(
 internal fun HomeTabTemplateDetailRoute(
     viewModel: HomeTabTemplateDetailViewModel,
     onCloseClick: () -> Unit,
-    onStickerClick: (String, String) -> Unit,
+    onStickerClick: (Long, String, String) -> Unit,
     onUseInTemplateClick: (String, List<String>) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingStickerUrls by remember { mutableStateOf<List<String>>(value = emptyList()) }
     var snackbarTrigger by remember { mutableIntStateOf(value = 0) }
     var saveSnackbarMessage by remember { mutableStateOf<String?>(value = null) }
+    var saveSnackbarType by remember { mutableStateOf(value = ScoopToastType.Success) }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -123,8 +125,9 @@ internal fun HomeTabTemplateDetailRoute(
 
     TrackTemplateDetailSideEffect(
         sideEffect = viewModel.sideEffect,
-        onShowSaveSnackbar = { message ->
+        onShowBookmarkSnackbar = { message, isSaved ->
             saveSnackbarMessage = message
+            saveSnackbarType = if (isSaved) ScoopToastType.Success else ScoopToastType.Cancel
             snackbarTrigger++
         },
     )
@@ -142,6 +145,7 @@ internal fun HomeTabTemplateDetailRoute(
             )
         },
         saveSnackbarMessage = saveSnackbarMessage,
+        saveSnackbarType = saveSnackbarType,
     )
 }
 
@@ -159,13 +163,13 @@ private fun TrackSideEffect(sideEffect: Flow<HomeSideEffect>, onMyPageClick: () 
 @Composable
 private fun TrackTemplateDetailSideEffect(
     sideEffect: Flow<HomeTabTemplateDetailSideEffect>,
-    onShowSaveSnackbar: (String) -> Unit,
+    onShowBookmarkSnackbar: (String, Boolean) -> Unit,
 ) {
     LaunchedEffect(key1 = sideEffect) {
         sideEffect.collect { effect ->
             when (effect) {
-                is HomeTabTemplateDetailSideEffect.ShowSaveSnackbar -> {
-                    onShowSaveSnackbar(effect.message)
+                is HomeTabTemplateDetailSideEffect.ShowBookmarkSnackbar -> {
+                    onShowBookmarkSnackbar(effect.message, effect.isSaved)
                 }
             }
         }
