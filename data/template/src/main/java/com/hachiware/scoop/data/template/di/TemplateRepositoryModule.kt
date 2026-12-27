@@ -6,6 +6,7 @@ import com.hachiware.scoop.data.template.datasource.DefaultMoodDiscoveryLocalDat
 import com.hachiware.scoop.data.template.datasource.DefaultStickerRecommendLocalDataSource
 import com.hachiware.scoop.data.template.datasource.DefaultTemplateLocalDataSource
 import com.hachiware.scoop.data.template.datasource.DefaultTodayScoopLocalDataSource
+import com.hachiware.scoop.data.template.remote.InventoryTemplateApi
 import com.hachiware.scoop.data.template.remote.TemplateApi
 import com.hachiware.scoop.data.template.repository.DefaultTemplateRepository
 import com.hachiware.scoop.data.template.repository.TemplateRepository
@@ -25,6 +26,11 @@ internal object TemplateRepositoryModule {
     @Singleton
     fun provideTemplateApi(retrofit: Retrofit): TemplateApi =
         retrofit.create(TemplateApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideInventoryTemplateApi(retrofit: Retrofit): InventoryTemplateApi =
+        retrofit.create(InventoryTemplateApi::class.java)
 
     @Provides
     @Singleton
