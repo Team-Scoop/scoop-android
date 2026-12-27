@@ -19,6 +19,7 @@ internal class StickerTabStickerDetailViewModel @AssistedInject constructor(
     initialState = StickerTabStickerDetailUiState(
         stickerName = key.name,
         imageResId = key.imageResId,
+        imageUrl = key.imageUrl,
     ),
     reducer = StickerTabStickerDetailReducer(),
 ) {

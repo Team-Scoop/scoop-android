@@ -17,8 +17,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 private const val FileStickerCacheBytes = 16 * 1024 * 1024
+private const val RemoteStickerConnectTimeoutMillis = 10_000
+private const val RemoteStickerReadTimeoutMillis = 10_000
 
 // 퇴출된 비트맵도 캔버스나 내보내기가 쓰고 있을 수 있으므로 직접 recycle하지 않는다.
 private val fileStickers = object : LruCache<String, Bitmap>(FileStickerCacheBytes) {
@@ -38,17 +42,53 @@ internal fun loadFileSticker(path: String): Bitmap? {
     }
 }
 
-/** 파일을 읽는 동안에는 null을 반환해 등장 애니메이션을 보류한다. */
+/** 백그라운드에서 원격 URL 스티커를 원본 크기로 내려받아 디코딩한다. 실패하면 null이다. */
+internal fun loadRemoteSticker(url: String): Bitmap? {
+    fileStickers[url]?.let { return it }
+    return synchronized(lock = decodeLock) {
+        fileStickers[url] ?: runCatching {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = RemoteStickerConnectTimeoutMillis
+                readTimeout = RemoteStickerReadTimeoutMillis
+                instanceFollowRedirects = true
+            }
+            try {
+                connection.inputStream.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()?.also { bitmap ->
+            fileStickers.put(url, bitmap)
+        }
+    }
+}
+
+/** 파일이나 원격 이미지를 읽는 동안에는 null을 반환해 등장 애니메이션을 보류한다. */
 @Composable
 internal fun rememberStickerPainter(stickerKey: String): Painter? {
     val path = stickerFilePath(stickerKey = stickerKey)
-        ?: return painterResource(id = stickerDrawableRes(stickerKey = stickerKey))
-    var painter by remember(key1 = path) {
-        mutableStateOf<Painter?>(value = fileStickers[path]?.let { BitmapPainter(image = it.asImageBitmap()) })
+    val url = stickerUrl(stickerKey = stickerKey)
+    if (path == null && url == null) {
+        return painterResource(id = stickerDrawableRes(stickerKey = stickerKey))
+    }
+
+    val cacheKey = path ?: requireNotNull(value = url)
+    var painter by remember(key1 = cacheKey) {
+        mutableStateOf<Painter?>(
+            value = fileStickers[cacheKey]?.let { BitmapPainter(image = it.asImageBitmap()) },
+        )
     }
     if (painter == null) {
-        LaunchedEffect(key1 = path) {
-            val bitmap = withContext(context = Dispatchers.IO) { loadFileSticker(path = path) }
+        LaunchedEffect(key1 = cacheKey) {
+            val bitmap = withContext(context = Dispatchers.IO) {
+                if (path != null) {
+                    loadFileSticker(path = path)
+                } else {
+                    loadRemoteSticker(url = requireNotNull(value = url))
+                }
+            }
             painter = bitmap?.let { BitmapPainter(image = it.asImageBitmap()) }
                 ?: ColorPainter(color = Color.Transparent)
         }

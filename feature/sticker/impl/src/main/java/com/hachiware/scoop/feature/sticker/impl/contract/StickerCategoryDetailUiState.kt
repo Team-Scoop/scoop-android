@@ -10,5 +10,7 @@ internal data class StickerCategoryDetailUiState(
     val category: StickerCategory,
     val subCategories: List<StickerSubCategory> = category.subCategories,
     val selectedSubCategory: StickerSubCategory? = category.subCategories.firstOrNull(),
+    val allCategoryStickers: List<StickerPreviewUiItem> = emptyList(),
     val stickers: List<StickerPreviewUiItem> = emptyList(),
+    val isLoaded: Boolean = false,
 )

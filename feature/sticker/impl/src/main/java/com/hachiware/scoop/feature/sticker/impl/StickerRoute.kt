@@ -36,7 +36,9 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
     onBackClick: () -> Unit = {},
     onTemplateClick: (String) -> Unit = {},
     onStickerClick: (String, Int) -> Unit = { _, _ -> },
+    onStickerUrlClick: (String, String) -> Unit = { _, _ -> },
     onUseInStickerClick: (String, Int) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 스티커 이미지 리소스 전달 */
+    onUseInStickerUrlClick: (String, String) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 원격 스티커 이미지 URL 전달 */
     onUseInTemplateClick: (String, List<Int>) -> Unit = { _, _ -> }, /** 선택한 사진 URI와 템플릿 스티커 이미지 리소스 목록 전달 */
     detailMetadata: Map<String, Any> = emptyMap(),
 ) {
@@ -46,6 +48,7 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
             viewModel = viewModel,
             onCategoryClick = onCategoryClick,
             onStickerClick = onStickerClick,
+            onStickerUrlClick = onStickerUrlClick,
         )
     }
 
@@ -57,6 +60,7 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
             viewModel = viewModel,
             onBackClick = onBackClick,
             onStickerClick = onStickerClick,
+            onStickerUrlClick = onStickerUrlClick,
         )
     }
 
@@ -82,6 +86,7 @@ fun EntryProviderScope<NavKey>.registerStickerScreen(
             viewModel = viewModel,
             onCloseClick = onBackClick,
             onUseInStickerClick = onUseInStickerClick,
+            onUseInStickerUrlClick = onUseInStickerUrlClick,
         )
     }
 
@@ -106,6 +111,7 @@ internal fun StickerRoute(
     viewModel: StickerViewModel,
     onCategoryClick: (String) -> Unit,
     onStickerClick: (String, Int) -> Unit,
+    onStickerUrlClick: (String, String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -113,7 +119,14 @@ internal fun StickerRoute(
     StickerScreen(
         uiState = uiState,
         onCategoryArrowClick = { category -> onCategoryClick(category.apiValue) },
-        onStickerClick = { sticker -> onStickerClick(sticker.name, sticker.imageResId) },
+        onStickerClick = { sticker ->
+            val imageUrl = sticker.imageUrl
+            if (!imageUrl.isNullOrBlank()) {
+                onStickerUrlClick(sticker.name, imageUrl)
+            } else if (sticker.imageResId != 0) {
+                onStickerClick(sticker.name, sticker.imageResId)
+            }
+        },
     )
 }
 
@@ -123,6 +136,7 @@ internal fun StickerCategoryDetailRoute(
     viewModel: StickerCategoryDetailViewModel,
     onBackClick: () -> Unit,
     onStickerClick: (String, Int) -> Unit,
+    onStickerUrlClick: (String, String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -131,7 +145,14 @@ internal fun StickerCategoryDetailRoute(
         uiState = uiState,
         onBackClick = onBackClick,
         onSubCategoryClick = viewModel::onSubCategoryClick,
-        onStickerClick = { sticker -> onStickerClick(sticker.name, sticker.imageResId) },
+        onStickerClick = { sticker ->
+            val imageUrl = sticker.imageUrl
+            if (!imageUrl.isNullOrBlank()) {
+                onStickerUrlClick(sticker.name, imageUrl)
+            } else if (sticker.imageResId != 0) {
+                onStickerClick(sticker.name, sticker.imageResId)
+            }
+        },
     )
 }
 
@@ -169,16 +190,23 @@ internal fun StickerTabStickerDetailRoute(
     viewModel: StickerTabStickerDetailViewModel,
     onCloseClick: () -> Unit,
     onUseInStickerClick: (String, Int) -> Unit,
+    onUseInStickerUrlClick: (String, String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var pendingStickerResId by remember { mutableIntStateOf(value = 0) }
+    var pendingStickerUrl by remember { mutableStateOf<String?>(value = null) }
     var copyToastTrigger by remember { mutableIntStateOf(value = 0) }
     var isCopyToastVisible by remember { mutableStateOf(value = false) }
     val launchPhotoPicker = rememberPhotoPickerLauncher(
         onPicked = { imageUri ->
-            onUseInStickerClick(imageUri, pendingStickerResId)
+            val stickerUrl = pendingStickerUrl
+            if (!stickerUrl.isNullOrBlank()) {
+                onUseInStickerUrlClick(imageUri, stickerUrl)
+            } else if (pendingStickerResId != 0) {
+                onUseInStickerClick(imageUri, pendingStickerResId)
+            }
         },
     )
 
@@ -198,11 +226,22 @@ internal fun StickerTabStickerDetailRoute(
         isCopyToastVisible = isCopyToastVisible,
         onCopyClick = {
             coroutineScope.launch {
-                val copied = copyStickerToClipboard(
-                    context = context,
-                    imageResId = uiState.imageResId,
-                    label = uiState.stickerName,
-                )
+                val imageUrl = uiState.imageUrl
+                val copied = when {
+                    !imageUrl.isNullOrBlank() -> copyStickerUrlToClipboard(
+                        context = context,
+                        imageUrl = imageUrl,
+                        label = uiState.stickerName,
+                    )
+
+                    uiState.imageResId != 0 -> copyStickerToClipboard(
+                        context = context,
+                        imageResId = uiState.imageResId,
+                        label = uiState.stickerName,
+                    )
+
+                    else -> false
+                }
                 if (copied) {
                     copyToastTrigger++
                 }
@@ -210,6 +249,7 @@ internal fun StickerTabStickerDetailRoute(
         },
         onOpenInstagramClick = { openInstagramApp(context = context) },
         onUseInStickerClick = { imageResId ->
+            pendingStickerUrl = uiState.imageUrl
             pendingStickerResId = imageResId
             launchPhotoPicker()
         },

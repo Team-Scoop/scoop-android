@@ -18,10 +18,11 @@ data class EditKey(
 ) : NavKey
 
 /**
- * [imageResId]와 [imagePath] 중 하나만 지정한다.
+ * [imageResId], [imagePath], [imageUrl] 중 하나만 지정한다.
  *
  * @property imageResId 앱에 담긴 스티커 리소스.
  * @property imagePath 기기에 저장한 스티커 이미지 파일의 절대 경로.
+ * @property imageUrl 서버에서 전달받은 스티커 이미지 URL.
  * @property position 스티커를 놓을 위치. 지정하지 않으면 중앙에 놓고, 중앙이 겹치면 조금씩 비껴 놓는다.
  */
 @Serializable
@@ -29,10 +30,12 @@ data class EditKeySticker(
     val imageResId: Int? = null,
     val position: EditStickerPosition? = null,
     val imagePath: String? = null,
+    val imageUrl: String? = null,
 ) {
     init {
-        require(value = (imageResId == null) != (imagePath == null)) {
-            "스티커는 리소스와 파일 중 하나만 지정해야 한다."
+        val specifiedCount = listOfNotNull(imageResId, imagePath, imageUrl).size
+        require(value = specifiedCount == 1) {
+            "스티커는 리소스, 파일, URL 중 하나만 지정해야 한다."
         }
     }
 }

@@ -87,6 +87,14 @@ class StickerDemoActivity : ComponentActivity() {
                                 ),
                             )
                         },
+                        onStickerUrlClick = { name, imageUrl ->
+                            backStack.add(
+                                element = StickerTabStickerDetailKey(
+                                    name = name,
+                                    imageUrl = imageUrl,
+                                ),
+                            )
+                        },
                         detailMetadata = DialogSceneStrategy.dialog(
                             dialogProperties = DialogProperties(
                                 usePlatformDefaultWidth = false,

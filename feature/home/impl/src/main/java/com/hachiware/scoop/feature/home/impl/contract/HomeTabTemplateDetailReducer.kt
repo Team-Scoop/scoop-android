@@ -13,21 +13,20 @@ internal class HomeTabTemplateDetailReducer :
         is HomeTabTemplateDetailEvent.StickersLoaded -> ReducerResult(
             newState = currentState.copy(stickers = event.stickers),
         )
-        is HomeTabTemplateDetailEvent.StickerClicked -> {
-            val nextSelectedIndex = if (currentState.selectedStickerIndex == event.index) {
-                null
+        HomeTabTemplateDetailEvent.BookmarkClicked -> {
+            val nextBookmarked = !currentState.isBookmarked
+            if (nextBookmarked) {
+                reducerResult(
+                    newState = currentState.copy(isBookmarked = true),
+                    sideEffect = HomeTabTemplateDetailSideEffect.ShowSaveSnackbar(
+                        message = "저장했어요(스낵바 테스트)",
+                    ),
+                )
             } else {
-                event.index
+                reducerResult(
+                    newState = currentState.copy(isBookmarked = false),
+                )
             }
-            ReducerResult(
-                newState = currentState.copy(selectedStickerIndex = nextSelectedIndex),
-            )
         }
-        HomeTabTemplateDetailEvent.HeartClicked -> reducerResult(
-            newState = currentState,
-            sideEffect = HomeTabTemplateDetailSideEffect.ShowSaveSnackbar(
-                message = "저장했어요(스낵바 테스트)",
-            ),
-        )
     }
 }

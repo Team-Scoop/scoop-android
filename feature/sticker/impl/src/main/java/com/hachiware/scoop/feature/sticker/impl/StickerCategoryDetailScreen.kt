@@ -107,28 +107,49 @@ internal fun StickerCategoryDetailScreen(
                 )
             }
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(count = StickerGridColumnCount),
-                modifier = Modifier
-                    .weight(weight = 1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = ScoopLayout.screenPadding,
-                    top = SubCategoryToGridGap,
-                    end = ScoopLayout.screenPadding,
-                    bottom = GridBottomPadding,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(space = GridItemSpacing),
-                verticalArrangement = Arrangement.spacedBy(space = GridItemSpacing),
-            ) {
-                items(
-                    items = uiState.stickers,
-                    key = { sticker -> sticker.id },
-                ) { sticker ->
-                    StickerCategoryGridTile(
-                        sticker = sticker,
-                        onClick = { onStickerClick(sticker) },
+            if (uiState.isLoaded && uiState.stickers.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(weight = 1f)
+                        .fillMaxWidth()
+                        .padding(
+                            start = ScoopLayout.screenPadding,
+                            top = SubCategoryToGridGap,
+                            end = ScoopLayout.screenPadding,
+                            bottom = GridBottomPadding,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "현재 카테고리의 스티커가 없어요",
+                        color = ScoopColors.textTertiary,
+                        style = ScoopTypography.body3,
                     )
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(count = StickerGridColumnCount),
+                    modifier = Modifier
+                        .weight(weight = 1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(
+                        start = ScoopLayout.screenPadding,
+                        top = SubCategoryToGridGap,
+                        end = ScoopLayout.screenPadding,
+                        bottom = GridBottomPadding,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(space = GridItemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(space = GridItemSpacing),
+                ) {
+                    items(
+                        items = uiState.stickers,
+                        key = { sticker -> sticker.id },
+                    ) { sticker ->
+                        StickerCategoryGridTile(
+                            sticker = sticker,
+                            onClick = { onStickerClick(sticker) },
+                        )
+                    }
                 }
             }
         }

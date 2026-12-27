@@ -73,6 +73,17 @@ internal fun stickerFilePath(stickerKey: String): String? =
         null
     }
 
+private const val UrlStickerKeyPrefix = "url:"
+
+internal fun urlStickerKey(url: String): String = "$UrlStickerKeyPrefix$url"
+
+internal fun stickerUrl(stickerKey: String): String? =
+    if (stickerKey.startsWith(prefix = UrlStickerKeyPrefix)) {
+        stickerKey.removePrefix(prefix = UrlStickerKeyPrefix)
+    } else {
+        null
+    }
+
 @DrawableRes
 internal fun stickerDrawableRes(stickerKey: String): Int =
     requireNotNull(

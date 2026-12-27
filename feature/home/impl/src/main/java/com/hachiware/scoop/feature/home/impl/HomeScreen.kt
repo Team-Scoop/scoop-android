@@ -167,7 +167,7 @@ internal fun HomeScreen(
     onDismissTemplateSelector: () -> Unit = {},
     onToggleTemplateSelectorSection: (Int) -> Unit = {},
     onConfirmTemplateSelection: () -> Unit = {},
-    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
+    onBannerClick: (Long, String, String, String) -> Unit = { _, _, _, _ -> },
     bannerLayoutSpec: HomeBannerLayoutSpec = HomeBannerLayoutSpec(),
 ) {
     BackHandler(
@@ -248,6 +248,7 @@ internal fun HomeScreen(
                 ScoopBrandTopBar(
                     onSearchClick = onSearchClick,
                     containerColor = Color.Transparent,
+                    showSearchAction = false,
                     modifier = Modifier
                         .navSharedElement(key = BrandTopBarSharedKey)
                         .graphicsLayer {
@@ -431,7 +432,12 @@ internal fun HomeScreen(
                                     layoutSpec = bannerLayoutSpec,
                                     onBannerClick = { template ->
                                         val sectionKeyword = template.templateMood?.label ?: section.title
-                                        onBannerClick(sectionKeyword, template.name, template.templateUrl)
+                                        onBannerClick(
+                                            template.id,
+                                            sectionKeyword,
+                                            template.name,
+                                            template.templateUrl,
+                                        )
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()

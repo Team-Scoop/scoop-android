@@ -28,9 +28,10 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
     onSearchClick: () -> Unit = {},
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
-    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
+    onBannerClick: (Long, String, String, String) -> Unit = { _, _, _, _ -> },
     onBackClick: () -> Unit = {},
-    onUseInTemplateClick: (String, List<Int>) -> Unit = { _, _ -> },
+    onStickerClick: (String, String) -> Unit = { _, _ -> },
+    onUseInTemplateClick: (String, List<String>) -> Unit = { _, _ -> },
     detailMetadata: Map<String, Any> = emptyMap(),
 ) {
     entry<HomeKey> {
@@ -53,6 +54,7 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
         HomeTabTemplateDetailRoute(
             viewModel = viewModel,
             onCloseClick = onBackClick,
+            onStickerClick = onStickerClick,
             onUseInTemplateClick = onUseInTemplateClick,
         )
     }
@@ -65,7 +67,7 @@ internal fun HomeRoute(
     onSearchClick: () -> Unit,
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
-    onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
+    onBannerClick: (Long, String, String, String) -> Unit = { _, _, _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -95,10 +97,11 @@ internal fun HomeRoute(
 internal fun HomeTabTemplateDetailRoute(
     viewModel: HomeTabTemplateDetailViewModel,
     onCloseClick: () -> Unit,
-    onUseInTemplateClick: (String, List<Int>) -> Unit,
+    onStickerClick: (String, String) -> Unit,
+    onUseInTemplateClick: (String, List<String>) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingStickerResIds by remember { mutableStateOf<List<Int>>(value = emptyList()) }
+    var pendingStickerUrls by remember { mutableStateOf<List<String>>(value = emptyList()) }
     var snackbarTrigger by remember { mutableIntStateOf(value = 0) }
     var saveSnackbarMessage by remember { mutableStateOf<String?>(value = null) }
 
@@ -106,7 +109,7 @@ internal fun HomeTabTemplateDetailRoute(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             if (uri != null) {
-                onUseInTemplateClick(uri.toString(), pendingStickerResIds)
+                onUseInTemplateClick(uri.toString(), pendingStickerUrls)
             }
         },
     )
@@ -128,10 +131,10 @@ internal fun HomeTabTemplateDetailRoute(
     HomeTabTemplateDetailScreen(
         uiState = uiState,
         onCloseClick = onCloseClick,
-        onStickerClick = viewModel::onStickerClick,
-        onHeartClick = viewModel::onHeartClick,
-        onUseInTemplateClick = { imageResIds ->
-            pendingStickerResIds = imageResIds
+        onStickerClick = onStickerClick,
+        onBookmarkClick = viewModel::onBookmarkClick,
+        onUseInTemplateClick = { stickerUrls ->
+            pendingStickerUrls = stickerUrls
             photoPicker.launch(
                 input = PickVisualMediaRequest(
                     mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,

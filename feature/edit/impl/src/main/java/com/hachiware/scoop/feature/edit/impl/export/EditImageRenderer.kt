@@ -20,8 +20,10 @@ import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.feature.edit.impl.canvas.fittedPhotoSize
 import com.hachiware.scoop.feature.edit.impl.sticker.loadFileSticker
+import com.hachiware.scoop.feature.edit.impl.sticker.loadRemoteSticker
 import com.hachiware.scoop.feature.edit.impl.sticker.stickerDrawableRes
 import com.hachiware.scoop.feature.edit.impl.sticker.stickerFilePath
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -152,12 +154,11 @@ internal class EditImageRenderer @Inject constructor(
     }
 
     /** [drawSticker]와 같은 규칙으로, 긴 변이 스티커 크기가 되게 놓는다. */
-    private fun Canvas.drawFileSticker(
-        path: String,
+    private fun Canvas.drawBitmapSticker(
+        bitmap: Bitmap,
         transform: StickerTransform,
-        size: ExportSize
+        size: ExportSize,
     ) {
-        val bitmap = checkNotNull(value = loadFileSticker(path = path)) { "스티커 파일이 없다: $path" }
         val fit = transform.scale * size.width / max(a = bitmap.width, b = bitmap.height)
         val width = bitmap.width * fit
         val height = bitmap.height * fit
@@ -174,7 +175,16 @@ internal class EditImageRenderer @Inject constructor(
     private fun Canvas.drawSticker(sticker: PlacedSticker, size: ExportSize) {
         val path = stickerFilePath(stickerKey = sticker.stickerKey)
         if (path != null) {
-            drawFileSticker(path = path, transform = sticker.transform, size = size)
+            val bitmap = checkNotNull(value = loadFileSticker(path = path)) {
+                "스티커 파일이 없다: $path"
+            }
+            drawBitmapSticker(bitmap = bitmap, transform = sticker.transform, size = size)
+            return
+        }
+        val url = stickerUrl(stickerKey = sticker.stickerKey)
+        if (url != null) {
+            val bitmap = loadRemoteSticker(url = url) ?: return
+            drawBitmapSticker(bitmap = bitmap, transform = sticker.transform, size = size)
             return
         }
         val drawableRes = stickerDrawableRes(stickerKey = sticker.stickerKey)

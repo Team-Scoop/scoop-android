@@ -18,10 +18,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 private const val SharedStickerDirName = "shared_stickers"
 private const val FileProviderAuthoritySuffix = ".fileprovider"
 private const val InstagramPackageName = "com.instagram.android"
+private const val CopyConnectTimeoutMillis = 10_000
+private const val CopyReadTimeoutMillis = 10_000
 
 /**
  * 스티커 drawable 리소스를 캐시 PNG 파일로 저장한 뒤 [FileProvider] URI를 기기 클립보드에 복사한다.
@@ -39,6 +43,48 @@ internal suspend fun copyStickerToClipboard(
             val imageFile = File(cacheDir, "sticker_$imageResId.png")
             FileOutputStream(imageFile).use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            }
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}$FileProviderAuthoritySuffix",
+                imageFile,
+            )
+        }.getOrNull()
+    } ?: return false
+
+    val clipboardManager = context.getSystemService(ClipboardManager::class.java) ?: return false
+    clipboardManager.setPrimaryClip(
+        ClipData.newUri(context.contentResolver, label, contentUri),
+    )
+    return true
+}
+
+/**
+ * 원격 URL 스티커 이미지를 캐시 PNG 파일로 저장한 뒤 [FileProvider] URI를 기기 클립보드에 복사한다.
+ */
+internal suspend fun copyStickerUrlToClipboard(
+    context: Context,
+    imageUrl: String,
+    label: String,
+): Boolean {
+    val contentUri = withContext(context = Dispatchers.IO) {
+        runCatching {
+            val cacheDir = File(context.cacheDir, SharedStickerDirName).apply { mkdirs() }
+            val fileHash = imageUrl.hashCode().toUInt().toString(radix = 16)
+            val imageFile = File(cacheDir, "sticker_url_$fileHash.png")
+            val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = CopyConnectTimeoutMillis
+                readTimeout = CopyReadTimeoutMillis
+                instanceFollowRedirects = true
+            }
+            try {
+                connection.inputStream.use { input ->
+                    FileOutputStream(imageFile).use { output ->
+                        input.copyTo(out = output)
+                    }
+                }
+            } finally {
+                connection.disconnect()
             }
             FileProvider.getUriForFile(
                 context,

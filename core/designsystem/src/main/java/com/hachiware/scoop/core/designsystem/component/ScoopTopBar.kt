@@ -71,6 +71,7 @@ fun ScoopBrandTopBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = ScoopColors.bgBase,
+    showSearchAction: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -86,19 +87,21 @@ fun ScoopBrandTopBar(
         modifier = modifier,
         containerColor = containerColor,
         actions = {
-            Icon(
-                painter = painterResource(id = ResourceR.drawable.ic_search),
-                contentDescription = "검색",
-                modifier = Modifier
-                    .size(size = ScoopIconSize.size24)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onSearchClick,
-                    ),
-                tint = ScoopColors.textPrimary,
-            )
+            if (showSearchAction) {
+                Icon(
+                    painter = painterResource(id = ResourceR.drawable.ic_search),
+                    contentDescription = "검색",
+                    modifier = Modifier
+                        .size(size = ScoopIconSize.size24)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onSearchClick,
+                        ),
+                    tint = ScoopColors.textPrimary,
+                )
+            }
         },
     )
 }

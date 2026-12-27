@@ -120,9 +120,10 @@ internal fun ScoopNavHost() {
             onBottomBarVisibilityChange = { visible ->
                 navigationState.setBottomBarVisible(route = HomeKey, visible = visible)
             },
-            onBannerClick = { keyword, templateName, previewImageUrl ->
+            onBannerClick = { templateId, keyword, templateName, previewImageUrl ->
                 navigationState.navigate(
                     route = HomeTabTemplateDetailKey(
+                        templateId = templateId,
                         keyword = keyword,
                         templateName = templateName,
                         previewImageUrl = previewImageUrl,
@@ -130,11 +131,19 @@ internal fun ScoopNavHost() {
                 )
             },
             onBackClick = navigationState::goBack,
-            onUseInTemplateClick = { imageUri, imageResIds ->
+            onStickerClick = { name, imageUrl ->
+                navigationState.navigate(
+                    route = StickerTabStickerDetailKey(
+                        name = name,
+                        imageUrl = imageUrl,
+                    ),
+                )
+            },
+            onUseInTemplateClick = { imageUri, stickerUrls ->
                 navigationState.navigate(
                     route = EditKey(
                         imageUri = imageUri,
-                        stickers = createNonOverlappingStickers(imageResIds = imageResIds),
+                        stickers = createNonOverlappingRemoteStickers(imageUrls = stickerUrls),
                     ),
                 )
             },
@@ -158,6 +167,14 @@ internal fun ScoopNavHost() {
                     ),
                 )
             },
+            onStickerUrlClick = { name, imageUrl ->
+                navigationState.navigate(
+                    route = StickerTabStickerDetailKey(
+                        name = name,
+                        imageUrl = imageUrl,
+                    ),
+                )
+            },
             onUseInStickerClick = { imageUri, imageResId ->
                 navigationState.navigate(
                     route = EditKey(
@@ -165,6 +182,19 @@ internal fun ScoopNavHost() {
                         stickers = listOf(
                             element = EditKeySticker(
                                 imageResId = imageResId,
+                                position = EditStickerPosition(x = 0.5f, y = 0.5f),
+                            ),
+                        ),
+                    ),
+                )
+            },
+            onUseInStickerUrlClick = { imageUri, imageUrl ->
+                navigationState.navigate(
+                    route = EditKey(
+                        imageUri = imageUri,
+                        stickers = listOf(
+                            element = EditKeySticker(
+                                imageUrl = imageUrl,
                                 position = EditStickerPosition(x = 0.5f, y = 0.5f),
                             ),
                         ),
@@ -277,6 +307,13 @@ private fun createNonOverlappingStickers(imageResIds: List<Int>): List<EditKeySt
     val positions = createNonOverlappingPositions(count = imageResIds.size)
     return imageResIds.mapIndexed { index, imageResId ->
         EditKeySticker(imageResId = imageResId, position = positions[index])
+    }
+}
+
+private fun createNonOverlappingRemoteStickers(imageUrls: List<String>): List<EditKeySticker> {
+    val positions = createNonOverlappingPositions(count = imageUrls.size)
+    return imageUrls.mapIndexed { index, imageUrl ->
+        EditKeySticker(imageUrl = imageUrl, position = positions[index])
     }
 }
 
