@@ -75,13 +75,19 @@ internal object NetworkModule {
     fun provideUnauthenticatedRetrofit(json: Json): Retrofit {
         val builder = OkHttpClient.Builder()
         if (BuildConfig.DEBUG) {
-            builder.addInterceptor(interceptor = createLoggingInterceptor())
+            // 인증 요청 본문과 응답에는 토큰이 포함된다.
+            builder.addInterceptor(
+                interceptor = HttpLoggingInterceptor().apply {
+                    level = HttpLoggingInterceptor.Level.BASIC
+                },
+            )
         }
         return createRetrofit(client = builder.build(), json = json)
     }
 
     private fun createLoggingInterceptor(): HttpLoggingInterceptor =
         HttpLoggingInterceptor().apply {
+            redactHeader(name = "Authorization")
             level = HttpLoggingInterceptor.Level.BODY
         }
 

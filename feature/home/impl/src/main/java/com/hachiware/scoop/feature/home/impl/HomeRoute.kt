@@ -25,7 +25,7 @@ private const val SaveSnackbarDurationMillis = 2500L
 
 /** 본 앱과 데모 앱이 홈 탭과 홈 템플릿 상세 목적지를 함께 등록한다. */
 fun EntryProviderScope<NavKey>.registerHomeScreen(
-    onSearchClick: () -> Unit = {},
+    onMyPageClick: () -> Unit,
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
     onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -37,7 +37,7 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
         val viewModel = hiltViewModel<HomeViewModel>()
         HomeRoute(
             viewModel = viewModel,
-            onSearchClick = onSearchClick,
+            onMyPageClick = onMyPageClick,
             onSwipeUpTrigger = onSwipeUpTrigger,
             onBottomBarVisibilityChange = onBottomBarVisibilityChange,
             onBannerClick = onBannerClick,
@@ -62,7 +62,7 @@ fun EntryProviderScope<NavKey>.registerHomeScreen(
 @Composable
 internal fun HomeRoute(
     viewModel: HomeViewModel,
-    onSearchClick: () -> Unit,
+    onMyPageClick: () -> Unit,
     onSwipeUpTrigger: (() -> Unit)? = null,
     onBottomBarVisibilityChange: (Boolean) -> Unit = {},
     onBannerClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -73,10 +73,10 @@ internal fun HomeRoute(
         onBottomBarVisibilityChange(!uiState.isTemplateSelectorVisible)
     }
 
-    TrackSideEffect(sideEffect = viewModel.sideEffect)
+    TrackSideEffect(sideEffect = viewModel.sideEffect, onMyPageClick = onMyPageClick)
     HomeScreen(
         uiState = uiState,
-        onSearchClick = onSearchClick,
+        onMyPageClick = viewModel::onMyPageClick,
         onSwipeUpTrigger = {
             viewModel.onMoveToNextSection()
             onSwipeUpTrigger?.invoke()
@@ -143,9 +143,13 @@ internal fun HomeTabTemplateDetailRoute(
 }
 
 @Composable
-private fun TrackSideEffect(sideEffect: Flow<HomeSideEffect>) {
-    LaunchedEffect(key1 = sideEffect) {
-        sideEffect.collect { }
+private fun TrackSideEffect(sideEffect: Flow<HomeSideEffect>, onMyPageClick: () -> Unit) {
+    LaunchedEffect(key1 = sideEffect, key2 = onMyPageClick) {
+        sideEffect.collect { effect ->
+            when (effect) {
+                HomeSideEffect.NavigateToMyPage -> onMyPageClick()
+            }
+        }
     }
 }
 

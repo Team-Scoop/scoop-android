@@ -67,6 +67,8 @@ dependencies {
     implementation(project(":feature:onboarding:impl"))
     implementation(project(":feature:login:api"))
     implementation(project(":feature:login:impl"))
+    implementation(project(path = ":feature:mypage:api"))
+    implementation(project(path = ":feature:mypage:impl"))
     implementation(project(":feature:home:api"))
     implementation(project(":feature:home:impl"))
     implementation(project(":feature:archive:api"))

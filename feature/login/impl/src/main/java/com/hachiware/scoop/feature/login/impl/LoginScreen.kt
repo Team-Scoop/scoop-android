@@ -11,13 +11,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -38,11 +44,14 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
+import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
+import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R as ResourceR
 import com.hachiware.scoop.feature.login.impl.contract.LoginUiState
@@ -52,7 +61,8 @@ private val LogoToTaglineGap = 10.dp
 private val KakaoButtonHeight = 52.dp
 private val KakaoButtonCornerRadius = 16.dp
 private val KakaoIconToTextGap = 15.dp
-private val BottomSpacing = 40.dp
+private val SignUpHintSpace = 56.dp
+private val BottomSpacing = 96.dp
 private val KakaoContainerColor = Color(color = 0xFFFEE500)
 private val LoginRadialGlowColor = Color(color = 0xFF65AEFF)
 private const val LoginRadialFillOpacity = 0.13f
@@ -116,36 +126,62 @@ internal fun LoginScreen(
                 }
             }
             .systemBarsPadding()
+            .verticalScroll(state = rememberScrollState())
             .padding(horizontal = ScoopLayout.screenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Image(
-                painter = painterResource(id = ResourceR.drawable.scoop_login_logo),
-                contentDescription = "scoop",
-                contentScale = ContentScale.Fit,
-            )
+        // 말풍선 높이만큼 위에도 여백을 두어 로고를 중앙에 맞춘다.
+        VerticalSpacer(height = SignUpHintSpace)
+        Spacer(modifier = Modifier.weight(weight = 1f))
+        Image(
+            painter = painterResource(id = ResourceR.drawable.scoop_login_logo),
+            contentDescription = "scoop",
+            contentScale = ContentScale.Fit,
+        )
+        VerticalSpacer(height = LogoToTaglineGap)
+        Text(text = tagline, style = ScoopTypography.headline2)
+        Spacer(modifier = Modifier.weight(weight = 1f))
 
-            VerticalSpacer(height = LogoToTaglineGap)
-
-            Text(
-                text = tagline,
-                style = ScoopTypography.headline2,
-            )
-        }
-
+        SignUpHint(modifier = Modifier.align(alignment = Alignment.End))
         KakaoLoginButton(
             onClick = onLoginClick,
             enabled = !uiState.isLoading,
         )
 
         VerticalSpacer(height = BottomSpacing)
+    }
+}
+
+@Composable
+private fun SignUpHint(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.padding(end = 15.dp, bottom = 18.dp)) {
+        Icon(
+            painter = painterResource(id = ResourceR.drawable.ic_triangle_fill),
+            contentDescription = null,
+            tint = ScoopColors.brandDefault,
+            modifier = Modifier
+                .align(alignment = Alignment.BottomEnd)
+                .padding(end = ScoopSpacing.spacing10)
+                .offset(y = 11.dp)
+                .size(size = ScoopIconSize.size16)
+                .graphicsLayer { rotationZ = 180f },
+        )
+        Text(
+            text = "3초안에 빠른 회원가입!",
+            style = ScoopTypography.label2SemiBold.copy(fontSize = 11.sp, letterSpacing = (-0.13).sp),
+            color = ScoopColors.textOnBrand,
+            modifier = Modifier
+                .background(
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0f to ScoopColors.accentBlueFold,
+                            0.6f to ScoopColors.brandDefault,
+                        ),
+                    ),
+                    shape = RoundedCornerShape(size = ScoopRadius.radius8),
+                )
+                .padding(all = ScoopSpacing.spacing10),
+        )
     }
 }
 

@@ -7,6 +7,7 @@ import com.hachiware.scoop.domain.template.model.TodayScoopCategory
 
 /** 홈 화면에서 발생하는 사용자 및 데이터 이벤트. */
 internal sealed interface HomeEvent {
+    data object MyPageClicked : HomeEvent
     data object MoveToNextSection : HomeEvent
     data object MoveToPreviousSection : HomeEvent
     data object OpenTemplateSelector : HomeEvent

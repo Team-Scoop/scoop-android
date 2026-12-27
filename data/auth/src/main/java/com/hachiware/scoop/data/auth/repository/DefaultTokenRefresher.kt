@@ -6,6 +6,7 @@ import com.hachiware.scoop.data.auth.datasource.AuthLocalDataSource
 import com.hachiware.scoop.data.auth.remote.AuthApi
 import com.hachiware.scoop.data.auth.remote.RefreshTokenRequest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
@@ -25,7 +26,11 @@ internal class DefaultTokenRefresher @Inject constructor(
     private val authApi: AuthApi,
     private val localDataSource: AuthLocalDataSource,
 ) : TokenRefresher {
-    override suspend fun refreshAccessToken(): String? {
+    override suspend fun refreshAccessToken(): String? = sessionTokenMutex.withLock {
+        refreshStoredToken()
+    }
+
+    private suspend fun refreshStoredToken(): String? {
         val currentRefreshToken = accessTokenStore { localDataSource.getRefreshToken() }
         if (currentRefreshToken.isNullOrBlank()) {
             return null
