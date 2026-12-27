@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
@@ -65,19 +66,26 @@ internal fun OpenSourceLicenseScreen(onBackClick: () -> Unit) {
                 .padding(paddingValues = innerPadding),
             contentPadding = PaddingValues(
                 horizontal = ScoopLayout.screenPadding,
-                vertical = ScoopSpacing.spacing16,
+                vertical = ScoopSpacing.spacing20,
             ),
-            verticalArrangement = Arrangement.spacedBy(space = ScoopLayout.sectionGap),
         ) {
+            items(items = notices, key = { notice -> notice.name }) { notice ->
+                Column(
+                    modifier = Modifier.padding(vertical = ScoopSpacing.spacing12),
+                    verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8),
+                ) {
+                    Text(text = notice.name, style = ScoopTypography.headline1, color = ScoopColors.textPrimary)
+                    Text(
+                        text = notice.license,
+                        style = ScoopTypography.body2Regular,
+                        lineHeight = 24.sp,
+                        color = ScoopColors.textSecondary,
+                    )
+                }
+            }
             item {
                 MyPageMenuRow(label = "라이선스 원문 보기") {
                     openDocument(context = context, url = LicenseUrl)
-                }
-            }
-            items(items = notices, key = { notice -> notice.name }) { notice ->
-                Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing8)) {
-                    Text(text = notice.name, style = ScoopTypography.headline1, color = ScoopColors.textPrimary)
-                    Text(text = notice.license, style = ScoopTypography.body2Regular, color = ScoopColors.textSecondary)
                 }
             }
         }
