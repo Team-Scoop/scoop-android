@@ -59,7 +59,7 @@ class DefaultTokenRefresherTest {
 
     @Test
     fun permanentRequestAndResponseErrorsKeepTokensAndStopRetries() {
-        val failures = listOf(httpException(code = 403), httpException(code = 404), SerializationException("bad JSON"))
+        val failures = listOf(httpException(code = 403), httpException(code = 404), SerializationException(message = "bad JSON"))
         failures.forEach { cause ->
             val refresher = refresher(refresh = { throw cause })
 
