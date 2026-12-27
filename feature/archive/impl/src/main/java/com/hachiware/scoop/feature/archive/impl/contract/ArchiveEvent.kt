@@ -57,6 +57,9 @@ internal sealed interface ArchiveEvent {
     /** 나만의 스티커 [keys]의 영구 삭제를 확인했다. */
     data class DeleteConfirmed(val keys: Set<String>) : ArchiveEvent
 
+    /** [list]의 [keys]를 서버의 보관함에서 뺐다. */
+    data class DeletionSynced(val list: ArchiveList, val keys: Set<String>) : ArchiveEvent
+
     /** [list]의 [keys]를 지우지 못했다. */
     data class DeletionFailed(val list: ArchiveList, val keys: Set<String>) : ArchiveEvent
 
@@ -66,14 +69,14 @@ internal sealed interface ArchiveEvent {
 
     data class SavedStickersLoaded(
         val stickers: List<SavedSticker>,
-        val oldestFirst: Boolean,
+        val query: ArchiveListQuery,
     ) : ArchiveEvent
 
     data class MyStickersChanged(val stickers: List<MySticker>) : ArchiveEvent
 
     data class TemplatesLoaded(
         val templates: List<ArchivedTemplate>,
-        val oldestFirst: Boolean,
+        val query: ArchiveListQuery,
     ) : ArchiveEvent
 
     data class TemplateStickersLoaded(

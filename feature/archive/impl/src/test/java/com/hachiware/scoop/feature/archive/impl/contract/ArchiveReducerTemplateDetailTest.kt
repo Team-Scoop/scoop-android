@@ -71,6 +71,33 @@ class ArchiveReducerTemplateDetailTest {
     }
 
     @Test
+    fun reloadClosesDetailOfMissingTemplate() {
+        val state = templateTab
+            .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.Template, key = "1"))
+            .reduce(event = ArchiveEvent.TemplatesLoaded(templates = emptyList(), query = templateTab.templatesQuery))
+
+        assertNull(state.openTemplateKey)
+        assertTrue(state.isBottomBarVisible)
+    }
+
+    @Test
+    fun templateDeletionRejectsEarlierResponseAndRefreshesOnlyTemplates() {
+        val before = templateTab.templatesQuery
+        val synced = templateTab
+            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.Template, key = "1"))
+            .reduce(event = ArchiveEvent.DeleteClicked(deletionId = 1))
+            .reduce(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+            .reduce(event = ArchiveEvent.DeletionSynced(list = ArchiveList.Template, keys = setOf(element = "1")))
+        val stale = ArchiveEvent.TemplatesLoaded(templates = templateTab.templates, query = before)
+
+        assertTrue(synced.visibleKeys.isEmpty())
+        assertEquals(synced, synced.reduce(event = stale))
+        assertEquals(templateTab.savedStickersQuery, synced.savedStickersQuery)
+        val reloaded = synced.reduce(event = stale.copy(query = synced.templatesQuery))
+        assertEquals(templateTab.templates, reloaded.templates)
+    }
+
+    @Test
     fun clickFromInactiveListIsIgnored() {
         val state = templateTab
             .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.MySticker, key = "1"))
@@ -101,8 +128,13 @@ class ArchiveReducerTemplateDetailTest {
         assertEquals(listOf("3", "2", "1"), oldest.visibleKeys)
         assertFalse(oldest.isTemplatesOldestFirst)
 
+        val stale = ArchiveEvent.TemplatesLoaded(templates = recent.templates, query = recent.templatesQuery)
+        assertEquals(oldest, oldest.reduce(event = stale))
         val loaded = oldest.reduce(
-            event = ArchiveEvent.TemplatesLoaded(templates = recent.templates.reversed(), oldestFirst = true),
+            event = ArchiveEvent.TemplatesLoaded(
+                templates = recent.templates.reversed(),
+                query = oldest.templatesQuery,
+            ),
         )
         assertEquals(listOf("1", "2", "3"), loaded.visibleKeys)
         assertTrue(loaded.isTemplatesOldestFirst)

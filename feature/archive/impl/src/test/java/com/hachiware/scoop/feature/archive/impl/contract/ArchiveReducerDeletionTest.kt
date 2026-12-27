@@ -66,6 +66,40 @@ class ArchiveReducerDeletionTest {
     }
 
     @Test
+    fun syncedDeletionIgnoresEarlierResponseButShowsStickerSavedAgain() {
+        val synced = loaded.delete(key = "1", deletionId = 1)
+            .reduce(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+            .reduce(
+                event = ArchiveEvent.DeletionSynced(list = ArchiveList.SavedSticker, keys = setOf(element = "1")),
+            )
+        val stale = ArchiveEvent.SavedStickersLoaded(
+            stickers = loaded.savedStickers,
+            query = loaded.savedStickersQuery,
+        )
+        val reloaded = synced.reduce(event = stale.copy(query = synced.savedStickersQuery))
+
+        assertEquals(synced, synced.reduce(event = stale))
+        assertEquals(loaded.templatesQuery, synced.templatesQuery)
+        assertEquals(listOf("2", "3"), synced.visibleKeys)
+        assertEquals(listOf("1", "2", "3"), reloaded.visibleKeys)
+    }
+
+    @Test
+    fun reloadDropsMissingStickersFromSelectionAndPreview() {
+        val reload = ArchiveEvent.SavedStickersLoaded(
+            stickers = listOf(element = sticker(id = 2L)),
+            query = loaded.savedStickersQuery,
+        )
+        val selected = loaded
+            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.SavedSticker, key = "1"))
+            .reduce(event = ArchiveEvent.ItemClicked(list = ArchiveList.SavedSticker, key = "2"))
+
+        assertEquals(setOf(element = "2"), selected.reduce(event = reload).selectedKeys)
+        assertNull(loaded.copy(previewKey = "1").reduce(event = reload).previewKey)
+        assertEquals(true, loaded.reduce(event = reload).isSavedStickersLoaded)
+    }
+
+    @Test
     fun longClickResetsDeletedCount() {
         val state = loaded.delete(key = "1", deletionId = 1)
             .reduce(
