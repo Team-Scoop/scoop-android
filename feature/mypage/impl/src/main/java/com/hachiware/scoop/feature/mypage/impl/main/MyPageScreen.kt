@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
@@ -25,7 +27,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
+import com.hachiware.scoop.core.designsystem.shape.ScoopRadius
 import com.hachiware.scoop.core.designsystem.shape.ScoopShapes
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
@@ -58,7 +62,7 @@ internal fun MyPageScreen(
                 .padding(paddingValues = innerPadding)
                 .verticalScroll(state = rememberScrollState())
                 .padding(horizontal = ScoopLayout.screenPadding)
-                .padding(top = ScoopSpacing.spacing24, bottom = ScoopSpacing.spacing24),
+                .padding(top = ScoopSpacing.spacing24, bottom = 26.dp),
         ) {
             AccountCard()
             Spacer(modifier = Modifier.height(height = ScoopLayout.sectionGap))
@@ -66,7 +70,7 @@ internal fun MyPageScreen(
             MyPageMenuRow(label = "개인정보처리방침", onClick = onPrivacyPolicyClick)
             MyPageMenuRow(label = "오픈소스 라이선스", onClick = onLicenseClick)
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = ScoopSpacing.spacing16),
+                modifier = Modifier.padding(vertical = ScoopSpacing.spacing12),
                 color = ScoopColors.borderDefault,
             )
             MyPageMenuRow(label = "로그아웃", onClick = onLogoutClick)
@@ -74,11 +78,12 @@ internal fun MyPageScreen(
             Text(
                 text = "회원 탈퇴",
                 style = ScoopTypography.label1Medium,
+                lineHeight = 22.sp,
                 color = ScoopColors.textSecondary,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onWithdrawClick)
-                    .padding(horizontal = ScoopSpacing.spacing8, vertical = ScoopSpacing.spacing16),
+                    .padding(horizontal = ScoopSpacing.spacing8, vertical = 13.dp),
             )
         }
     }
@@ -102,10 +107,14 @@ private fun AccountCard() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(color = ScoopColors.bgSurface, shape = ScoopShapes.card)
-            .padding(all = ScoopSpacing.spacing20),
+            .heightIn(min = 84.dp)
+            .background(
+                color = ScoopColors.bgSurface,
+                shape = RoundedCornerShape(size = ScoopRadius.radius20),
+            )
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing12),
+        horizontalArrangement = Arrangement.spacedBy(space = 14.dp),
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_color_logo_kakao),
@@ -116,7 +125,12 @@ private fun AccountCard() {
                 .padding(all = ScoopSpacing.spacing12),
         )
         Column(verticalArrangement = Arrangement.spacedBy(space = ScoopSpacing.spacing4)) {
-            Text(text = "내 정보", style = ScoopTypography.body3, color = ScoopColors.textSecondary)
+            Text(
+                text = "내 정보",
+                style = ScoopTypography.label1Medium,
+                lineHeight = 22.sp,
+                color = ScoopColors.textSecondary,
+            )
             Text(text = "카카오톡 연동 중", style = ScoopTypography.headline2, color = ScoopColors.textPrimary)
         }
     }

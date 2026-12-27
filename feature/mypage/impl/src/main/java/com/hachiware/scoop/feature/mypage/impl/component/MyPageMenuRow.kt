@@ -12,9 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
-import com.hachiware.scoop.core.designsystem.size.ScoopSize
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.core.resource.R
 
@@ -24,13 +24,13 @@ internal fun MyPageMenuRow(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = ScoopSize.touchMin),
+            .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             modifier = Modifier.weight(weight = 1f),
-            style = ScoopTypography.body2Medium,
+            style = ScoopTypography.body1Medium,
             color = ScoopColors.textPrimary,
         )
         Icon(

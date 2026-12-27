@@ -85,6 +85,7 @@ internal fun AccountPopup(
                 containerColor = ScoopColors.bgFill,
                 contentColor = ScoopColors.textPrimary,
                 shape = ScoopShapes.full,
+                textStyle = ScoopTypography.label1SemiBold,
             )
         }
     }
