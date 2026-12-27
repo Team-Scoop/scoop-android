@@ -14,7 +14,10 @@ object ScoopColors {
     /** 주요 버튼 누름 상태 */
     val brandPressed: Color = PrimitiveColor.Blue500
 
-    /** Todo - Figma Design System 내 설명 추가 필요 */
+    /** Todo - Figma Design System Semantic 미정의 색상 */
+    val brandBlue300: Color = PrimitiveColor.Blue300
+
+    /** Todo - Figma Design System Semantic 미정의 색상 */
     val brandLowTemp: Color = PrimitiveColor.Blue50
 
     // Text
