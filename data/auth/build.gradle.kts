@@ -11,4 +11,6 @@ android {
 dependencies {
     implementation(project(path = ":core:network"))
     implementation(project(path = ":core:datastore"))
+
+    testImplementation(libs.junit)
 }
