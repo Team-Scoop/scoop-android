@@ -13,20 +13,28 @@ internal class HomeTabTemplateDetailReducer :
         is HomeTabTemplateDetailEvent.StickersLoaded -> ReducerResult(
             newState = currentState.copy(stickers = event.stickers),
         )
-        HomeTabTemplateDetailEvent.BookmarkClicked -> {
-            val nextBookmarked = !currentState.isBookmarked
-            if (nextBookmarked) {
-                reducerResult(
-                    newState = currentState.copy(isBookmarked = true),
-                    sideEffect = HomeTabTemplateDetailSideEffect.ShowSaveSnackbar(
-                        message = "저장했어요(스낵바 테스트)",
-                    ),
-                )
-            } else {
-                reducerResult(
-                    newState = currentState.copy(isBookmarked = false),
-                )
-            }
-        }
+
+        is HomeTabTemplateDetailEvent.BookmarkStateLoaded -> ReducerResult(
+            newState = currentState.copy(isBookmarked = event.isBookmarked),
+        )
+
+        HomeTabTemplateDetailEvent.BookmarkUpdateStarted -> ReducerResult(
+            newState = currentState.copy(isBookmarkUpdating = true),
+        )
+
+        is HomeTabTemplateDetailEvent.BookmarkUpdateSucceeded -> reducerResult(
+            newState = currentState.copy(
+                isBookmarked = event.isBookmarked,
+                isBookmarkUpdating = false,
+            ),
+            sideEffect = HomeTabTemplateDetailSideEffect.ShowBookmarkSnackbar(
+                message = if (event.isBookmarked) "템플릿을 저장했어요" else "저장을 취소했어요",
+                isSaved = event.isBookmarked,
+            ),
+        )
+
+        HomeTabTemplateDetailEvent.BookmarkUpdateFailed -> ReducerResult(
+            newState = currentState.copy(isBookmarkUpdating = false),
+        )
     }
 }

@@ -1,5 +1,9 @@
 package com.hachiware.scoop.feature.sticker.impl
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +36,8 @@ import com.hachiware.scoop.core.designsystem.color.ScoopColors
 import com.hachiware.scoop.core.designsystem.component.HorizontalSpacer
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButton
 import com.hachiware.scoop.core.designsystem.component.ScoopActionButtonSize
+import com.hachiware.scoop.core.designsystem.component.ScoopToast
+import com.hachiware.scoop.core.designsystem.component.ScoopToastType
 import com.hachiware.scoop.core.designsystem.component.VerticalSpacer
 import com.hachiware.scoop.core.designsystem.icon.ScoopIconSize
 import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
@@ -49,6 +55,7 @@ private val CopyBoxSize = 50.dp
 private val CopyBoxEndMargin = 40.dp
 private val BottomBookmarkTouchSize = 56.dp
 private val BottomActionButtonRadius = 8.dp
+private const val SaveSnackbarTransitionMillis = 250
 
 /**
  * 스티커 상세 오버레이 화면.
@@ -63,6 +70,8 @@ internal fun StickerTabStickerDetailScreen(
     onCopyClick: () -> Unit = {},
     onOpenInstagramClick: () -> Unit = {},
     onUseInStickerClick: (Int) -> Unit = {},
+    saveSnackbarMessage: String? = null,
+    saveSnackbarType: ScoopToastType = ScoopToastType.Success,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -111,6 +120,7 @@ internal fun StickerTabStickerDetailScreen(
 
             StickerDetailTemplateStyleBottomActions(
                 isBookmarked = uiState.isSaved,
+                isBookmarkEnabled = !uiState.isSaveUpdating,
                 onBookmarkClick = onToggleSaveClick,
                 onUseClick = { onUseInStickerClick(uiState.imageResId) },
                 modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
@@ -123,6 +133,31 @@ internal fun StickerTabStickerDetailScreen(
             visible = isCopyToastVisible,
             onOpenInstagramClick = onOpenInstagramClick,
         )
+
+        AnimatedVisibility(
+            visible = saveSnackbarMessage != null,
+            enter = slideInVertically(
+                animationSpec = tween(durationMillis = SaveSnackbarTransitionMillis),
+            ) { height -> height },
+            exit = slideOutVertically(
+                animationSpec = tween(durationMillis = SaveSnackbarTransitionMillis),
+            ) { height -> height },
+            modifier = Modifier
+                .align(alignment = Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(
+                    start = ScoopLayout.screenPadding,
+                    end = ScoopLayout.screenPadding,
+                    bottom = ScoopSpacing.spacing20,
+                ),
+        ) {
+            if (saveSnackbarMessage != null) {
+                ScoopToast(
+                    message = saveSnackbarMessage,
+                    type = saveSnackbarType,
+                )
+            }
+        }
     }
 }
 
@@ -162,6 +197,7 @@ private fun StickerCopyActionRow(
 @Composable
 private fun StickerDetailTemplateStyleBottomActions(
     isBookmarked: Boolean,
+    isBookmarkEnabled: Boolean,
     onBookmarkClick: () -> Unit,
     onUseClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -184,6 +220,7 @@ private fun StickerDetailTemplateStyleBottomActions(
                 .clickable(
                     interactionSource = bookmarkInteractionSource,
                     indication = null,
+                    enabled = isBookmarkEnabled,
                     role = Role.Button,
                     onClick = onBookmarkClick,
                 ),

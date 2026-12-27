@@ -10,8 +10,27 @@ internal class StickerTabStickerDetailReducer :
         currentState: StickerTabStickerDetailUiState,
         event: StickerTabStickerDetailEvent,
     ): ReducerResult<StickerTabStickerDetailUiState, StickerTabStickerDetailSideEffect> = when (event) {
-        is StickerTabStickerDetailEvent.ToggleSave -> ReducerResult(
-            newState = currentState.copy(isSaved = !currentState.isSaved),
+        is StickerTabStickerDetailEvent.SaveStateLoaded -> ReducerResult(
+            newState = currentState.copy(isSaved = event.isSaved),
+        )
+
+        StickerTabStickerDetailEvent.SaveUpdateStarted -> ReducerResult(
+            newState = currentState.copy(isSaveUpdating = true),
+        )
+
+        is StickerTabStickerDetailEvent.SaveUpdateSucceeded -> reducerResult(
+            newState = currentState.copy(
+                isSaved = event.isSaved,
+                isSaveUpdating = false,
+            ),
+            sideEffect = StickerTabStickerDetailSideEffect.ShowSaveSnackbar(
+                message = if (event.isSaved) "스티커를 저장했어요" else "저장을 취소했어요",
+                isSaved = event.isSaved,
+            ),
+        )
+
+        StickerTabStickerDetailEvent.SaveUpdateFailed -> ReducerResult(
+            newState = currentState.copy(isSaveUpdating = false),
         )
     }
 }
