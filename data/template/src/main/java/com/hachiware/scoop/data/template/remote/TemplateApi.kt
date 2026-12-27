@@ -30,7 +30,7 @@ internal data class MoodTemplatesResponse(
 )
 
 @Serializable
-internal data class TemplateDetailStickerResponse(
+internal data class TemplateStickerResponse(
     @SerialName(value = "id")
     val id: Long,
     @SerialName(value = "name")
@@ -54,8 +54,8 @@ internal interface TemplateApi {
         @Query(value = "moods", encoded = true) moods: String,
     ): List<MoodTemplatesResponse>
 
-    @GET(value = "api/v1/templates/{templateId}")
-    suspend fun getTemplateDetailStickers(
-        @Path(value = "templateId") templateId: Long,
-    ): List<TemplateDetailStickerResponse>
+    @GET(value = "api/v1/templates/{id}")
+    suspend fun getTemplateStickers(
+        @Path(value = "id") id: Long,
+    ): List<TemplateStickerResponse>
 }

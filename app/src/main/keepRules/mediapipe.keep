@@ -1,0 +1,11 @@
+# protobuf-lite는 필드를 이름으로 조회하므로 R8이 이름을 바꾸면 MediaPipe 그래프 설정 생성에 실패한다.
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+
+# native 코드가 클래스와 멤버를 이름으로 찾는다.
+-keep class com.google.mediapipe.framework.MediaPipeException { *; }
+-keep class com.google.mediapipe.framework.ProtoUtil$SerializedMessage { *; }
+-keep class com.google.mediapipe.framework.*Callback { *; }
+
+# flogger는 호출 스택의 깊이로 호출자를 찾으므로 R8이 메서드를 인라인하면 Graph 초기화에 실패한다.
+-keep class com.google.common.flogger.FluentLogger { public static *** forEnclosingClass(); }
+-keep class com.google.common.flogger.backend.system.StackBasedCallerFinder { public *; }

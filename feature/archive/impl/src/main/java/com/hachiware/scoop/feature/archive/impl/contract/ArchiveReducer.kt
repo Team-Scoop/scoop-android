@@ -59,12 +59,11 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         ArchiveEvent.PreviewDismissed -> ReducerResult(
-            newState = currentState.copy(previewKey = null, isStickerCopied = false)
-                .cancelStickerPreparation(),
+            newState = currentState.dismissPreview(),
         )
 
         ArchiveEvent.TemplateDetailClosed -> ReducerResult(
-            newState = currentState.copy(openTemplateKey = null).cancelStickerPreparation(),
+            newState = currentState.closeTemplateDetail(),
         )
 
         // 복사가 끝나기 전에 시트를 닫았으면 다음에 연 시트에 안내가 뜨지 않게 한다.
@@ -154,12 +153,24 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
                 .exitSelectionMode(),
         )
 
-        // 지우지 못한 스티커는 목록에 다시 보여 준다.
-        is ArchiveEvent.MyStickerDeletionFailed -> ReducerResult(
-            newState = currentState.copy(
-                removedKeys = currentState.removedKeys +
-                        (ArchiveList.MySticker to currentState.removedKeys[ArchiveList.MySticker].orEmpty() - event.keys),
-            ),
+        // 다른 화면에서 다시 보관하면 보이도록, 서버에서 뺀 항목은 숨기는 대신 목록에서 없앤다.
+        is ArchiveEvent.DeletionSynced -> ReducerResult(
+            newState = when (event.list) {
+                ArchiveList.SavedSticker -> currentState.copy(
+                    savedStickers = currentState.savedStickers.filterNot { it.id.toString() in event.keys },
+                    savedStickersRevision = currentState.savedStickersRevision + 1,
+                )
+                ArchiveList.Template -> currentState.copy(
+                    templates = currentState.templates.filterNot { it.id.toString() in event.keys },
+                    templatesRevision = currentState.templatesRevision + 1,
+                )
+                ArchiveList.MySticker -> currentState
+            }.withoutRemovedKeys(list = event.list, keys = event.keys),
+        )
+
+        // 지우지 못한 항목은 목록에 다시 보여 준다.
+        is ArchiveEvent.DeletionFailed -> ReducerResult(
+            newState = currentState.withoutRemovedKeys(list = event.list, keys = event.keys),
         )
 
         ArchiveEvent.DeleteUndone -> ReducerResult(
@@ -175,7 +186,15 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
-            newState = currentState.copy(savedStickers = event.stickers),
+            newState = if (event.query == currentState.savedStickersQuery) {
+                currentState.copy(
+                    savedStickers = event.stickers,
+                    isSavedStickersLoaded = true,
+                    isSavedStickersOldestFirst = event.query.oldestFirst,
+                ).dropMissingItems(list = ArchiveList.SavedSticker)
+            } else {
+                currentState
+            },
         )
 
         is ArchiveEvent.MyStickersChanged -> ReducerResult(
@@ -183,7 +202,15 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.TemplatesLoaded -> ReducerResult(
-            newState = currentState.copy(templates = event.templates),
+            newState = if (event.query == currentState.templatesQuery) {
+                currentState.copy(
+                    templates = event.templates,
+                    isTemplatesLoaded = true,
+                    isTemplatesOldestFirst = event.query.oldestFirst,
+                ).dropMissingItems(list = ArchiveList.Template)
+            } else {
+                currentState
+            },
         )
 
         is ArchiveEvent.TemplateStickersLoaded -> ReducerResult(
@@ -192,6 +219,26 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             ),
         )
     }
+
+    // 다시 불러온 목록에 없는 항목은 선택과 미리보기, 상세에서도 뺀다.
+    private fun ArchiveUiState.dropMissingItems(list: ArchiveList): ArchiveUiState {
+        if (visibleList != list) return this
+        val keys = visibleKeys.toSet()
+        val updated = copy(selectedKeys = selectedKeys.intersect(other = keys))
+        return when {
+            list == ArchiveList.SavedSticker && previewKey != null && previewKey !in keys ->
+                updated.dismissPreview()
+            list == ArchiveList.Template && openTemplateKey != null && openTemplateKey !in keys ->
+                updated.closeTemplateDetail()
+            else -> updated
+        }
+    }
+
+    private fun ArchiveUiState.dismissPreview(): ArchiveUiState =
+        copy(previewKey = null, isStickerCopied = false).cancelStickerPreparation()
+
+    private fun ArchiveUiState.closeTemplateDetail(): ArchiveUiState =
+        copy(openTemplateKey = null).cancelStickerPreparation()
 
     // 보고 있던 목록에 새로 만든 스티커가 들어오면 맨 앞에 보이도록 최근 순으로 되돌린다.
     private fun ArchiveUiState.withMyStickers(stickers: List<MySticker>): ArchiveUiState {
@@ -233,6 +280,9 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
     private fun ArchiveUiState.withRemovedKeys(list: ArchiveList, keys: Set<String>): ArchiveUiState =
         copy(removedKeys = removedKeys + (list to removedKeys[list].orEmpty() + keys))
+
+    private fun ArchiveUiState.withoutRemovedKeys(list: ArchiveList, keys: Set<String>): ArchiveUiState =
+        copy(removedKeys = removedKeys + (list to (removedKeys[list].orEmpty() - keys)))
 
     private fun ArchiveUiState.toggleSelection(key: String): ArchiveUiState =
         copy(selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key)

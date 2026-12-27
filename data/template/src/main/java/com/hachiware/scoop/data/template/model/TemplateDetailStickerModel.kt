@@ -1,6 +1,6 @@
 package com.hachiware.scoop.data.template.model
 
-import com.hachiware.scoop.data.template.remote.TemplateDetailStickerResponse
+import com.hachiware.scoop.data.template.remote.TemplateStickerResponse
 
 /** 서버에서 조회한 템플릿 상세 포함 스티커 모델이다. */
 data class TemplateDetailStickerModel(
@@ -11,7 +11,7 @@ data class TemplateDetailStickerModel(
     val stickerUrl: String,
 )
 
-internal fun TemplateDetailStickerResponse.toTemplateDetailStickerModel(): TemplateDetailStickerModel =
+internal fun TemplateStickerResponse.toTemplateDetailStickerModel(): TemplateDetailStickerModel =
     TemplateDetailStickerModel(
         id = id,
         name = name,

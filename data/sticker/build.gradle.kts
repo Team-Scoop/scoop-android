@@ -12,8 +12,7 @@ android {
 
 dependencies {
     implementation(project(":core:datastore"))
-    implementation(project(path = ":core:network"))
-    implementation(project(":core:resource"))
+    implementation(project(":core:network"))
     implementation(libs.androidx.core)
 
     testImplementation(libs.junit)

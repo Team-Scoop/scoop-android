@@ -1,0 +1,2 @@
+# WorkManager(MediaPipe 전이 의존성)가 쓰는 Room 2.5.0 규칙에는 생성자가 빠져 있어 R8이 제거한다.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

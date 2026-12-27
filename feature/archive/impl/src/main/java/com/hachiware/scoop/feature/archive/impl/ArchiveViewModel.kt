@@ -3,17 +3,22 @@ package com.hachiware.scoop.feature.archive.impl
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.core.ui.network.retryOnNetworkError
 import com.hachiware.scoop.domain.archive.usecase.GetArchiveSortOrdersUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveStickerSortOrderUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveTemplateSortOrderUseCase
 import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.RemoveSavedStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.RemoveArchivedTemplatesUseCase
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveDeletion
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveListQuery
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveReducer
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
@@ -21,11 +26,19 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import com.hachiware.scoop.feature.archive.impl.contract.next
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
 
@@ -33,6 +46,7 @@ private const val DeleteUndoMillis = 2_000L
 private const val StickerFailureMillis = 2_000L
 private const val StickerCopiedMillis = 2_000L
 private const val MyStickersRetryMillis = 3_000L
+private const val RemovalMaxRetries = 2
 
 /** 보관함 화면의 상태를 관리한다. */
 @HiltViewModel
@@ -40,17 +54,20 @@ internal class ArchiveViewModel @Inject constructor(
     getSortOrders: GetArchiveSortOrdersUseCase,
     private val saveStickerSortOrder: SaveStickerSortOrderUseCase,
     private val saveTemplateSortOrder: SaveTemplateSortOrderUseCase,
-    getSavedStickers: GetSavedStickersUseCase,
+    private val getSavedStickers: GetSavedStickersUseCase,
+    private val removeSavedStickers: RemoveSavedStickersUseCase,
     observeMyStickers: ObserveMyStickersUseCase,
     private val deleteMyStickers: DeleteMyStickersUseCase,
-    getArchivedTemplates: GetArchivedTemplatesUseCase,
+    private val getArchivedTemplates: GetArchivedTemplatesUseCase,
+    private val removeArchivedTemplates: RemoveArchivedTemplatesUseCase,
     private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
 ) {
     private var lastDeletionId = 0
-    private var deletionExpiryJob: Job? = null
+    private val isVisible = MutableStateFlow(value = false)
+    private val undoneDeletionIds = mutableSetOf<Int>()
     private var stickerFailureExpiryJob: Job? = null
     private var stickerCopiedExpiryJob: Job? = null
 
@@ -64,9 +81,12 @@ internal class ArchiveViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            val stickers = getSavedStickers()
             sortOrdersJob.join()
-            sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = stickers))
+            // 정렬 방향이 바뀌거나 삭제가 성공하면 앞선 요청을 취소하고 다시 불러온다.
+            collectWhileVisible(
+                select = ArchiveUiState::savedStickersQuery,
+                action = ::loadSavedStickers,
+            )
         }
         viewModelScope.launch {
             sortOrdersJob.join()
@@ -83,10 +103,23 @@ internal class ArchiveViewModel @Inject constructor(
                 .collect { stickers -> sendEvent(event = ArchiveEvent.MyStickersChanged(stickers = stickers)) }
         }
         viewModelScope.launch {
-            val templates = getArchivedTemplates()
             sortOrdersJob.join()
-            sendEvent(event = ArchiveEvent.TemplatesLoaded(templates = templates))
+            collectWhileVisible(
+                select = ArchiveUiState::templatesQuery,
+                action = ::loadTemplates,
+            )
         }
+        viewModelScope.launch {
+            collectWhileVisible(
+                select = { state -> state.openTemplateKey },
+                action = { templateKey -> loadTemplateStickers(templateKey = templateKey) },
+            )
+        }
+    }
+
+    /** 화면을 벗어나면 조회와 재시도를 멈추고, 돌아오면 다시 불러온다. */
+    fun onVisibilityChange(isVisible: Boolean) {
+        this.isVisible.value = isVisible
     }
 
     fun onTabClick(tab: ArchiveTab) {
@@ -117,9 +150,7 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onItemClick(list: ArchiveList, key: String) {
-        val opensTemplate = list == ArchiveList.Template && !uiState.value.isSelectionMode
         sendEvent(event = ArchiveEvent.ItemClicked(list = list, key = key))
-        if (opensTemplate) loadTemplateStickers(templateKey = key)
     }
 
     fun onItemLongClick(list: ArchiveList, key: String) {
@@ -186,12 +217,18 @@ internal class ArchiveViewModel @Inject constructor(
         // 영구 삭제는 확인 시트에서 이어진다. 앞서 뺀 항목의 실행 취소 시간은 그대로 둔다.
         if (state.needsDeleteConfirm) return
 
-        deletionExpiryJob?.cancel()
-        deletionExpiryJob = viewModelScope.launch {
-            delay(timeMillis = DeleteUndoMillis)
-            // TODO: 보관 해제 API가 확정되면 확정된 삭제를 유스케이스로 반영한다.
-            //  다음 삭제에 밀려 확정되는 삭제와, 시간이 끝나기 전에 ViewModel이 사라지는 경우도 함께 처리한다.
-            sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+        val deletion = ArchiveDeletion(id = deletionId, list = state.visibleList, keys = state.selectedKeys)
+        // 다음 삭제가 시작돼도 멈추지 않아, 앞선 삭제도 제시간에 서버에 반영된다.
+        viewModelScope.launch {
+            try {
+                delay(timeMillis = DeleteUndoMillis)
+                sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+            } finally {
+                // 시간이 끝나기 전에 ViewModel이 사라져도 실행 취소하지 않은 삭제는 반영한다.
+                if (deletionId !in undoneDeletionIds) {
+                    withContext(context = NonCancellable) { removeFromArchive(deletion = deletion) }
+                }
+            }
         }
     }
 
@@ -213,24 +250,85 @@ internal class ArchiveViewModel @Inject constructor(
                 keys
             }
             if (failedKeys.isNotEmpty()) {
-                sendEvent(event = ArchiveEvent.MyStickerDeletionFailed(keys = failedKeys))
+                sendEvent(event = ArchiveEvent.DeletionFailed(list = ArchiveList.MySticker, keys = failedKeys))
             }
         }
     }
 
     fun onDeleteUndo() {
-        deletionExpiryJob?.cancel()
+        val deletion = uiState.value.pendingDeletion ?: return
+        undoneDeletionIds += deletion.id
         sendEvent(event = ArchiveEvent.DeleteUndone)
     }
 
-    private fun loadTemplateStickers(templateKey: String) {
-        viewModelScope.launch {
-            sendEvent(
-                event = ArchiveEvent.TemplateStickersLoaded(
-                    templateKey = templateKey,
-                    stickers = getArchivedTemplateStickers(templateId = templateKey.toLong()),
-                ),
-            )
+    /** 화면이 보이는 동안 [select]한 값이 바뀔 때마다 앞선 [action]을 취소하고 새로 실행한다. `null`이면 취소만 한다. */
+    private suspend fun <T : Any> collectWhileVisible(
+        select: (ArchiveUiState) -> T?,
+        action: suspend (T) -> Unit,
+    ) {
+        combine(flow = isVisible, flow2 = uiState.map { state -> select(state) }) { isVisible, value ->
+            value.takeIf { isVisible }
+        }
+            .distinctUntilChanged()
+            .collectLatest { value -> if (value != null) action(value) }
+    }
+
+    private suspend fun loadSavedStickers(query: ArchiveListQuery) {
+        val stickers = loadOrNull(target = "보관한 스티커") {
+            getSavedStickers(oldestFirst = query.oldestFirst)
+        } ?: return
+        sendEvent(event = ArchiveEvent.SavedStickersLoaded(stickers = stickers, query = query))
+    }
+
+    private suspend fun loadTemplates(query: ArchiveListQuery) {
+        val templates = loadOrNull(target = "보관한 템플릿") {
+            getArchivedTemplates(oldestFirst = query.oldestFirst)
+        } ?: return
+        sendEvent(event = ArchiveEvent.TemplatesLoaded(templates = templates, query = query))
+    }
+
+    private suspend fun loadTemplateStickers(templateKey: String) {
+        val stickers = loadOrNull(target = "템플릿에 적용된 스티커") {
+            getArchivedTemplateStickers(templateId = templateKey.toLong())
+        } ?: return
+        sendEvent(event = ArchiveEvent.TemplateStickersLoaded(templateKey = templateKey, stickers = stickers))
+    }
+
+    private suspend fun removeFromArchive(deletion: ArchiveDeletion) {
+        val ids = deletion.keys.map { key -> key.toLong() }.toSet()
+        try {
+            retryOnNetworkError(maxRetries = RemovalMaxRetries) {
+                when (deletion.list) {
+                    ArchiveList.SavedSticker -> removeSavedStickers(ids = ids)
+                    ArchiveList.Template -> removeArchivedTemplates(ids = ids)
+                    // 나만의 스티커는 실행 취소 없이 onDeleteConfirm에서 지운다.
+                    ArchiveList.MySticker -> Unit
+                }
+            }
+            sendEvent(event = ArchiveEvent.DeletionSynced(list = deletion.list, keys = deletion.keys))
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            // TODO: 실패 안내가 정해지면 보여 준다. 지금은 목록에 되돌리기만 한다.
+            Log.w("ArchiveViewModel", "보관함에서 빼지 못했다.", exception)
+            sendEvent(event = ArchiveEvent.DeletionFailed(list = deletion.list, keys = deletion.keys))
         }
     }
+
+    /** 연결이 안 되면 될 때까지 재시도한다. 다시 시도해도 소용없는 오류면 이전 목록을 유지하도록 `null`을 반환한다. */
+    // TODO: 불러오는 중과 실패 화면이 정해지면 보여 준다. 5xx와 429도 재시도할지 함께 정한다.
+    private suspend fun <T : Any> loadOrNull(target: String, load: suspend () -> T): T? =
+        try {
+            retryOnNetworkError(
+                onRetry = { cause, retryCount ->
+                    if (retryCount == 1) Log.w("ArchiveViewModel", "$target 목록을 불러오지 못해 다시 시도한다.", cause)
+                },
+                block = load,
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.w("ArchiveViewModel", "$target 목록을 불러오지 못했다.", exception)
+            null
+        }
 }

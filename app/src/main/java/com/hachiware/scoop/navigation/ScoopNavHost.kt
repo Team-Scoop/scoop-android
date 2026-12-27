@@ -39,6 +39,8 @@ import com.hachiware.scoop.feature.intake.api.IntakeKey
 import com.hachiware.scoop.feature.intake.impl.registerIntakeScreen
 import com.hachiware.scoop.feature.login.api.LoginKey
 import com.hachiware.scoop.feature.login.impl.registerLoginScreen
+import com.hachiware.scoop.feature.mypage.api.MyPageKey
+import com.hachiware.scoop.feature.mypage.impl.navigation.registerMyPageGraph
 import com.hachiware.scoop.feature.onboarding.api.OnboardingKey
 import com.hachiware.scoop.feature.onboarding.impl.registerOnboardingScreen
 import com.hachiware.scoop.feature.sample.impl.registerSampleScreen
@@ -116,7 +118,22 @@ internal fun ScoopNavHost() {
         registerLoginScreen(
             onLoginSuccess = { navigationState.navigateClearingStart(route = HomeKey) },
         )
+        registerMyPageGraph(
+            navigate = { key ->
+                if (navigationState.currentDestination == MyPageKey) {
+                    navigationState.navigate(route = key)
+                }
+            },
+            resetSession = { key -> navigationState.resetSession(route = key) },
+            onBackClick = navigationState::goBack,
+            onLoginClick = { navigationState.resetSession(route = LoginKey) },
+        )
         registerHomeScreen(
+            onMyPageClick = {
+                if (navigationState.currentDestination == HomeKey) {
+                    navigationState.navigate(route = MyPageKey)
+                }
+            },
             onBottomBarVisibilityChange = { visible ->
                 navigationState.setBottomBarVisible(route = HomeKey, visible = visible)
             },

@@ -1,5 +1,6 @@
 package com.hachiware.scoop.core.designsystem.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,7 +65,7 @@ fun ScoopTopBar(
 }
 
 /**
- * 탭 첫 화면에서 사용하는 브랜드 로고 + 검색 액션 상단 바.
+ * 검색 액션이 있는 탭의 브랜드 상단 바.
  */
 @Composable
 fun ScoopBrandTopBar(
@@ -72,6 +73,25 @@ fun ScoopBrandTopBar(
     modifier: Modifier = Modifier,
     containerColor: Color = ScoopColors.bgBase,
     showSearchAction: Boolean = true,
+) {
+    ScoopBrandTopBar(
+        actionIcon = ResourceR.drawable.ic_search,
+        actionDescription = "검색",
+        onActionClick = onSearchClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        showAction = showSearchAction,
+    )
+}
+
+@Composable
+fun ScoopBrandTopBar(
+    @DrawableRes actionIcon: Int,
+    actionDescription: String,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = ScoopColors.bgBase,
+    showAction: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -87,17 +107,17 @@ fun ScoopBrandTopBar(
         modifier = modifier,
         containerColor = containerColor,
         actions = {
-            if (showSearchAction) {
+            if (showAction) {
                 Icon(
-                    painter = painterResource(id = ResourceR.drawable.ic_search),
-                    contentDescription = "검색",
+                    painter = painterResource(id = actionIcon),
+                    contentDescription = actionDescription,
                     modifier = Modifier
                         .size(size = ScoopIconSize.size24)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
-                            onClick = onSearchClick,
+                            onClick = onActionClick,
                         ),
                     tint = ScoopColors.textPrimary,
                 )

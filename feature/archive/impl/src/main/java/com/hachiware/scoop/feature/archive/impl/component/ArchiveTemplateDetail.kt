@@ -362,14 +362,14 @@ private fun ArchiveTemplateDetailPreview() {
                 name = "이어폰 그림",
                 mood = "MINIMAL",
                 imageUrl = "",
-                savedAtMillis = 0L,
             ),
             stickersOf = {
                 List(size = 3) { index ->
                     ArchivedTemplateSticker(
                         id = index.toLong(),
                         name = "스티커",
-                        mood = "MINIMAL",
+                        firstMood = "AESTHETIC",
+                        secondMood = "MINIMAL",
                         imageUrl = ""
                     )
                 }

@@ -17,6 +17,11 @@ val kakaoNativeAppKey = providers.gradleProperty("KAKAO_NATIVE_APP_KEY")
     .orElse(localProperties.map { properties -> properties.getProperty("KAKAO_NATIVE_APP_KEY", "").removeSurrounding(delimiter = "\"") })
     .getOrElse("")
 
+fun releaseSigningProperty(key: String): String? = providers.gradleProperty(key)
+    .orElse(localProperties.map { properties -> properties.getProperty(key, "").removeSurrounding(delimiter = "\"") })
+    .orNull
+    ?.takeIf { value -> value.isNotBlank() }
+
 android {
     namespace = "com.hachiware.scoop"
 
@@ -26,6 +31,21 @@ android {
         versionName = "1.0"
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", JsonOutput.toJson(kakaoNativeAppKey))
         manifestPlaceholders["KAKAO_NATIVE_APP_KEY"] = kakaoNativeAppKey
+    }
+
+    val releaseSigningConfig = releaseSigningProperty(key = "RELEASE_STORE_FILE")?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = releaseSigningProperty(key = "RELEASE_STORE_PASSWORD")
+            keyAlias = releaseSigningProperty(key = "RELEASE_KEY_ALIAS")
+            keyPassword = releaseSigningProperty(key = "RELEASE_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            releaseSigningConfig?.let { config -> signingConfig = config }
+        }
     }
 
     buildFeatures {
@@ -67,6 +87,8 @@ dependencies {
     implementation(project(":feature:onboarding:impl"))
     implementation(project(":feature:login:api"))
     implementation(project(":feature:login:impl"))
+    implementation(project(path = ":feature:mypage:api"))
+    implementation(project(path = ":feature:mypage:impl"))
     implementation(project(":feature:home:api"))
     implementation(project(":feature:home:impl"))
     implementation(project(":feature:archive:api"))
