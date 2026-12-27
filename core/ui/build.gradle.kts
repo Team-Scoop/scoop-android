@@ -13,4 +13,6 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 
     implementation(libs.navigation3.ui)
+
+    testImplementation(libs.junit)
 }
