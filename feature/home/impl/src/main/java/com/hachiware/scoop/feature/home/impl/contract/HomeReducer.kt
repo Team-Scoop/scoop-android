@@ -9,6 +9,11 @@ internal class HomeReducer : Reducer<HomeUiState, HomeEvent, HomeSideEffect> {
         currentState: HomeUiState,
         event: HomeEvent,
     ): ReducerResult<HomeUiState, HomeSideEffect> = when (event) {
+        HomeEvent.MyPageClicked -> reducerResult(
+            newState = currentState,
+            sideEffect = HomeSideEffect.NavigateToMyPage,
+        )
+
         HomeEvent.MoveToNextSection -> {
             val nextIndex = (currentState.currentSectionIndex + 1)
                 .coerceAtMost(maximumValue = currentState.templateSections.lastIndex)

@@ -160,7 +160,7 @@ private const val TemplateSelectorOverlayFadeMillis = 200
 @Composable
 internal fun HomeScreen(
     uiState: HomeUiState,
-    onSearchClick: () -> Unit = {},
+    onMyPageClick: () -> Unit,
     onSwipeUpTrigger: () -> Unit = {},
     onSwipeDownTrigger: () -> Unit = {},
     onTemplateLabelClick: () -> Unit = {},
@@ -246,7 +246,9 @@ internal fun HomeScreen(
         Scaffold(
             topBar = {
                 ScoopBrandTopBar(
-                    onSearchClick = onSearchClick,
+                    actionIcon = ResourceR.drawable.ic_person,
+                    actionDescription = "마이페이지",
+                    onActionClick = onMyPageClick,
                     containerColor = Color.Transparent,
                     modifier = Modifier
                         .navSharedElement(key = BrandTopBarSharedKey)

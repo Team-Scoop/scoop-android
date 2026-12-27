@@ -37,6 +37,10 @@ internal class HomeViewModel @Inject constructor(
         loadStickerRecommendImages()
     }
 
+    fun onMyPageClick() {
+        sendEvent(event = HomeEvent.MyPageClicked)
+    }
+
     fun onMoveToNextSection() {
         sendEvent(event = HomeEvent.MoveToNextSection)
     }

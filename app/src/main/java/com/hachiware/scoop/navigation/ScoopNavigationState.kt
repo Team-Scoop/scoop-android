@@ -115,6 +115,11 @@ internal class ScoopNavigationState(
      */
     fun navigateClearingStart(route: NavKey) {
         if (route in topLevelRoutes) {
+            // 재로그인에 성공한 뒤에만 비워 둔 탭의 첫 화면을 다시 만든다.
+            topLevelRoutes.forEach { root ->
+                val stack = backStacks.getValue(key = root)
+                if (stack.isEmpty()) stack.add(element = root)
+            }
             activeRootRoute = route
         } else {
             val startStack = backStacks[startRoute] ?: return
@@ -122,6 +127,15 @@ internal class ScoopNavigationState(
             startStack.add(element = route)
             activeRootRoute = startRoute
         }
+    }
+
+    /** 이전 계정의 ViewModel과 화면 상태가 남지 않도록 탭의 첫 화면까지 제거한다. */
+    fun resetSession(route: NavKey) {
+        topLevelRoutes.forEach { root ->
+            backStacks.getValue(key = root).clear()
+            setBottomBarVisible(route = root, visible = true)
+        }
+        navigateClearingStart(route = route)
     }
 
     fun goBack() {
