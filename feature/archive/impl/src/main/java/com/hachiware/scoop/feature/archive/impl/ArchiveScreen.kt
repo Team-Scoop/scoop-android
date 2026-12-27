@@ -119,12 +119,12 @@ internal fun ArchiveScreen(
     val templateGridState = rememberLazyGridState()
 
     // 순서가 바뀌거나 새 스티커가 들어오면 보던 항목을 따라가지 않고 맨 앞을 보여 준다.
-    ScrollToTopOnChange(state = savedStickerGridState, key = uiState.stickerSortOrder)
+    ScrollToTopOnChange(state = savedStickerGridState, key = uiState.isSavedStickersOldestFirst)
     val myStickerOrderKey = remember(key1 = uiState.stickerSortOrder, key2 = uiState.addedStickerKey) {
         uiState.stickerSortOrder to uiState.addedStickerKey
     }
     ScrollToTopOnChange(state = myStickerGridState, key = myStickerOrderKey)
-    ScrollToTopOnChange(state = templateGridState, key = uiState.templateSortOrder)
+    ScrollToTopOnChange(state = templateGridState, key = uiState.isTemplatesOldestFirst)
 
     val shownSavedStickers = uiState.shownSavedStickers
     val shownMyStickers = uiState.shownMyStickers
@@ -274,7 +274,7 @@ internal fun ArchiveScreen(
                                 stickers = savedStickerItems,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                orderKey = uiState.stickerSortOrder,
+                                orderKey = uiState.isSavedStickersOldestFirst,
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = savedStickerGridState,
@@ -296,7 +296,7 @@ internal fun ArchiveScreen(
                                 openTemplateKey = uiState.openTemplateKey,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                orderKey = uiState.templateSortOrder,
+                                orderKey = uiState.isTemplatesOldestFirst,
                                 onTemplateClick = { key -> onItemClick(list, key) },
                                 onTemplateLongClick = { key -> onItemLongClick(list, key) },
                                 state = templateGridState,

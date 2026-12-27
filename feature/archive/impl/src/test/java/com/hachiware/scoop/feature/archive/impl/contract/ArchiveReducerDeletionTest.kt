@@ -52,6 +52,20 @@ class ArchiveReducerDeletionTest {
     }
 
     @Test
+    fun failedRemovalRestoresOnlyThatDeletion() {
+        val state = loaded.delete(key = "1", deletionId = 1)
+            .delete(key = "2", deletionId = 2)
+            .reduce(
+                event = ArchiveEvent.DeletionFailed(
+                    list = ArchiveList.SavedSticker,
+                    keys = setOf(element = "1"),
+                ),
+            )
+
+        assertEquals(listOf("1", "3"), state.visibleKeys)
+    }
+
+    @Test
     fun longClickResetsDeletedCount() {
         val state = loaded.delete(key = "1", deletionId = 1)
             .reduce(
@@ -89,5 +103,5 @@ class ArchiveReducerDeletionTest {
         reducer.reduce(currentState = this, event = event).newState
 
     private fun sticker(id: Long): SavedSticker =
-        SavedSticker(id = id, name = "sticker", mood = "MEME", imageUrl = "", savedAtMillis = -id)
+        SavedSticker(id = id, name = "sticker", firstMood = "TRENDING", secondMood = "MEME", imageUrl = "")
 }

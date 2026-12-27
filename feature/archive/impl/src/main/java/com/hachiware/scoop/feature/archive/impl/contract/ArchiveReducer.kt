@@ -154,11 +154,11 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
                 .exitSelectionMode(),
         )
 
-        // 지우지 못한 스티커는 목록에 다시 보여 준다.
-        is ArchiveEvent.MyStickerDeletionFailed -> ReducerResult(
+        // 지우지 못한 항목은 목록에 다시 보여 준다.
+        is ArchiveEvent.DeletionFailed -> ReducerResult(
             newState = currentState.copy(
                 removedKeys = currentState.removedKeys +
-                        (ArchiveList.MySticker to currentState.removedKeys[ArchiveList.MySticker].orEmpty() - event.keys),
+                        (event.list to currentState.removedKeys[event.list].orEmpty() - event.keys),
             ),
         )
 
@@ -175,7 +175,10 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
-            newState = currentState.copy(savedStickers = event.stickers),
+            newState = currentState.copy(
+                savedStickers = event.stickers,
+                isSavedStickersOldestFirst = event.oldestFirst,
+            ),
         )
 
         is ArchiveEvent.MyStickersChanged -> ReducerResult(
@@ -183,7 +186,10 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         )
 
         is ArchiveEvent.TemplatesLoaded -> ReducerResult(
-            newState = currentState.copy(templates = event.templates),
+            newState = currentState.copy(
+                templates = event.templates,
+                isTemplatesOldestFirst = event.oldestFirst,
+            ),
         )
 
         is ArchiveEvent.TemplateStickersLoaded -> ReducerResult(

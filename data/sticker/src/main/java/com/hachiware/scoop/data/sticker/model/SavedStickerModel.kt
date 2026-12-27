@@ -1,14 +1,20 @@
 package com.hachiware.scoop.data.sticker.model
 
-/**
- * 사용자가 보관한 서버 스티커. 필드는 API 설계서의 스티커 응답(`id`, `name`, `stickerMood`, `stickerUrl`)을 따른다.
- *
- * @property savedAtMillis 보관한 시각. 정렬에 쓰려고 mock에 더한 값으로, 아직 응답에는 없다.
- */
+import com.hachiware.scoop.data.sticker.remote.StickerResponse
+
+/** 사용자가 보관한 서버 스티커. */
 data class SavedStickerModel(
     val id: Long,
     val name: String,
-    val mood: String,
+    val firstMood: String,
+    val secondMood: String,
     val imageUrl: String,
-    val savedAtMillis: Long,
+)
+
+internal fun StickerResponse.toSavedStickerModel(): SavedStickerModel = SavedStickerModel(
+    id = id,
+    name = name,
+    firstMood = firstStickerMood,
+    secondMood = secondStickerMood,
+    imageUrl = stickerUrl,
 )

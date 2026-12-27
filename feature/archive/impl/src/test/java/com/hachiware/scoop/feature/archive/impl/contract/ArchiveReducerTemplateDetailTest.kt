@@ -17,7 +17,6 @@ class ArchiveReducerTemplateDetailTest {
         name = "템플릿",
         mood = "MINIMAL",
         imageUrl = "",
-        savedAtMillis = 1L,
     )
     private val templateTab =
         ArchiveUiState(selectedTab = ArchiveTab.Template, templates = listOf(element = template))
@@ -51,7 +50,8 @@ class ArchiveReducerTemplateDetailTest {
             element = ArchivedTemplateSticker(
                 id = 1L,
                 name = "스티커",
-                mood = "MINIMAL",
+                firstMood = "AESTHETIC",
+                secondMood = "MINIMAL",
                 imageUrl = ""
             ),
         )
@@ -85,12 +85,12 @@ class ArchiveReducerTemplateDetailTest {
     }
 
     @Test
-    fun sortOrderChangeReordersTemplatesBySavedTimeOnly() {
+    fun templatesKeepServerOrderUntilNewOrderIsLoaded() {
         val recent = templateTab.copy(
             templates = listOf(
+                template.copy(id = 3L),
+                template.copy(id = 2L),
                 template,
-                template.copy(id = 3L, savedAtMillis = 3L),
-                template.copy(id = 2L, savedAtMillis = 2L),
             ),
         )
         val frequent = recent.reduce(event = templateSortOrderChanged(sortOrder = recent.sortOrder.next()))
@@ -98,7 +98,14 @@ class ArchiveReducerTemplateDetailTest {
 
         assertEquals(listOf("3", "2", "1"), recent.visibleKeys)
         assertEquals(listOf("3", "2", "1"), frequent.visibleKeys)
-        assertEquals(listOf("1", "2", "3"), oldest.visibleKeys)
+        assertEquals(listOf("3", "2", "1"), oldest.visibleKeys)
+        assertFalse(oldest.isTemplatesOldestFirst)
+
+        val loaded = oldest.reduce(
+            event = ArchiveEvent.TemplatesLoaded(templates = recent.templates.reversed(), oldestFirst = true),
+        )
+        assertEquals(listOf("1", "2", "3"), loaded.visibleKeys)
+        assertTrue(loaded.isTemplatesOldestFirst)
         assertEquals(ArchiveSortOrder.Recent, oldest.stickerSortOrder)
         assertEquals(ArchiveSortOrder.Recent, oldest.sortOrder.next())
     }

@@ -9,6 +9,10 @@ import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 /**
  * 보관함 화면의 UI 상태.
  *
+ * @property savedStickers 서버가 정렬한 순서 그대로의 저장한 스티커.
+ * @property isSavedStickersOldestFirst [savedStickers]를 오래된 순으로 받았는지 여부. 정렬 기준을 바꿔도 새 목록이 올 때 바뀐다.
+ * @property templates 서버가 정렬한 순서 그대로의 템플릿.
+ * @property isTemplatesOldestFirst [templates]를 오래된 순으로 받았는지 여부.
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
  * @property isStickerCopied 미리보기 시트에 복사했다는 안내를 띄울지 여부.
@@ -27,8 +31,10 @@ internal data class ArchiveUiState(
     val stickerSortOrder: ArchiveSortOrder = ArchiveSortOrder.Recent,
     val templateSortOrder: ArchiveSortOrder = ArchiveSortOrder.Recent,
     val savedStickers: List<SavedSticker> = emptyList(),
+    val isSavedStickersOldestFirst: Boolean = false,
     val myStickers: List<MySticker> = emptyList(),
     val templates: List<ArchivedTemplate> = emptyList(),
+    val isTemplatesOldestFirst: Boolean = false,
     val previewKey: String? = null,
     val isStickerCopied: Boolean = false,
     val openTemplateKey: String? = null,
@@ -82,12 +88,11 @@ internal data class ArchiveUiState(
             ArchiveTab.Template -> ArchiveList.Template
         }
 
-    /** 삭제한 항목을 빼고 정렬한 저장한 스티커. */
+    /** 삭제한 항목을 뺀 저장한 스티커. */
     val shownSavedStickers: List<SavedSticker>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
             return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
-                .sortedBySavedTime(sortOrder = stickerSortOrder) { sticker -> sticker.savedAtMillis }
         }
 
     /** 삭제한 항목을 빼고 정렬한 나만의 스티커. */
@@ -98,12 +103,11 @@ internal data class ArchiveUiState(
                 .sortedBySavedTime(sortOrder = stickerSortOrder) { sticker -> sticker.savedAtMillis }
         }
 
-    /** 삭제한 항목을 빼고 정렬한 템플릿. */
+    /** 삭제한 항목을 뺀 템플릿. */
     val shownTemplates: List<ArchivedTemplate>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.Template)
             return templates.filterNot { template -> template.id.toString() in hiddenKeys }
-                .sortedBySavedTime(sortOrder = templateSortOrder) { template -> template.savedAtMillis }
         }
 
     /** 지금 고른 탭과 필터에서 보이는 항목의 키. */

@@ -26,9 +26,10 @@ import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.io.File
 
 private const val TopBarTitleFadeMillis = 250
 
@@ -117,16 +118,14 @@ internal fun ArchiveRoute(
     val preparingStickers = (uiState.stickerUse as? ArchiveStickerUse.Preparing)?.stickers
     LaunchedEffect(key1 = preparingStickers) {
         if (preparingStickers == null) return@LaunchedEffect
-        pendingSources = preparingStickers.map { sticker ->
-            when (val model = sticker.imageModel) {
-                is File -> model.absolutePath
-                is String -> model
-                else -> {
-                    viewModel.onStickerPreparationFail()
-                    return@LaunchedEffect
-                }
-            }
+        val values = preparingStickers
+            .map { sticker -> async { prepareStickerValue(context = context, sticker = sticker) } }
+            .awaitAll()
+        if (values.any { value -> value == null }) {
+            viewModel.onStickerPreparationFail()
+            return@LaunchedEffect
         }
+        pendingSources = values.filterNotNull()
         viewModel.onStickersPrepared()
         photoPicker.launch(
             input = PickVisualMediaRequest(

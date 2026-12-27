@@ -57,17 +57,24 @@ internal sealed interface ArchiveEvent {
     /** 나만의 스티커 [keys]의 영구 삭제를 확인했다. */
     data class DeleteConfirmed(val keys: Set<String>) : ArchiveEvent
 
-    data class MyStickerDeletionFailed(val keys: Set<String>) : ArchiveEvent
+    /** [list]의 [keys]를 지우지 못했다. */
+    data class DeletionFailed(val list: ArchiveList, val keys: Set<String>) : ArchiveEvent
 
     data object DeleteUndone : ArchiveEvent
 
     data class DeletionExpired(val deletionId: Int) : ArchiveEvent
 
-    data class SavedStickersLoaded(val stickers: List<SavedSticker>) : ArchiveEvent
+    data class SavedStickersLoaded(
+        val stickers: List<SavedSticker>,
+        val oldestFirst: Boolean,
+    ) : ArchiveEvent
 
     data class MyStickersChanged(val stickers: List<MySticker>) : ArchiveEvent
 
-    data class TemplatesLoaded(val templates: List<ArchivedTemplate>) : ArchiveEvent
+    data class TemplatesLoaded(
+        val templates: List<ArchivedTemplate>,
+        val oldestFirst: Boolean,
+    ) : ArchiveEvent
 
     data class TemplateStickersLoaded(
         val templateKey: String,
