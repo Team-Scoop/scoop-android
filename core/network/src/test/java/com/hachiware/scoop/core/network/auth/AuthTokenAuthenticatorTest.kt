@@ -6,7 +6,9 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.net.SocketTimeoutException
 
 class AuthTokenAuthenticatorTest {
     @Test
@@ -77,6 +79,26 @@ class AuthTokenAuthenticatorTest {
         val retriedRequest = authenticator.authenticate(route = null, response = response)
 
         assertNull(retriedRequest)
+    }
+
+    @Test
+    fun propagatesTimeoutFromRefresh() {
+        val authenticator = AuthTokenAuthenticator(
+            authTokenProvider = object : AuthTokenProvider {
+                override suspend fun getAccessToken(): String = "expired-token"
+            },
+            tokenRefresher = object : TokenRefresher {
+                override suspend fun refreshAccessToken(): String = throw SocketTimeoutException()
+            },
+        )
+        val response = createUnauthorizedResponse(
+            url = "https://depromeetscoop.shop/api/v1/templates",
+            authorizationHeader = "Bearer expired-token",
+        )
+
+        assertThrows(SocketTimeoutException::class.java) {
+            authenticator.authenticate(route = null, response = response)
+        }
     }
 
     @Test

@@ -3,6 +3,7 @@ plugins {
     id("scoop.android.library")
     id("scoop.android.hilt")
     id("scoop.android.coroutines")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -11,7 +12,7 @@ android {
 
 dependencies {
     implementation(project(":core:datastore"))
-    implementation(project(":core:resource"))
+    implementation(project(":core:network"))
     implementation(libs.androidx.core)
 
     testImplementation(libs.junit)

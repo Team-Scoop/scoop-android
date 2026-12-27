@@ -1,6 +1,5 @@
 package com.hachiware.scoop.data.template.repository
 
-import com.hachiware.scoop.data.template.datasource.ArchiveLocalDataSource
 import com.hachiware.scoop.data.template.datasource.MoodDiscoveryLocalDataSource
 import com.hachiware.scoop.data.template.datasource.StickerRecommendLocalDataSource
 import com.hachiware.scoop.data.template.datasource.TemplateLocalDataSource
@@ -13,9 +12,15 @@ import com.hachiware.scoop.data.template.model.MoodTemplatesGroupModel
 import com.hachiware.scoop.data.template.model.TemplateCategoryModel
 import com.hachiware.scoop.data.template.model.TemplateStickerModel
 import com.hachiware.scoop.data.template.model.TodayScoopCategoryModel
+import com.hachiware.scoop.data.template.model.toArchivedTemplateModel
+import com.hachiware.scoop.data.template.model.toArchivedTemplateStickerModel
 import com.hachiware.scoop.data.template.model.toHomeTemplateModel
 import com.hachiware.scoop.data.template.model.toMoodTemplatesGroupModel
+import com.hachiware.scoop.data.template.remote.InventoryTemplateApi
 import com.hachiware.scoop.data.template.remote.TemplateApi
+
+private const val LatestSort = "LATEST"
+private const val OldestSort = "OLDEST"
 
 /** 템플릿 키워드와 스티커 목록을 조회하는 저장소 계약. */
 interface TemplateRepository {
@@ -26,17 +31,20 @@ interface TemplateRepository {
     suspend fun getTodayScoopCategories(): List<TodayScoopCategoryModel>
     suspend fun getMoodDiscoveryCategories(): List<MoodDiscoveryCategoryModel>
     suspend fun getStickerRecommendImages(): List<Int>
-    suspend fun getArchivedTemplates(): List<ArchivedTemplateModel>
+
+    /** 보관한 시각 순서로 반환한다. [oldestFirst]가 `false`면 최근에 보관한 것이 앞에 온다. */
+    suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel>
+    suspend fun removeArchivedTemplates(ids: Set<Long>)
     suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel>
 }
 
 internal class DefaultTemplateRepository(
     private val templateApi: TemplateApi,
+    private val inventoryTemplateApi: InventoryTemplateApi,
     private val localDataSource: TemplateLocalDataSource,
     private val todayScoopLocalDataSource: TodayScoopLocalDataSource,
     private val moodDiscoveryLocalDataSource: MoodDiscoveryLocalDataSource,
     private val stickerRecommendLocalDataSource: StickerRecommendLocalDataSource,
-    private val archiveLocalDataSource: ArchiveLocalDataSource,
 ) : TemplateRepository {
     override suspend fun getRecommendedTemplates(size: Int): List<HomeTemplateModel> =
         templateApi.getRecommendedTemplates(size = size)
@@ -66,9 +74,16 @@ internal class DefaultTemplateRepository(
     override suspend fun getStickerRecommendImages(): List<Int> =
         stickerRecommendLocalDataSource.getStickerRecommendImages()
 
-    override suspend fun getArchivedTemplates(): List<ArchivedTemplateModel> =
-        archiveLocalDataSource.getArchivedTemplates()
+    override suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel> =
+        inventoryTemplateApi.getTemplates(sort = if (oldestFirst) OldestSort else LatestSort)
+            .map { response -> response.toArchivedTemplateModel() }
+
+    override suspend fun removeArchivedTemplates(ids: Set<Long>) {
+        if (ids.isEmpty()) return
+        inventoryTemplateApi.removeTemplates(ids = ids.joinToString(separator = ","))
+    }
 
     override suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel> =
-        archiveLocalDataSource.getArchivedTemplateStickers(templateId = templateId)
+        templateApi.getTemplateStickers(id = templateId)
+            .map { response -> response.toArchivedTemplateStickerModel() }
 }

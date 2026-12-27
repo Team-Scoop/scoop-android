@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -26,9 +27,10 @@ import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.io.File
 
 private const val TopBarTitleFadeMillis = 250
 
@@ -64,6 +66,11 @@ internal fun ArchiveRoute(
     onBottomBarVisibilityChange: (Boolean) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleStartEffect(key1 = viewModel) {
+        viewModel.onVisibilityChange(isVisible = true)
+        onStopOrDispose { viewModel.onVisibilityChange(isVisible = false) }
+    }
 
     LaunchedEffect(key1 = uiState.isBottomBarVisible) {
         onBottomBarVisibilityChange(uiState.isBottomBarVisible)
@@ -114,19 +121,19 @@ internal fun ArchiveRoute(
     )
 
     // 미리보기나 상세를 닫으면 상태가 바뀌어 준비도 함께 취소된다.
-    val preparingStickers = (uiState.stickerUse as? ArchiveStickerUse.Preparing)?.stickers
-    LaunchedEffect(key1 = preparingStickers) {
-        if (preparingStickers == null) return@LaunchedEffect
-        pendingSources = preparingStickers.map { sticker ->
-            when (val model = sticker.imageModel) {
-                is File -> model.absolutePath
-                is String -> model
-                else -> {
-                    viewModel.onStickerPreparationFail()
-                    return@LaunchedEffect
-                }
-            }
+    val preparing = uiState.stickerUse as? ArchiveStickerUse.Preparing
+    LaunchedEffect(key1 = preparing) {
+        if (preparing == null) return@LaunchedEffect
+        val values = preparing.stickers
+            .map { sticker -> async { prepareStickerValue(context = context, sticker = sticker) } }
+            .awaitAll()
+        // 목록 갱신으로 닫힌 직후에는 재구성 전에 준비가 끝날 수 있다.
+        if (viewModel.uiState.value.stickerUse != preparing) return@LaunchedEffect
+        if (values.any { value -> value == null }) {
+            viewModel.onStickerPreparationFail()
+            return@LaunchedEffect
         }
+        pendingSources = values.filterNotNull()
         viewModel.onStickersPrepared()
         photoPicker.launch(
             input = PickVisualMediaRequest(
