@@ -3,7 +3,8 @@
 
     <application
         android:name=".ScoopApplication"
-        android:label="Depromeet"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Scoop"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
