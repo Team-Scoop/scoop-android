@@ -26,16 +26,13 @@ internal class LoginViewModel @Inject constructor(
 
     fun onKakaoTokenReceived(kakaoAccessToken: String) {
         if (BuildConfig.DEBUG) {
-            Log.d(LogTag, "카카오계정 로그인 성공 (kakaoAccessToken=$kakaoAccessToken)")
+            Log.d(LogTag, "카카오계정 로그인 성공")
         }
         viewModelScope.launch {
             try {
-                val authToken = loginWithKakaoUseCase(kakaoAccessToken = kakaoAccessToken)
+                loginWithKakaoUseCase(kakaoAccessToken = kakaoAccessToken)
                 if (BuildConfig.DEBUG) {
-                    Log.d(
-                        LogTag,
-                        "서버 로그인 성공 (accessToken=${authToken.accessToken}, refreshToken=${authToken.refreshToken})",
-                    )
+                    Log.d(LogTag, "서버 로그인 성공")
                 }
                 sendEvent(event = LoginEvent.AuthLoginSucceeded)
             } catch (cancellationException: CancellationException) {
