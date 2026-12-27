@@ -1,13 +1,18 @@
 package com.hachiware.scoop.core.ui.network
 
+import com.hachiware.scoop.core.common.network.NonRetryableIOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.net.ProtocolException
 import java.net.SocketTimeoutException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.random.Random
 
 class NetworkRetryTest {
@@ -34,6 +39,24 @@ class NetworkRetryTest {
 
         assertEquals("failure 3", error.message)
         assertEquals(2, waits.size)
+    }
+
+    @Test
+    fun permanentFailuresSkipBothRetryCallbackAndWait() {
+        val failures = listOf(
+            NonRetryableIOException(message = "invalid response", cause = IllegalArgumentException()),
+            ProtocolException(),
+            SSLHandshakeException("invalid certificate"),
+            SSLPeerUnverifiedException("invalid host"),
+        )
+        failures.forEach { failure ->
+            val error = assertThrows(IOException::class.java) {
+                retry(maxRetries = 2) { throw failure }
+            }
+            assertSame(failure, error)
+        }
+        assertEquals(failures.size, callCount)
+        assertTrue(waits.isEmpty())
     }
 
     @Test
