@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.demo
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import com.hachiware.scoop.data.sticker.model.SavedStickerModel
 import com.hachiware.scoop.data.sticker.repository.SavedStickerRepository
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
@@ -45,7 +46,7 @@ private class DemoSavedStickerRepository(
                     name = name,
                     firstMood = "",
                     secondMood = "",
-                    imageUrl = copyToCache(imageResId = imageResId, index = index),
+                    imageUrl = context.copyResourceToCache(imageResId = imageResId),
                 )
             }
             if (oldestFirst) stickers.asReversed() else stickers
@@ -57,13 +58,13 @@ private class DemoSavedStickerRepository(
     override suspend fun saveSticker(stickerId: Long) = Unit
 
     override suspend fun removeSavedStickers(ids: Set<Long>) = Unit
+}
 
-    /** 실제 응답처럼 URL로 읽을 수 있도록 리소스를 파일로 복사한다. */
-    private fun copyToCache(imageResId: Int, index: Int): String {
-        val file = File(context.cacheDir, "demo_saved_sticker_$index")
-        context.resources.openRawResource(imageResId).use { input ->
-            file.outputStream().use { output -> input.copyTo(out = output) }
-        }
-        return Uri.fromFile(file).toString()
+/** 실제 응답처럼 URL로 읽을 수 있도록 리소스를 파일로 복사한다. */
+internal fun Context.copyResourceToCache(@DrawableRes imageResId: Int): String {
+    val file = File(cacheDir, "demo_image_$imageResId")
+    resources.openRawResource(imageResId).use { input ->
+        file.outputStream().use { output -> input.copyTo(out = output) }
     }
+    return Uri.fromFile(file).toString()
 }

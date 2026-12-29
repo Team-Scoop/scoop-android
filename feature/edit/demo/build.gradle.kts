@@ -24,6 +24,8 @@ dependencies {
     implementation(project(":data:edit"))
     implementation(project(":domain:sticker"))
     implementation(project(":data:sticker"))
+    implementation(project(":domain:template"))
+    implementation(project(":data:template"))
 
     implementation(project(":feature:edit:api"))
     implementation(project(":feature:edit:impl"))

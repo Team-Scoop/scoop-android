@@ -1,0 +1,141 @@
+package com.hachiware.scoop.feature.edit.demo
+
+import android.content.Context
+import androidx.annotation.DrawableRes
+import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
+import com.hachiware.scoop.data.template.model.TemplateStickerPlacementModel
+import com.hachiware.scoop.data.template.repository.TemplateRepository
+import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.hachiware.scoop.core.resource.R as ResourceR
+
+/** 데모에는 로그인이 없어 템플릿 API를 호출할 수 없으므로, 앱에 담긴 이미지로 만든 템플릿을 제공한다. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DemoTemplateModule {
+    @Provides
+    fun provideGetArchivedTemplatesUseCase(
+        @ApplicationContext context: Context,
+        repository: TemplateRepository,
+    ): GetArchivedTemplatesUseCase = GetArchivedTemplatesUseCase(
+        repository = DemoTemplateRepository(context = context, repository = repository),
+    )
+
+    @Provides
+    fun provideGetTemplateStickerPlacementsUseCase(
+        @ApplicationContext context: Context,
+        repository: TemplateRepository,
+    ): GetTemplateStickerPlacementsUseCase = GetTemplateStickerPlacementsUseCase(
+        repository = DemoTemplateRepository(context = context, repository = repository),
+    )
+}
+
+private class DemoSticker(
+    @DrawableRes val imageResId: Int,
+    val size: Float,
+    val centerX: Float,
+    val centerY: Float,
+    val rotationDegrees: Float,
+)
+
+private class DemoTemplate(
+    val name: String,
+    @DrawableRes val imageResId: Int,
+    val stickers: List<DemoSticker>,
+)
+
+// 좌표, 배율, 회전 방향을 눈으로 확인할 수 있도록 서로 다른 값으로 놓는다. 크롬 이미지는 원본이 150px로 작아 배율을 키운다.
+private val demoTemplates = listOf(
+    DemoTemplate(
+        name = "크롬",
+        imageResId = ResourceR.drawable.chrome_heart,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.chrome_heart,
+                size = 2f,
+                centerX = 0.5f,
+                centerY = 0.5f,
+                rotationDegrees = 0f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.chrome_cherries,
+                size = 1f,
+                centerX = 0.2f,
+                centerY = 0.2f,
+                rotationDegrees = 30f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.chrome_binder_clip,
+                size = 1f,
+                centerX = 0.8f,
+                centerY = 0.8f,
+                rotationDegrees = -30f,
+            ),
+        ),
+    ),
+    DemoTemplate(
+        name = "동물",
+        imageResId = ResourceR.drawable.animal_chihuahua,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.animal_chihuahua,
+                size = 0.8f,
+                centerX = 0.3f,
+                centerY = 0.75f,
+                rotationDegrees = 0f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.pixel_dino,
+                size = 0.6f,
+                centerX = 0.75f,
+                centerY = 0.25f,
+                rotationDegrees = 90f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.pixel_dino,
+                size = 0.3f,
+                centerX = 0.25f,
+                centerY = 0.25f,
+                rotationDegrees = 0f,
+            ),
+        ),
+    ),
+)
+
+private class DemoTemplateRepository(
+    private val context: Context,
+    repository: TemplateRepository,
+) : TemplateRepository by repository {
+    override suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel> =
+        withContext(context = Dispatchers.IO) {
+            val templates = demoTemplates.mapIndexed { index, template ->
+                ArchivedTemplateModel(
+                    id = index.toLong(),
+                    name = template.name,
+                    mood = "",
+                    imageUrl = context.copyResourceToCache(imageResId = template.imageResId),
+                )
+            }
+            if (oldestFirst) templates.asReversed() else templates
+        }
+
+    override suspend fun getTemplateStickerPlacements(templateId: Long): List<TemplateStickerPlacementModel> =
+        withContext(context = Dispatchers.IO) {
+            demoTemplates[templateId.toInt()].stickers.map { sticker ->
+                TemplateStickerPlacementModel(
+                    imageUrl = context.copyResourceToCache(imageResId = sticker.imageResId),
+                    size = sticker.size,
+                    centerX = sticker.centerX,
+                    centerY = sticker.centerY,
+                    rotationDegrees = sticker.rotationDegrees,
+                )
+            }
+        }
+}
