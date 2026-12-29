@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -105,6 +107,7 @@ import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 private val BottomBarBottomSpacing = 50.dp
 
 private const val ModeTransitionMillis = 300
+private const val BottomBarFadeInDelayMillis = 100
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
 
@@ -114,6 +117,27 @@ private val PanelDimColor = Color.Black.copy(alpha = 0.7f)
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
+
+/**
+ * 패널은 아래에서 올라오고 아래로 내려간다.
+ * 편집 버튼은 제자리에서 나타나고 사라지며, 돌아올 때는 내려가는 패널과 겹치지 않도록 패널이 비켜난 뒤에 나타난다.
+ */
+private fun bottomAreaTransform(targetMode: EditMode): ContentTransform =
+    when (targetMode) {
+        EditMode.Editing -> fadeIn(
+            animationSpec = tween(
+                durationMillis = ModeTransitionMillis - BottomBarFadeInDelayMillis,
+                delayMillis = BottomBarFadeInDelayMillis,
+                easing = FastOutSlowInEasing,
+            ),
+        ).togetherWith(
+            exit = slideOutVertically(animationSpec = modeTransitionSpec()) { height -> height },
+        )
+
+        EditMode.Sharing, EditMode.Sticker, EditMode.Template ->
+            slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
+                .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+    }
 
 /** 배경이 상태 바 뒤까지 이어지는 전체 화면이라 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. */
 @Composable
@@ -277,8 +301,7 @@ internal fun EditScreen(
                     targetState = uiState.mode,
                     modifier = Modifier.fillMaxWidth(),
                     transitionSpec = {
-                        slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
-                            .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+                        bottomAreaTransform(targetMode = targetState)
                             .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
                     },
                     label = "EditBottomArea",
