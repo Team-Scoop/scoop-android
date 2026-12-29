@@ -47,17 +47,17 @@ internal fun loadRemoteSticker(url: String): Bitmap? {
     fileStickers[url]?.let { return it }
     return synchronized(lock = decodeLock) {
         fileStickers[url] ?: runCatching {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            // 데모의 mock 스티커는 file URL이라 HTTP 연결이 아닐 수 있다.
+            val connection = URL(url).openConnection().apply {
                 connectTimeout = RemoteStickerConnectTimeoutMillis
                 readTimeout = RemoteStickerReadTimeoutMillis
-                instanceFollowRedirects = true
             }
             try {
                 connection.inputStream.use { stream ->
                     BitmapFactory.decodeStream(stream)
                 }
             } finally {
-                connection.disconnect()
+                (connection as? HttpURLConnection)?.disconnect()
             }
         }.getOrNull()?.also { bitmap ->
             fileStickers.put(url, bitmap)

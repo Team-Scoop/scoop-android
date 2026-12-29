@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -54,6 +55,12 @@ internal fun EditRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LifecycleStartEffect(key1 = viewModel) {
+        viewModel.onVisibilityChange(isVisible = true)
+        onStopOrDispose { viewModel.onVisibilityChange(isVisible = false) }
+    }
+
     // 인스타그램은 결과를 받는 방식의 실행을 요구한다. 돌려받는 결과는 쓰지 않는다.
     val instagramLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),

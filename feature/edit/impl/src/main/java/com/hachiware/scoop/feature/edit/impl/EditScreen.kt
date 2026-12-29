@@ -300,6 +300,7 @@ internal fun EditScreen(
                         EditMode.Sticker -> EditStickerPanel(
                             selectedCategory = uiState.stickerCategory,
                             myStickers = uiState.myStickers,
+                            savedStickers = uiState.savedStickers,
                             onAddStickerClick = onAddStickerClick,
                             onCategoryClick = onStickerCategoryClick,
                             onStickerClick = onStickerSelect,

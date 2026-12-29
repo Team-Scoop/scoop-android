@@ -6,8 +6,8 @@ import com.hachiware.scoop.core.resource.R as ResourceR
 
 private val StickerCategory.imageResIds: List<Int>
     get() = when (this) {
-        // 사용자가 저장한 파일이라 앱에 담긴 리소스가 없다.
-        StickerCategory.MyStickers -> emptyList()
+        // 서버 이미지나 사용자가 저장한 파일이라 앱에 담긴 리소스가 없다.
+        StickerCategory.Saved, StickerCategory.MyStickers -> emptyList()
 
         StickerCategory.YearEnd -> listOf(
             ResourceR.drawable.holiday_santa_kitten_gift,

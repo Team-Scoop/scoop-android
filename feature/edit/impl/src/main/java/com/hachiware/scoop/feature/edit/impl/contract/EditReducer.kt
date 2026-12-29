@@ -53,6 +53,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(myStickers = event.stickers),
         )
 
+        is EditEvent.SavedStickersLoaded -> ReducerResult(
+            newState = currentState.copy(savedStickers = event.stickers),
+        )
+
         is EditEvent.StickerAdded -> {
             val document = currentState.history.present
             ReducerResult(

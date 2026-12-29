@@ -4,12 +4,14 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.core.ui.mvi.StateInMode
+import com.hachiware.scoop.core.ui.network.retryOnNetworkError
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
+import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
@@ -26,7 +28,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -38,6 +44,7 @@ internal class EditViewModel @AssistedInject constructor(
     private val createShareImageUseCase: CreateShareImageUseCase,
     private val imageRenderer: EditImageRenderer,
     private val observeMyStickersUseCase: ObserveMyStickersUseCase,
+    private val getSavedStickersUseCase: GetSavedStickersUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
     initialState = EditUiState(
@@ -49,6 +56,17 @@ internal class EditViewModel @AssistedInject constructor(
     stateInMode = StateInMode.LAZILY,
 ) {
     private var hasRequestedEdit = false
+    private val isVisible = MutableStateFlow(value = false)
+
+    init {
+        viewModelScope.launch {
+            combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
+                isVisible && state.isSavedStickersVisible
+            }
+                .distinctUntilChanged()
+                .collectLatest { shouldLoad -> if (shouldLoad) loadSavedStickers() }
+        }
+    }
 
     @AssistedFactory
     interface Factory {
@@ -74,6 +92,30 @@ internal class EditViewModel @AssistedInject constructor(
             observeMyStickersUseCase()
                 .catch { exception -> Log.w("EditViewModel", "내 스티커를 읽지 못했다.", exception) }
                 .collect { stickers -> sendEvent(event = EditEvent.MyStickersLoaded(stickers = stickers)) }
+        }
+    }
+
+    /** 화면을 벗어나면 조회와 재시도를 멈추고, 돌아오면 다시 불러온다. */
+    fun onVisibilityChange(isVisible: Boolean) {
+        this.isVisible.value = isVisible
+    }
+
+    /** 연결이 안 되면 될 때까지 재시도한다. 다시 시도해도 소용없는 오류면 이전 목록을 유지한다. */
+    // TODO: 불러오는 중, 빈 목록, 실패 화면 추후 추가
+    private suspend fun loadSavedStickers() {
+        try {
+            val stickers = retryOnNetworkError(
+                onRetry = { cause, retryCount ->
+                    if (retryCount == 1) Log.w("EditViewModel", "보관한 스티커를 불러오지 못해 다시 시도한다.", cause)
+                },
+            ) {
+                getSavedStickersUseCase(oldestFirst = false)
+            }
+            sendEvent(event = EditEvent.SavedStickersLoaded(stickers = stickers))
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.w("EditViewModel", "보관한 스티커를 불러오지 못했다.", exception)
         }
     }
 
