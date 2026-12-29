@@ -12,6 +12,7 @@ data class StickerTransform(
     val scale: Float,
     val rotationDegrees: Float,
 ) {
+    /** 템플릿 스티커처럼 이미 [scaleRange]를 벗어난 크기는 갑자기 바뀌지 않도록 지금 크기까지 허용한다. */
     fun transformed(
         panX: Float,
         panY: Float,
@@ -21,7 +22,10 @@ data class StickerTransform(
     ): StickerTransform = StickerTransform(
         centerX = centerX + panX,
         centerY = centerY + panY,
-        scale = (scale * zoom).coerceIn(range = scaleRange),
+        scale = (scale * zoom).coerceIn(
+            minimumValue = minOf(a = scaleRange.start, b = scale),
+            maximumValue = maxOf(a = scaleRange.endInclusive, b = scale),
+        ),
         rotationDegrees = (rotationDegrees + rotationDelta) % FullRotation,
     )
 
@@ -35,6 +39,12 @@ data class StickerTransform(
 /** 같은 [stickerKey]를 여러 번 놓을 수 있어 [id]로 구분한다. */
 data class PlacedSticker(
     val id: Long,
+    val stickerKey: String,
+    val transform: StickerTransform,
+)
+
+/** 아직 놓지 않아 [PlacedSticker.id]가 없는 스티커. */
+data class StickerPlacement(
     val stickerKey: String,
     val transform: StickerTransform,
 )
@@ -72,6 +82,12 @@ data class EditDocument(
             rotationDegrees = 0f,
         ),
     )
+
+    /** 놓여 있던 스티커를 모두 치우고 [placements]를 순서대로 놓는다. 사진은 그대로 둔다. */
+    fun replaceStickers(placements: List<StickerPlacement>): EditDocument =
+        placements.fold(initial = copy(stickers = emptyList())) { document, placement ->
+            document.append(stickerKey = placement.stickerKey, transform = placement.transform)
+        }
 
     fun duplicateSticker(id: Long): EditDocument {
         val source = stickers.firstOrNull { sticker -> sticker.id == id } ?: return this

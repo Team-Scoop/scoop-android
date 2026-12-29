@@ -12,12 +12,14 @@ import com.hachiware.scoop.data.template.model.MoodTemplatesGroupModel
 import com.hachiware.scoop.data.template.model.TemplateCategoryModel
 import com.hachiware.scoop.data.template.model.TemplateDetailStickerModel
 import com.hachiware.scoop.data.template.model.TemplateStickerModel
+import com.hachiware.scoop.data.template.model.TemplateStickerPlacementModel
 import com.hachiware.scoop.data.template.model.TodayScoopCategoryModel
 import com.hachiware.scoop.data.template.model.toArchivedTemplateModel
 import com.hachiware.scoop.data.template.model.toArchivedTemplateStickerModel
 import com.hachiware.scoop.data.template.model.toHomeTemplateModel
 import com.hachiware.scoop.data.template.model.toMoodTemplatesGroupModel
 import com.hachiware.scoop.data.template.model.toTemplateDetailStickerModel
+import com.hachiware.scoop.data.template.model.toTemplateStickerPlacementModel
 import com.hachiware.scoop.data.template.remote.InventoryTemplateApi
 import com.hachiware.scoop.data.template.remote.TemplateApi
 import com.hachiware.scoop.data.template.remote.TemplateSaveRequest
@@ -42,6 +44,7 @@ interface TemplateRepository {
     suspend fun saveArchivedTemplate(templateId: Long)
     suspend fun removeArchivedTemplates(ids: Set<Long>)
     suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel>
+    suspend fun getTemplateStickerPlacements(templateId: Long): List<TemplateStickerPlacementModel>
 }
 
 internal class DefaultTemplateRepository(
@@ -107,4 +110,8 @@ internal class DefaultTemplateRepository(
     override suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel> =
         templateApi.getTemplateStickers(id = templateId)
             .map { response -> response.toArchivedTemplateStickerModel() }
+
+    override suspend fun getTemplateStickerPlacements(templateId: Long): List<TemplateStickerPlacementModel> =
+        templateApi.getTemplateStickerLocations(id = templateId)
+            .map { response -> response.toTemplateStickerPlacementModel() }
 }

@@ -1,7 +1,12 @@
 package com.hachiware.scoop.feature.edit.impl.contract
 
+import com.hachiware.scoop.domain.edit.model.StickerPlacement
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
+import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+import com.hachiware.scoop.domain.template.model.MoodTemplatesGroup
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.export.PhotoColors
 
 internal sealed interface EditEvent {
@@ -14,9 +19,26 @@ internal sealed interface EditEvent {
     data object ExitPopupDismissed : EditEvent
     data object ExitConfirmed : EditEvent
     data object StickerToolClicked : EditEvent
+    data object TemplateToolClicked : EditEvent
+    data class SavedTemplatesLoaded(val templates: List<ArchivedTemplate>) : EditEvent
+    data class MoodTemplatesLoaded(val groups: List<MoodTemplatesGroup>) : EditEvent
+
+    /** [mood]가 `null`이면 보관한 템플릿 탭이다. */
+    data class TemplateMoodClicked(val mood: TemplateMood?) : EditEvent
+    data class TemplateClicked(val templateId: Long) : EditEvent
+    data class TemplateStickersReady(
+        val templateId: Long,
+        val stickers: List<StickerPlacement>,
+    ) : EditEvent
+
+    data class TemplateApplyFailed(val templateId: Long) : EditEvent
     data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
     data class StickerAdded(val stickerKey: String) : EditEvent
+    data class RemoteStickerClicked(val stickerKey: String) : EditEvent
+    data class RemoteStickerReady(val stickerKey: String) : EditEvent
+    data class RemoteStickerFailed(val stickerKey: String) : EditEvent
     data class MyStickersLoaded(val stickers: List<MySticker>) : EditEvent
+    data class SavedStickersLoaded(val stickers: List<SavedSticker>) : EditEvent
     data class StickerGestureStarted(val id: Long) : EditEvent
     data class StickerTransformCommitted(
         val id: Long,

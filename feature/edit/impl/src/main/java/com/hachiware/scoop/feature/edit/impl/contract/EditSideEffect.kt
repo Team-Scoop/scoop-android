@@ -6,6 +6,10 @@ internal sealed interface EditSideEffect {
     data object LoadEdit : EditSideEffect
     data object ObserveMyStickers : EditSideEffect
     data class LoadPhotoColors(val imageUri: String) : EditSideEffect
+    data class LoadTemplateStickers(val templateId: Long) : EditSideEffect
+    data object CancelTemplateStickers : EditSideEffect
+    data class LoadRemoteSticker(val stickerKey: String) : EditSideEffect
+    data object CancelRemoteStickers : EditSideEffect
     data object NavigateBack : EditSideEffect
     data class SaveImage(val export: EditExport) : EditSideEffect
     data class OpenImage(val imageUri: String) : EditSideEffect

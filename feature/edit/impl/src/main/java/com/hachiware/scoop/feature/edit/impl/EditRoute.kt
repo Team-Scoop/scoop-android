@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -54,6 +55,12 @@ internal fun EditRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LifecycleStartEffect(key1 = viewModel) {
+        viewModel.onVisibilityChange(isVisible = true)
+        onStopOrDispose { viewModel.onVisibilityChange(isVisible = false) }
+    }
+
     // 인스타그램은 결과를 받는 방식의 실행을 요구한다. 돌려받는 결과는 쓰지 않는다.
     val instagramLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -70,6 +77,10 @@ internal fun EditRoute(
         loadEdit = viewModel::loadEdit,
         observeMyStickers = viewModel::observeMyStickers,
         loadPhotoColors = viewModel::loadPhotoColors,
+        loadTemplateStickers = viewModel::loadTemplateStickers,
+        cancelTemplateStickers = viewModel::cancelTemplateStickers,
+        loadRemoteSticker = viewModel::loadRemoteSticker,
+        cancelRemoteStickers = viewModel::cancelRemoteStickers,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
@@ -86,7 +97,6 @@ internal fun EditRoute(
         enabled = uiState.mode != EditMode.Editing || uiState.hasEditHistory,
         onBack = viewModel::onBackClick,
     )
-    // TODO: 템플릿 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
         onBackClick = viewModel::onBackClick,
@@ -94,7 +104,7 @@ internal fun EditRoute(
         onExitConfirm = viewModel::onExitConfirm,
         onUndoClick = viewModel::onUndoClick,
         onRedoClick = viewModel::onRedoClick,
-        onTemplateClick = {},
+        onTemplateClick = viewModel::onTemplateToolClick,
         onStickerClick = viewModel::onStickerToolClick,
         onNextClick = viewModel::onNextClick,
         onSavePhotoClick = viewModel::onSavePhotoClick,
@@ -115,6 +125,8 @@ internal fun EditRoute(
                 ),
             )
         },
+        onTemplateMoodClick = viewModel::onTemplateMoodClick,
+        onTemplateSelect = viewModel::onTemplateSelect,
         onOverflowWarningDismiss = viewModel::onOverflowWarningDismiss,
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
@@ -134,6 +146,10 @@ private fun TrackSideEffect(
     loadEdit: () -> Unit,
     observeMyStickers: () -> Unit,
     loadPhotoColors: (imageUri: String) -> Unit,
+    loadTemplateStickers: (templateId: Long) -> Unit,
+    cancelTemplateStickers: () -> Unit,
+    loadRemoteSticker: (stickerKey: String) -> Unit,
+    cancelRemoteStickers: () -> Unit,
     navigateBack: () -> Unit,
     saveImage: (export: EditExport) -> Unit,
     openImage: (imageUri: String) -> Unit,
@@ -155,6 +171,10 @@ private fun TrackSideEffect(
                 is EditSideEffect.LoadEdit -> loadEdit()
                 is EditSideEffect.ObserveMyStickers -> observeMyStickers()
                 is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
+                is EditSideEffect.LoadTemplateStickers -> loadTemplateStickers(effect.templateId)
+                is EditSideEffect.CancelTemplateStickers -> cancelTemplateStickers()
+                is EditSideEffect.LoadRemoteSticker -> loadRemoteSticker(effect.stickerKey)
+                is EditSideEffect.CancelRemoteStickers -> cancelRemoteStickers()
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
                 is EditSideEffect.SaveImage -> saveImage(effect.export)
                 is EditSideEffect.OpenImage -> currentOpenImage(effect.imageUri)

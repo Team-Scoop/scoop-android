@@ -41,16 +41,18 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedBounds
 import com.hachiware.scoop.domain.sticker.model.MySticker
+import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
 import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerOutline
 import com.hachiware.scoop.feature.edit.impl.sticker.stickerDrawableRes
 import com.hachiware.scoop.feature.edit.impl.sticker.stickerKeys
+import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
 
-private const val StickerPanelHeightFraction = 0.5f
-private val StickerPanelMinHeight = 300.dp
+internal const val EditPanelHeightFraction = 0.5f
+internal val EditPanelMinHeight = 300.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerMinColumnCount = 3
 private const val StickerMaxColumnCount = 4
@@ -62,17 +64,16 @@ private const val AddStickerItemKey = "add"
 private const val StickerFillFraction = 0.75f
 private val AddIconSize = 32.dp
 
-private val BookmarkTab = ScoopChipTabItem.Icon(
-    iconRes = ResourceR.drawable.ic_bookmark,
-    contentDescription = "북마크",
-)
-private val StickerTabs: List<ScoopChipTabItem> =
-    listOf(element = BookmarkTab) + StickerCategory.entries.map { category ->
+private val StickerTabs: List<ScoopChipTabItem> = StickerCategory.entries.map { category ->
+    if (category == StickerCategory.Saved) {
+        ScoopChipTabItem.Icon(
+            iconRes = ResourceR.drawable.ic_bookmark,
+            contentDescription = category.label,
+        )
+    } else {
         ScoopChipTabItem.Label(text = category.label)
     }
-
-// 북마크 탭이 카테고리 탭 앞에 있어 카테고리 순서와 탭 순서가 이만큼 어긋난다.
-private const val CategoryTabOffset = 1
+}
 
 @Composable
 internal fun EditStickerPanel(
@@ -81,6 +82,7 @@ internal fun EditStickerPanel(
     onStickerClick: (stickerKey: String) -> Unit,
     modifier: Modifier = Modifier,
     myStickers: List<MySticker> = emptyList(),
+    savedStickers: List<SavedSticker> = emptyList(),
     onAddStickerClick: () -> Unit = {},
 ) {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -89,18 +91,14 @@ internal fun EditStickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = StickerPanelMinHeight)
-            .fillMaxHeight(fraction = StickerPanelHeightFraction)
+            .heightIn(min = EditPanelMinHeight)
+            .fillMaxHeight(fraction = EditPanelHeightFraction)
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(
             items = StickerTabs,
-            selectedIndex = selectedCategory.ordinal + CategoryTabOffset,
-            onTabClick = { index ->
-                // TODO: 북마크 탭은 UI만 있다. 북마크 동작이 정해지면 연결한다.
-                StickerCategory.entries.getOrNull(index = index - CategoryTabOffset)
-                    ?.let(block = onCategoryClick)
-            },
+            selectedIndex = selectedCategory.ordinal,
+            onTabClick = { index -> onCategoryClick(StickerCategory.entries[index]) },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         )
@@ -122,6 +120,16 @@ internal fun EditStickerPanel(
                 alignment = Alignment.CenterHorizontally,
             ),
         ) {
+            if (selectedCategory == StickerCategory.Saved) {
+                items(count = savedStickers.size, key = { index -> savedStickers[index].id }) { index ->
+                    val sticker = savedStickers[index]
+                    SavedStickerCard(
+                        sticker = sticker,
+                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl)) },
+                        modifier = Modifier.aspectRatio(ratio = 1f),
+                    )
+                }
+            }
             if (selectedCategory == StickerCategory.MyStickers) {
                 item(key = AddStickerItemKey) {
                     AddStickerCard(
@@ -208,6 +216,21 @@ private fun AddStickerCard(
             contentDescription = "내 스티커 추가",
             modifier = Modifier.size(size = AddIconSize),
             tint = ScoopColors.textTertiary,
+        )
+    }
+}
+
+@Composable
+private fun SavedStickerCard(
+    sticker: SavedSticker,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScoopStickerCard(onClick = onClick, modifier = modifier) {
+        AsyncImage(
+            model = sticker.imageUrl,
+            contentDescription = sticker.name,
+            modifier = Modifier.fillMaxSize(fraction = StickerFillFraction),
         )
     }
 }

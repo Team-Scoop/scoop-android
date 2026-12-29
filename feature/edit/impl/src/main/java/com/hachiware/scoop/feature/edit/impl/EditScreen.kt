@@ -2,6 +2,7 @@ package com.hachiware.scoop.feature.edit.impl
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -67,6 +69,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.canvas.BackdropState
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasOverflowState
@@ -91,6 +94,7 @@ import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
+import com.hachiware.scoop.feature.edit.impl.component.EditTemplatePanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
@@ -103,15 +107,37 @@ import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 private val BottomBarBottomSpacing = 50.dp
 
 private const val ModeTransitionMillis = 300
+private const val BottomBarFadeInDelayMillis = 100
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
 
-private val StickerDimHeight = 52.dp
-private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
+private val PanelDimHeight = 52.dp
+private val PanelDimColor = Color.Black.copy(alpha = 0.7f)
 
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = ModeTransitionMillis, easing = FastOutSlowInEasing)
+
+/**
+ * 패널은 아래에서 올라오고 아래로 내려간다.
+ * 편집 버튼은 제자리에서 나타나고 사라지며, 돌아올 때는 내려가는 패널과 겹치지 않도록 패널이 비켜난 뒤에 나타난다.
+ */
+private fun bottomAreaTransform(targetMode: EditMode): ContentTransform =
+    when (targetMode) {
+        EditMode.Editing -> fadeIn(
+            animationSpec = tween(
+                durationMillis = ModeTransitionMillis - BottomBarFadeInDelayMillis,
+                delayMillis = BottomBarFadeInDelayMillis,
+                easing = FastOutSlowInEasing,
+            ),
+        ).togetherWith(
+            exit = slideOutVertically(animationSpec = modeTransitionSpec()) { height -> height },
+        )
+
+        EditMode.Sharing, EditMode.Sticker, EditMode.Template ->
+            slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
+                .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+    }
 
 /** 배경이 상태 바 뒤까지 이어지는 전체 화면이라 시스템 바 인셋은 캔버스·뒤로 가기 버튼과 하단 영역에만 적용한다. */
 @Composable
@@ -135,21 +161,23 @@ internal fun EditScreen(
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
     onAddStickerClick: () -> Unit,
+    onTemplateMoodClick: (TemplateMood?) -> Unit,
+    onTemplateSelect: (templateId: Long) -> Unit,
     onOverflowWarningDismiss: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
-            EditMode.Editing, EditMode.Sticker -> 0.dp
+            EditMode.Editing, EditMode.Sticker, EditMode.Template -> 0.dp
             EditMode.Sharing -> SharingCanvasHorizontalPadding
         },
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
     )
-    val stickerModeProgress = animateFloatAsState(
-        targetValue = if (uiState.mode == EditMode.Sticker) 1f else 0f,
+    val panelProgress = animateFloatAsState(
+        targetValue = if (uiState.mode.isPanelOpen) 1f else 0f,
         animationSpec = modeTransitionSpec(),
-        label = "StickerModeProgress",
+        label = "PanelProgress",
     )
 
     val deleteState = rememberStickerDeleteState()
@@ -199,7 +227,7 @@ internal fun EditScreen(
                                     deleteState = deleteState,
                                 )
 
-                                EditMode.Sticker -> Modifier.pointerInput(key1 = Unit) {
+                                EditMode.Sticker, EditMode.Template -> Modifier.pointerInput(key1 = Unit) {
                                     detectTapGestures { currentStickerCallbacks.onCanvasTap() }
                                 }
 
@@ -220,7 +248,7 @@ internal fun EditScreen(
                         photoTransform = uiState.photoTransform,
                         stickers = uiState.stickers,
                         selectedStickerId = uiState.selectedStickerId,
-                        // 스티커 패널이 열려 있으면 사진과 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
+                        // 스티커나 템플릿 패널이 열려 있으면 사진과 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
                         interactive = uiState.mode == EditMode.Editing,
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
@@ -273,8 +301,7 @@ internal fun EditScreen(
                     targetState = uiState.mode,
                     modifier = Modifier.fillMaxWidth(),
                     transitionSpec = {
-                        slideInVertically(animationSpec = modeTransitionSpec()) { height -> height }
-                            .togetherWith(exit = fadeOut(animationSpec = modeTransitionSpec()))
+                        bottomAreaTransform(targetMode = targetState)
                             .using(sizeTransform = SizeTransform { _, _ -> modeTransitionSpec() })
                     },
                     label = "EditBottomArea",
@@ -300,23 +327,32 @@ internal fun EditScreen(
                         EditMode.Sticker -> EditStickerPanel(
                             selectedCategory = uiState.stickerCategory,
                             myStickers = uiState.myStickers,
+                            savedStickers = uiState.savedStickers,
                             onAddStickerClick = onAddStickerClick,
                             onCategoryClick = onStickerCategoryClick,
                             onStickerClick = onStickerSelect,
                         )
+
+                        EditMode.Template -> EditTemplatePanel(
+                            selectedMood = uiState.selectedTemplateMood,
+                            savedTemplates = uiState.savedTemplates,
+                            moodTemplates = uiState.moodTemplates,
+                            onMoodClick = onTemplateMoodClick,
+                            onTemplateClick = onTemplateSelect,
+                        )
                     }
                 }
             }
-            // 입력을 받지 않아 뒤의 스티커 목록은 그대로 스크롤·선택된다.
+            // 입력을 받지 않아 뒤의 스티커·템플릿 목록은 그대로 스크롤·선택된다.
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 BottomDimGradient(
                     heightFraction = 1f,
-                    progress = { stickerModeProgress.value },
-                    modifier = Modifier.height(height = StickerDimHeight),
-                    color = StickerDimColor,
+                    progress = { panelProgress.value },
+                    modifier = Modifier.height(height = PanelDimHeight),
+                    color = PanelDimColor,
                 )
             }
         }
@@ -578,6 +614,8 @@ private fun EditScreenPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
@@ -606,6 +644,8 @@ private fun EditScreenSharingPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
@@ -634,6 +674,8 @@ private fun EditScreenStickerPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )

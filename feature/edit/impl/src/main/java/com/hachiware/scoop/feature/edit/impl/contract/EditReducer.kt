@@ -38,12 +38,70 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                 mode = EditMode.Sharing,
                 selectedStickerId = null,
                 isOverflowWarningVisible = false,
+                pendingStickerKeys = emptyList(),
             ),
+            sideEffects = currentState.cancelRemoteStickers(),
         )
 
         is EditEvent.StickerToolClicked -> ReducerResult(
             newState = currentState.copy(mode = EditMode.Sticker),
         )
+
+        is EditEvent.TemplateToolClicked -> ReducerResult(
+            newState = currentState.copy(mode = EditMode.Template),
+        )
+
+        is EditEvent.SavedTemplatesLoaded -> ReducerResult(
+            newState = currentState.copy(savedTemplates = event.templates),
+        )
+
+        // 앱이 모르는 무드는 보여 줄 탭이 없으므로 버린다.
+        is EditEvent.MoodTemplatesLoaded -> ReducerResult(
+            newState = currentState.copy(
+                moodTemplates = buildMap {
+                    event.groups.forEach { group ->
+                        group.templateMood?.let { mood -> put(key = mood, value = group.templates) }
+                    }
+                },
+            ),
+        )
+
+        is EditEvent.TemplateMoodClicked -> ReducerResult(
+            newState = currentState.copy(selectedTemplateMood = event.mood),
+        )
+
+        // 받아 오는 중인 템플릿을 다시 눌러도 처음부터 받지 않는다.
+        is EditEvent.TemplateClicked ->
+            if (currentState.mode != EditMode.Template || currentState.applyingTemplateId == event.templateId) {
+                ReducerResult(newState = currentState)
+            } else {
+                ReducerResult(
+                    newState = currentState.copy(applyingTemplateId = event.templateId),
+                    sideEffects = listOf(
+                        element = EditSideEffect.LoadTemplateStickers(templateId = event.templateId),
+                    ),
+                )
+            }
+
+        is EditEvent.TemplateStickersReady -> if (currentState.applyingTemplateId != event.templateId) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(
+                newState = currentState.copy(
+                    history = currentState.history.commit(
+                        next = currentState.history.present.replaceStickers(placements = event.stickers),
+                    ),
+                    selectedStickerId = null,
+                    applyingTemplateId = null,
+                ),
+            )
+        }
+
+        is EditEvent.TemplateApplyFailed -> if (currentState.applyingTemplateId != event.templateId) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(newState = currentState.copy(applyingTemplateId = null))
+        }
 
         is EditEvent.StickerCategoryClicked -> ReducerResult(
             newState = currentState.copy(stickerCategory = event.category),
@@ -53,15 +111,39 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(myStickers = event.stickers),
         )
 
-        is EditEvent.StickerAdded -> {
-            val document = currentState.history.present
+        is EditEvent.SavedStickersLoaded -> ReducerResult(
+            newState = currentState.copy(savedStickers = event.stickers),
+        )
+
+        is EditEvent.StickerAdded -> ReducerResult(
+            newState = currentState.withStickerAdded(stickerKey = event.stickerKey),
+        )
+
+        // 이미지를 받지 못한 스티커가 보이지 않는 채로 놓이지 않도록, 받은 뒤에 놓는다.
+        is EditEvent.RemoteStickerClicked -> ReducerResult(
+            newState = currentState.copy(
+                pendingStickerKeys = currentState.pendingStickerKeys + event.stickerKey,
+            ),
+            sideEffects = listOf(
+                element = EditSideEffect.LoadRemoteSticker(stickerKey = event.stickerKey),
+            ),
+        )
+
+        is EditEvent.RemoteStickerReady -> if (event.stickerKey !in currentState.pendingStickerKeys) {
+            ReducerResult(newState = currentState)
+        } else {
             ReducerResult(
-                newState = currentState.copy(
-                    history = currentState.history.commit(next = document.addSticker(stickerKey = event.stickerKey)),
-                    selectedStickerId = document.nextStickerId,
+                newState = currentState.withStickerAdded(stickerKey = event.stickerKey).copy(
+                    pendingStickerKeys = currentState.pendingStickerKeys - event.stickerKey,
                 ),
             )
         }
+
+        is EditEvent.RemoteStickerFailed -> ReducerResult(
+            newState = currentState.copy(
+                pendingStickerKeys = currentState.pendingStickerKeys - event.stickerKey,
+            ),
+        )
 
         is EditEvent.StickerDuplicateClicked -> {
             val document = currentState.history.present
@@ -130,25 +212,24 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
 
         is EditEvent.CanvasTapped -> ReducerResult(
             newState = currentState.copy(
-                mode = if (currentState.mode == EditMode.Sticker) EditMode.Editing else currentState.mode,
+                mode = if (currentState.mode.isPanelOpen) EditMode.Editing else currentState.mode,
                 selectedStickerId = null,
+                applyingTemplateId = null,
             ),
+            sideEffects = currentState.cancelTemplateStickers(),
         )
 
-        is EditEvent.UndoClicked -> ReducerResult(
-            newState = currentState.withHistory(history = currentState.history.undo()),
-        )
+        is EditEvent.UndoClicked -> currentState.navigateHistory(history = currentState.history.undo())
 
-        is EditEvent.RedoClicked -> ReducerResult(
-            newState = currentState.withHistory(history = currentState.history.redo()),
-        )
+        is EditEvent.RedoClicked -> currentState.navigateHistory(history = currentState.history.redo())
 
         is EditEvent.BackClicked -> if (currentState.isProcessing) {
             ReducerResult(newState = currentState)
         } else {
             when (currentState.mode) {
-                EditMode.Sharing, EditMode.Sticker -> ReducerResult(
-                    newState = currentState.copy(mode = EditMode.Editing),
+                EditMode.Sharing, EditMode.Sticker, EditMode.Template -> ReducerResult(
+                    newState = currentState.copy(mode = EditMode.Editing, applyingTemplateId = null),
+                    sideEffects = currentState.cancelTemplateStickers(),
                 )
 
                 EditMode.Editing -> if (currentState.hasEditHistory) {
@@ -268,6 +349,31 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(newState = currentState)
         }
     }
+
+    private fun EditUiState.withStickerAdded(stickerKey: String): EditUiState {
+        val document = history.present
+        return copy(
+            history = history.commit(next = document.addSticker(stickerKey = stickerKey)),
+            selectedStickerId = document.nextStickerId,
+        )
+    }
+
+    /** 늦게 도착한 템플릿이나 스티커가 다시 실행할 기록을 지우지 않도록 받는 중인 것을 취소한다. */
+    private fun EditUiState.navigateHistory(
+        history: EditHistory,
+    ): ReducerResult<EditUiState, EditSideEffect> = ReducerResult(
+        newState = withHistory(history = history).copy(
+            applyingTemplateId = null,
+            pendingStickerKeys = emptyList(),
+        ),
+        sideEffects = cancelTemplateStickers() + cancelRemoteStickers(),
+    )
+
+    private fun EditUiState.cancelTemplateStickers(): List<EditSideEffect> =
+        if (applyingTemplateId == null) emptyList() else listOf(element = EditSideEffect.CancelTemplateStickers)
+
+    private fun EditUiState.cancelRemoteStickers(): List<EditSideEffect> =
+        if (pendingStickerKeys.isEmpty()) emptyList() else listOf(element = EditSideEffect.CancelRemoteStickers)
 
     private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
         history = history,
