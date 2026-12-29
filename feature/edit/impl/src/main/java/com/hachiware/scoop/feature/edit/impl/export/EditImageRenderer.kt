@@ -183,7 +183,10 @@ internal class EditImageRenderer @Inject constructor(
         }
         val url = stickerUrl(stickerKey = sticker.stickerKey)
         if (url != null) {
-            val bitmap = loadRemoteSticker(url = url) ?: return
+            // 스티커가 빠진 결과물을 성공으로 알리지 않는다.
+            val bitmap = checkNotNull(value = loadRemoteSticker(url = url)) {
+                "스티커 이미지를 읽지 못했다: $url"
+            }
             drawBitmapSticker(bitmap = bitmap, transform = sticker.transform, size = size)
             return
         }
