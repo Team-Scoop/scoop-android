@@ -51,8 +51,8 @@ import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
 
-private const val StickerPanelHeightFraction = 0.5f
-private val StickerPanelMinHeight = 300.dp
+internal const val EditPanelHeightFraction = 0.5f
+internal val EditPanelMinHeight = 300.dp
 private val StickerGridSpacing = 10.dp
 private const val StickerMinColumnCount = 3
 private const val StickerMaxColumnCount = 4
@@ -91,8 +91,8 @@ internal fun EditStickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = StickerPanelMinHeight)
-            .fillMaxHeight(fraction = StickerPanelHeightFraction)
+            .heightIn(min = EditPanelMinHeight)
+            .fillMaxHeight(fraction = EditPanelHeightFraction)
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(

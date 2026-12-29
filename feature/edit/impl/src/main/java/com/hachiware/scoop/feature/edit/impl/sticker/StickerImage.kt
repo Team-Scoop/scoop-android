@@ -20,7 +20,8 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val FileStickerCacheBytes = 16 * 1024 * 1024
+// 템플릿 하나의 스티커를 한꺼번에 담지 못하면 크기를 재고 그리는 동안 같은 이미지를 다시 내려받는다.
+private const val FileStickerCacheBytes = 64 * 1024 * 1024
 private const val RemoteStickerConnectTimeoutMillis = 10_000
 private const val RemoteStickerReadTimeoutMillis = 10_000
 

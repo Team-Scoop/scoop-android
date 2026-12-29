@@ -13,6 +13,8 @@ import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
@@ -23,11 +25,13 @@ import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
 import com.hachiware.scoop.feature.edit.impl.sticker.resourceStickerKey
+import com.hachiware.scoop.feature.edit.impl.sticker.toStickerPlacements
 import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
@@ -35,6 +39,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+
+/** 사용자가 기다리는 동작이라 목록 조회와 달리 몇 번만 다시 시도한다. */
+private const val TemplateMaxRetries = 2
 
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
@@ -45,6 +52,8 @@ internal class EditViewModel @AssistedInject constructor(
     private val imageRenderer: EditImageRenderer,
     private val observeMyStickersUseCase: ObserveMyStickersUseCase,
     private val getSavedStickersUseCase: GetSavedStickersUseCase,
+    private val getArchivedTemplatesUseCase: GetArchivedTemplatesUseCase,
+    private val getTemplateStickerPlacementsUseCase: GetTemplateStickerPlacementsUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
     initialState = EditUiState(
@@ -56,6 +65,7 @@ internal class EditViewModel @AssistedInject constructor(
     stateInMode = StateInMode.LAZILY,
 ) {
     private var hasRequestedEdit = false
+    private var templateJob: Job? = null
     private val isVisible = MutableStateFlow(value = false)
 
     init {
@@ -65,6 +75,13 @@ internal class EditViewModel @AssistedInject constructor(
             }
                 .distinctUntilChanged()
                 .collectLatest { shouldLoad -> if (shouldLoad) loadSavedStickers() }
+        }
+        viewModelScope.launch {
+            combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
+                isVisible && state.isSavedTemplatesVisible
+            }
+                .distinctUntilChanged()
+                .collectLatest { shouldLoad -> if (shouldLoad) loadSavedTemplates() }
         }
     }
 
@@ -100,22 +117,55 @@ internal class EditViewModel @AssistedInject constructor(
         this.isVisible.value = isVisible
     }
 
+    private suspend fun loadSavedStickers() = loadUntilConnected(name = "보관한 스티커") {
+        EditEvent.SavedStickersLoaded(stickers = getSavedStickersUseCase(oldestFirst = false))
+    }
+
+    private suspend fun loadSavedTemplates() = loadUntilConnected(name = "보관한 템플릿") {
+        EditEvent.SavedTemplatesLoaded(templates = getArchivedTemplatesUseCase(oldestFirst = false))
+    }
+
     /** 연결이 안 되면 될 때까지 재시도한다. 다시 시도해도 소용없는 오류면 이전 목록을 유지한다. */
     // TODO: 불러오는 중, 빈 목록, 실패 화면 추후 추가
-    private suspend fun loadSavedStickers() {
+    private suspend fun loadUntilConnected(name: String, load: suspend () -> EditEvent) {
         try {
-            val stickers = retryOnNetworkError(
+            val event = retryOnNetworkError(
                 onRetry = { cause, retryCount ->
-                    if (retryCount == 1) Log.w("EditViewModel", "보관한 스티커를 불러오지 못해 다시 시도한다.", cause)
+                    if (retryCount == 1) Log.w("EditViewModel", "$name 목록을 불러오지 못해 다시 시도한다.", cause)
                 },
-            ) {
-                getSavedStickersUseCase(oldestFirst = false)
-            }
-            sendEvent(event = EditEvent.SavedStickersLoaded(stickers = stickers))
+                block = load,
+            )
+            sendEvent(event = event)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Log.w("EditViewModel", "보관한 스티커를 불러오지 못했다.", exception)
+            Log.w("EditViewModel", "$name 목록을 불러오지 못했다.", exception)
+        }
+    }
+
+    /** 다른 템플릿을 이어서 누르면 마지막에 누른 것만 적용한다. */
+    // TODO: 적용하는 중과 실패 안내 추후 추가
+    fun loadTemplateStickers(templateId: Long) {
+        templateJob?.cancel()
+        templateJob = viewModelScope.launch {
+            try {
+                val placements = retryOnNetworkError(maxRetries = TemplateMaxRetries) {
+                    getTemplateStickerPlacementsUseCase(templateId = templateId)
+                }
+                // 빈 템플릿으로 바꾸면 놓여 있던 스티커만 사라진다.
+                check(value = placements.isNotEmpty()) { "템플릿에 스티커가 없다: $templateId" }
+                val stickers = retryOnNetworkError(maxRetries = TemplateMaxRetries) {
+                    placements.toStickerPlacements()
+                }
+                sendEvent(
+                    event = EditEvent.TemplateStickersReady(templateId = templateId, stickers = stickers),
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("EditViewModel", "템플릿을 적용하지 못했다.", exception)
+                sendEvent(event = EditEvent.TemplateApplyFailed(templateId = templateId))
+            }
         }
     }
 
@@ -228,6 +278,14 @@ internal class EditViewModel @AssistedInject constructor(
 
     fun onStickerToolClick() {
         sendEvent(event = EditEvent.StickerToolClicked)
+    }
+
+    fun onTemplateToolClick() {
+        sendEvent(event = EditEvent.TemplateToolClicked)
+    }
+
+    fun onTemplateSelect(templateId: Long) {
+        sendEvent(event = EditEvent.TemplateClicked(templateId = templateId))
     }
 
     fun onStickerCategoryClick(category: StickerCategory) {

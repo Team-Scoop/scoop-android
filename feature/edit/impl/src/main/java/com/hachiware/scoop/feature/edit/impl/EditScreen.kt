@@ -91,6 +91,7 @@ import com.hachiware.scoop.feature.edit.impl.component.EditExitPopup
 import com.hachiware.scoop.feature.edit.impl.component.EditOverflowWarning
 import com.hachiware.scoop.feature.edit.impl.component.EditSaveResultArea
 import com.hachiware.scoop.feature.edit.impl.component.EditStickerPanel
+import com.hachiware.scoop.feature.edit.impl.component.EditTemplatePanel
 import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopup
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
@@ -106,8 +107,8 @@ private const val ModeTransitionMillis = 300
 
 private val SharingCanvasHorizontalPadding = ScoopSpacing.spacing16
 
-private val StickerDimHeight = 52.dp
-private val StickerDimColor = Color.Black.copy(alpha = 0.7f)
+private val PanelDimHeight = 52.dp
+private val PanelDimColor = Color.Black.copy(alpha = 0.7f)
 
 /** 캔버스 크기와 하단 영역이 함께 움직이도록 같은 애니메이션 명세를 쓴다. */
 private fun <T> modeTransitionSpec(): FiniteAnimationSpec<T> =
@@ -135,21 +136,22 @@ internal fun EditScreen(
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
     onAddStickerClick: () -> Unit,
+    onTemplateSelect: (templateId: Long) -> Unit,
     onOverflowWarningDismiss: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
-            EditMode.Editing, EditMode.Sticker -> 0.dp
+            EditMode.Editing, EditMode.Sticker, EditMode.Template -> 0.dp
             EditMode.Sharing -> SharingCanvasHorizontalPadding
         },
         animationSpec = modeTransitionSpec(),
         label = "CanvasHorizontalPadding",
     )
-    val stickerModeProgress = animateFloatAsState(
-        targetValue = if (uiState.mode == EditMode.Sticker) 1f else 0f,
+    val panelProgress = animateFloatAsState(
+        targetValue = if (uiState.mode.isPanelOpen) 1f else 0f,
         animationSpec = modeTransitionSpec(),
-        label = "StickerModeProgress",
+        label = "PanelProgress",
     )
 
     val deleteState = rememberStickerDeleteState()
@@ -199,7 +201,7 @@ internal fun EditScreen(
                                     deleteState = deleteState,
                                 )
 
-                                EditMode.Sticker -> Modifier.pointerInput(key1 = Unit) {
+                                EditMode.Sticker, EditMode.Template -> Modifier.pointerInput(key1 = Unit) {
                                     detectTapGestures { currentStickerCallbacks.onCanvasTap() }
                                 }
 
@@ -220,7 +222,7 @@ internal fun EditScreen(
                         photoTransform = uiState.photoTransform,
                         stickers = uiState.stickers,
                         selectedStickerId = uiState.selectedStickerId,
-                        // 스티커 패널이 열려 있으면 사진과 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
+                        // 스티커나 템플릿 패널이 열려 있으면 사진과 스티커를 누른 탭도 위의 빈 곳 탭으로 처리해 패널을 닫는다.
                         interactive = uiState.mode == EditMode.Editing,
                         stickerCallbacks = stickerCallbacks,
                         deleteState = deleteState,
@@ -305,19 +307,24 @@ internal fun EditScreen(
                             onCategoryClick = onStickerCategoryClick,
                             onStickerClick = onStickerSelect,
                         )
+
+                        EditMode.Template -> EditTemplatePanel(
+                            templates = uiState.savedTemplates,
+                            onTemplateClick = onTemplateSelect,
+                        )
                     }
                 }
             }
-            // 입력을 받지 않아 뒤의 스티커 목록은 그대로 스크롤·선택된다.
+            // 입력을 받지 않아 뒤의 스티커·템플릿 목록은 그대로 스크롤·선택된다.
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 BottomDimGradient(
                     heightFraction = 1f,
-                    progress = { stickerModeProgress.value },
-                    modifier = Modifier.height(height = StickerDimHeight),
-                    color = StickerDimColor,
+                    progress = { panelProgress.value },
+                    modifier = Modifier.height(height = PanelDimHeight),
+                    color = PanelDimColor,
                 )
             }
         }
@@ -579,6 +586,7 @@ private fun EditScreenPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
@@ -607,6 +615,7 @@ private fun EditScreenSharingPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )
@@ -635,6 +644,7 @@ private fun EditScreenStickerPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
     )

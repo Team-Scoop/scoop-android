@@ -45,6 +45,47 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(mode = EditMode.Sticker),
         )
 
+        is EditEvent.TemplateToolClicked -> ReducerResult(
+            newState = currentState.copy(mode = EditMode.Template),
+        )
+
+        is EditEvent.SavedTemplatesLoaded -> ReducerResult(
+            newState = currentState.copy(savedTemplates = event.templates),
+        )
+
+        // 받아 오는 중인 템플릿을 다시 눌러도 처음부터 받지 않는다.
+        is EditEvent.TemplateClicked ->
+            if (currentState.mode != EditMode.Template || currentState.applyingTemplateId == event.templateId) {
+                ReducerResult(newState = currentState)
+            } else {
+                ReducerResult(
+                    newState = currentState.copy(applyingTemplateId = event.templateId),
+                    sideEffects = listOf(
+                        element = EditSideEffect.LoadTemplateStickers(templateId = event.templateId),
+                    ),
+                )
+            }
+
+        is EditEvent.TemplateStickersReady -> if (currentState.applyingTemplateId != event.templateId) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(
+                newState = currentState.copy(
+                    history = currentState.history.commit(
+                        next = currentState.history.present.replaceStickers(placements = event.stickers),
+                    ),
+                    selectedStickerId = null,
+                    applyingTemplateId = null,
+                ),
+            )
+        }
+
+        is EditEvent.TemplateApplyFailed -> if (currentState.applyingTemplateId != event.templateId) {
+            ReducerResult(newState = currentState)
+        } else {
+            ReducerResult(newState = currentState.copy(applyingTemplateId = null))
+        }
+
         is EditEvent.StickerCategoryClicked -> ReducerResult(
             newState = currentState.copy(stickerCategory = event.category),
         )
@@ -134,8 +175,9 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
 
         is EditEvent.CanvasTapped -> ReducerResult(
             newState = currentState.copy(
-                mode = if (currentState.mode == EditMode.Sticker) EditMode.Editing else currentState.mode,
+                mode = if (currentState.mode.isPanelOpen) EditMode.Editing else currentState.mode,
                 selectedStickerId = null,
+                applyingTemplateId = null,
             ),
         )
 
@@ -151,8 +193,8 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(newState = currentState)
         } else {
             when (currentState.mode) {
-                EditMode.Sharing, EditMode.Sticker -> ReducerResult(
-                    newState = currentState.copy(mode = EditMode.Editing),
+                EditMode.Sharing, EditMode.Sticker, EditMode.Template -> ReducerResult(
+                    newState = currentState.copy(mode = EditMode.Editing, applyingTemplateId = null),
                 )
 
                 EditMode.Editing -> if (currentState.hasEditHistory) {

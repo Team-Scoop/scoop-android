@@ -77,6 +77,7 @@ internal fun EditRoute(
         loadEdit = viewModel::loadEdit,
         observeMyStickers = viewModel::observeMyStickers,
         loadPhotoColors = viewModel::loadPhotoColors,
+        loadTemplateStickers = viewModel::loadTemplateStickers,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
@@ -93,7 +94,6 @@ internal fun EditRoute(
         enabled = uiState.mode != EditMode.Editing || uiState.hasEditHistory,
         onBack = viewModel::onBackClick,
     )
-    // TODO: 템플릿 클릭은 이벤트를 정의해 연결한다.
     EditScreen(
         uiState = uiState,
         onBackClick = viewModel::onBackClick,
@@ -101,7 +101,7 @@ internal fun EditRoute(
         onExitConfirm = viewModel::onExitConfirm,
         onUndoClick = viewModel::onUndoClick,
         onRedoClick = viewModel::onRedoClick,
-        onTemplateClick = {},
+        onTemplateClick = viewModel::onTemplateToolClick,
         onStickerClick = viewModel::onStickerToolClick,
         onNextClick = viewModel::onNextClick,
         onSavePhotoClick = viewModel::onSavePhotoClick,
@@ -122,6 +122,7 @@ internal fun EditRoute(
                 ),
             )
         },
+        onTemplateSelect = viewModel::onTemplateSelect,
         onOverflowWarningDismiss = viewModel::onOverflowWarningDismiss,
         stickerCallbacks = StickerLayerCallbacks(
             onGestureStart = viewModel::onStickerGestureStart,
@@ -141,6 +142,7 @@ private fun TrackSideEffect(
     loadEdit: () -> Unit,
     observeMyStickers: () -> Unit,
     loadPhotoColors: (imageUri: String) -> Unit,
+    loadTemplateStickers: (templateId: Long) -> Unit,
     navigateBack: () -> Unit,
     saveImage: (export: EditExport) -> Unit,
     openImage: (imageUri: String) -> Unit,
@@ -162,6 +164,7 @@ private fun TrackSideEffect(
                 is EditSideEffect.LoadEdit -> loadEdit()
                 is EditSideEffect.ObserveMyStickers -> observeMyStickers()
                 is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
+                is EditSideEffect.LoadTemplateStickers -> loadTemplateStickers(effect.templateId)
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
                 is EditSideEffect.SaveImage -> saveImage(effect.export)
                 is EditSideEffect.OpenImage -> currentOpenImage(effect.imageUri)
