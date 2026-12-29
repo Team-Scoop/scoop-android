@@ -3,9 +3,15 @@ package com.hachiware.scoop.feature.edit.demo
 import android.content.Context
 import androidx.annotation.DrawableRes
 import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
+import com.hachiware.scoop.data.template.model.ArchivedTemplateStickerModel
 import com.hachiware.scoop.data.template.model.HomeTemplateModel
+import com.hachiware.scoop.data.template.model.MoodDiscoveryCategoryModel
 import com.hachiware.scoop.data.template.model.MoodTemplatesGroupModel
+import com.hachiware.scoop.data.template.model.TemplateCategoryModel
+import com.hachiware.scoop.data.template.model.TemplateDetailStickerModel
+import com.hachiware.scoop.data.template.model.TemplateStickerModel
 import com.hachiware.scoop.data.template.model.TemplateStickerPlacementModel
+import com.hachiware.scoop.data.template.model.TodayScoopCategoryModel
 import com.hachiware.scoop.data.template.repository.TemplateRepository
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
@@ -27,25 +33,22 @@ internal object DemoTemplateModule {
     @Provides
     fun provideGetArchivedTemplatesUseCase(
         @ApplicationContext context: Context,
-        repository: TemplateRepository,
     ): GetArchivedTemplatesUseCase = GetArchivedTemplatesUseCase(
-        repository = DemoTemplateRepository(context = context, repository = repository),
+        repository = DemoTemplateRepository(context = context),
     )
 
     @Provides
     fun provideGetTemplatesByMoodsUseCase(
         @ApplicationContext context: Context,
-        repository: TemplateRepository,
     ): GetTemplatesByMoodsUseCase = GetTemplatesByMoodsUseCase(
-        repository = DemoTemplateRepository(context = context, repository = repository),
+        repository = DemoTemplateRepository(context = context),
     )
 
     @Provides
     fun provideGetTemplateStickerPlacementsUseCase(
         @ApplicationContext context: Context,
-        repository: TemplateRepository,
     ): GetTemplateStickerPlacementsUseCase = GetTemplateStickerPlacementsUseCase(
-        repository = DemoTemplateRepository(context = context, repository = repository),
+        repository = DemoTemplateRepository(context = context),
     )
 }
 
@@ -126,8 +129,7 @@ private val demoTemplates = listOf(
 
 private class DemoTemplateRepository(
     private val context: Context,
-    repository: TemplateRepository,
-) : TemplateRepository by repository {
+) : TemplateRepository {
     override suspend fun getArchivedTemplates(oldestFirst: Boolean): List<ArchivedTemplateModel> =
         withContext(context = Dispatchers.IO) {
             val templates = demoTemplates.mapIndexed { index, template ->
@@ -172,4 +174,27 @@ private class DemoTemplateRepository(
                 )
             }
         }
+
+    // 아래는 편집 화면에서 쓰지 않는다.
+    override suspend fun getRecommendedTemplates(size: Int): List<HomeTemplateModel> = emptyList()
+
+    override suspend fun getTemplateDetailStickers(templateId: Long): List<TemplateDetailStickerModel> = emptyList()
+
+    override suspend fun getTemplateCategories(): List<TemplateCategoryModel> = emptyList()
+
+    override suspend fun getTemplateStickers(keyword: String): List<TemplateStickerModel> = emptyList()
+
+    override suspend fun getTodayScoopCategories(): List<TodayScoopCategoryModel> = emptyList()
+
+    override suspend fun getMoodDiscoveryCategories(): List<MoodDiscoveryCategoryModel> = emptyList()
+
+    override suspend fun getStickerRecommendImages(): List<Int> = emptyList()
+
+    override suspend fun isTemplateSaved(templateId: Long): Boolean = templateId in 0L until demoTemplates.size
+
+    override suspend fun saveArchivedTemplate(templateId: Long) = Unit
+
+    override suspend fun removeArchivedTemplates(ids: Set<Long>) = Unit
+
+    override suspend fun getArchivedTemplateStickers(templateId: Long): List<ArchivedTemplateStickerModel> = emptyList()
 }
