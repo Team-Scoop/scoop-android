@@ -3,10 +3,14 @@ package com.hachiware.scoop.feature.edit.demo
 import android.content.Context
 import androidx.annotation.DrawableRes
 import com.hachiware.scoop.data.template.model.ArchivedTemplateModel
+import com.hachiware.scoop.data.template.model.HomeTemplateModel
+import com.hachiware.scoop.data.template.model.MoodTemplatesGroupModel
 import com.hachiware.scoop.data.template.model.TemplateStickerPlacementModel
 import com.hachiware.scoop.data.template.repository.TemplateRepository
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,6 +33,14 @@ internal object DemoTemplateModule {
     )
 
     @Provides
+    fun provideGetTemplatesByMoodsUseCase(
+        @ApplicationContext context: Context,
+        repository: TemplateRepository,
+    ): GetTemplatesByMoodsUseCase = GetTemplatesByMoodsUseCase(
+        repository = DemoTemplateRepository(context = context, repository = repository),
+    )
+
+    @Provides
     fun provideGetTemplateStickerPlacementsUseCase(
         @ApplicationContext context: Context,
         repository: TemplateRepository,
@@ -47,6 +59,7 @@ private class DemoSticker(
 
 private class DemoTemplate(
     val name: String,
+    val mood: TemplateMood,
     @DrawableRes val imageResId: Int,
     val stickers: List<DemoSticker>,
 )
@@ -55,6 +68,7 @@ private class DemoTemplate(
 private val demoTemplates = listOf(
     DemoTemplate(
         name = "크롬",
+        mood = TemplateMood.KITSCH,
         imageResId = ResourceR.drawable.chrome_heart,
         stickers = listOf(
             DemoSticker(
@@ -82,6 +96,7 @@ private val demoTemplates = listOf(
     ),
     DemoTemplate(
         name = "동물",
+        mood = TemplateMood.HUMOR,
         imageResId = ResourceR.drawable.animal_chihuahua,
         stickers = listOf(
             DemoSticker(
@@ -119,11 +134,30 @@ private class DemoTemplateRepository(
                 ArchivedTemplateModel(
                     id = index.toLong(),
                     name = template.name,
-                    mood = "",
+                    mood = template.mood.apiValue,
                     imageUrl = context.copyResourceToCache(imageResId = template.imageResId),
                 )
             }
             if (oldestFirst) templates.asReversed() else templates
+        }
+
+    /** 실제 응답처럼 템플릿이 없는 무드는 빈 목록으로 준다. */
+    override suspend fun getTemplatesByMoods(moodApiValues: List<String>): List<MoodTemplatesGroupModel> =
+        withContext(context = Dispatchers.IO) {
+            val templates = demoTemplates.mapIndexed { index, template ->
+                HomeTemplateModel(
+                    id = index.toLong(),
+                    name = template.name,
+                    templateMood = template.mood.apiValue,
+                    templateUrl = context.copyResourceToCache(imageResId = template.imageResId),
+                )
+            }
+            moodApiValues.map { mood ->
+                MoodTemplatesGroupModel(
+                    templateMood = mood,
+                    templates = templates.filter { template -> template.templateMood == mood },
+                )
+            }
         }
 
     override suspend fun getTemplateStickerPlacements(templateId: Long): List<TemplateStickerPlacementModel> =
