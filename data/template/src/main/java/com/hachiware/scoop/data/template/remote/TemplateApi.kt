@@ -43,6 +43,23 @@ internal data class TemplateStickerResponse(
     val stickerUrl: String,
 )
 
+/** 템플릿 캔버스에 놓인 스티커 하나. [id]는 스티커가 아니라 배치의 id다. */
+@Serializable
+internal data class TemplateStickerLocationResponse(
+    @SerialName(value = "id")
+    val id: Long,
+    @SerialName(value = "stickerUrl")
+    val stickerUrl: String,
+    @SerialName(value = "stickerSize")
+    val stickerSize: Double,
+    @SerialName(value = "locationX")
+    val locationX: Double,
+    @SerialName(value = "locationY")
+    val locationY: Double,
+    @SerialName(value = "locationRotate")
+    val locationRotate: Double,
+)
+
 internal interface TemplateApi {
     @GET(value = "api/v1/templates")
     suspend fun getRecommendedTemplates(
@@ -58,4 +75,9 @@ internal interface TemplateApi {
     suspend fun getTemplateStickers(
         @Path(value = "id") id: Long,
     ): List<TemplateStickerResponse>
+
+    @GET(value = "api/v1/templates/{id}/locations")
+    suspend fun getTemplateStickerLocations(
+        @Path(value = "id") id: Long,
+    ): List<TemplateStickerLocationResponse>
 }
