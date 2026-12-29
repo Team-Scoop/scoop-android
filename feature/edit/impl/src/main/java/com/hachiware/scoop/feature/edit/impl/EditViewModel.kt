@@ -13,8 +13,10 @@ import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
@@ -53,6 +55,7 @@ internal class EditViewModel @AssistedInject constructor(
     private val observeMyStickersUseCase: ObserveMyStickersUseCase,
     private val getSavedStickersUseCase: GetSavedStickersUseCase,
     private val getArchivedTemplatesUseCase: GetArchivedTemplatesUseCase,
+    private val getTemplatesByMoodsUseCase: GetTemplatesByMoodsUseCase,
     private val getTemplateStickerPlacementsUseCase: GetTemplateStickerPlacementsUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
@@ -82,6 +85,13 @@ internal class EditViewModel @AssistedInject constructor(
             }
                 .distinctUntilChanged()
                 .collectLatest { shouldLoad -> if (shouldLoad) loadSavedTemplates() }
+        }
+        viewModelScope.launch {
+            combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
+                isVisible && state.isMoodTemplatesVisible
+            }
+                .distinctUntilChanged()
+                .collectLatest { shouldLoad -> if (shouldLoad) loadMoodTemplates() }
         }
     }
 
@@ -123,6 +133,12 @@ internal class EditViewModel @AssistedInject constructor(
 
     private suspend fun loadSavedTemplates() = loadUntilConnected(name = "보관한 템플릿") {
         EditEvent.SavedTemplatesLoaded(templates = getArchivedTemplatesUseCase(oldestFirst = false))
+    }
+
+    /** 모든 무드를 한 번에 받으므로 무드를 옮겨 다녀도 다시 조회하지 않는다. */
+    // TODO: 추후 페이지네이션 추가 시 무드별 조회로 변경
+    private suspend fun loadMoodTemplates() = loadUntilConnected(name = "무드별 템플릿") {
+        EditEvent.MoodTemplatesLoaded(groups = getTemplatesByMoodsUseCase(moods = TemplateMood.entries))
     }
 
     /** 연결이 안 되면 될 때까지 재시도한다. 다시 시도해도 소용없는 오류면 이전 목록을 유지한다. */
@@ -282,6 +298,10 @@ internal class EditViewModel @AssistedInject constructor(
 
     fun onTemplateToolClick() {
         sendEvent(event = EditEvent.TemplateToolClicked)
+    }
+
+    fun onTemplateMoodClick(mood: TemplateMood?) {
+        sendEvent(event = EditEvent.TemplateMoodClicked(mood = mood))
     }
 
     fun onTemplateSelect(templateId: Long) {

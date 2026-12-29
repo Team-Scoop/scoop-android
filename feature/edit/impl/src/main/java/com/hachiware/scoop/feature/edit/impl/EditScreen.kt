@@ -67,6 +67,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.canvas.BackdropState
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasOverflowState
@@ -136,6 +137,7 @@ internal fun EditScreen(
     onStickerCategoryClick: (StickerCategory) -> Unit,
     onStickerSelect: (stickerKey: String) -> Unit,
     onAddStickerClick: () -> Unit,
+    onTemplateMoodClick: (TemplateMood?) -> Unit,
     onTemplateSelect: (templateId: Long) -> Unit,
     onOverflowWarningDismiss: () -> Unit,
     stickerCallbacks: StickerLayerCallbacks,
@@ -309,7 +311,10 @@ internal fun EditScreen(
                         )
 
                         EditMode.Template -> EditTemplatePanel(
-                            templates = uiState.savedTemplates,
+                            selectedMood = uiState.selectedTemplateMood,
+                            savedTemplates = uiState.savedTemplates,
+                            moodTemplates = uiState.moodTemplates,
+                            onMoodClick = onTemplateMoodClick,
                             onTemplateClick = onTemplateSelect,
                         )
                     }
@@ -586,6 +591,7 @@ private fun EditScreenPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
         onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
@@ -615,6 +621,7 @@ private fun EditScreenSharingPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
         onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,
@@ -644,6 +651,7 @@ private fun EditScreenStickerPreview() {
         onStickerCategoryClick = {},
         onStickerSelect = {},
         onAddStickerClick = {},
+        onTemplateMoodClick = {},
         onTemplateSelect = {},
         onOverflowWarningDismiss = {},
         stickerCallbacks = StickerLayerCallbacks.None,

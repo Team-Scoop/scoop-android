@@ -53,6 +53,21 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             newState = currentState.copy(savedTemplates = event.templates),
         )
 
+        // 앱이 모르는 무드는 보여 줄 탭이 없으므로 버린다.
+        is EditEvent.MoodTemplatesLoaded -> ReducerResult(
+            newState = currentState.copy(
+                moodTemplates = buildMap {
+                    event.groups.forEach { group ->
+                        group.templateMood?.let { mood -> put(key = mood, value = group.templates) }
+                    }
+                },
+            ),
+        )
+
+        is EditEvent.TemplateMoodClicked -> ReducerResult(
+            newState = currentState.copy(selectedTemplateMood = event.mood),
+        )
+
         // 받아 오는 중인 템플릿을 다시 눌러도 처음부터 받지 않는다.
         is EditEvent.TemplateClicked ->
             if (currentState.mode != EditMode.Template || currentState.applyingTemplateId == event.templateId) {

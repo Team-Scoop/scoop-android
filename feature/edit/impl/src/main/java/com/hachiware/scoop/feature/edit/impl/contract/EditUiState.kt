@@ -6,6 +6,8 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
+import com.hachiware.scoop.domain.template.model.HomeTemplate
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.ImageLuminance
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
@@ -55,6 +57,9 @@ internal data class EditUiState(
     val savedStickers: List<SavedSticker> = emptyList(),
     /** 보관함에 담은 템플릿. 최근에 보관한 것이 앞에 온다. */
     val savedTemplates: List<ArchivedTemplate> = emptyList(),
+    /** 템플릿 패널에서 고른 무드. `null`이면 보관한 템플릿을 보여 준다. */
+    val selectedTemplateMood: TemplateMood? = null,
+    val moodTemplates: Map<TemplateMood, List<HomeTemplate>> = emptyMap(),
     /** 스티커를 받아 오는 중인 템플릿. 패널을 닫으면 비워서 늦게 도착한 결과를 버린다. */
     val applyingTemplateId: Long? = null,
     val history: EditHistory = EditHistory(),
@@ -86,7 +91,12 @@ internal data class EditUiState(
         get() = mode == EditMode.Sticker && stickerCategory == StickerCategory.Saved
 
     /** 이 값이 `true`인 동안에만 보관한 템플릿을 조회하고 재시도한다. */
-    val isSavedTemplatesVisible: Boolean get() = mode == EditMode.Template
+    val isSavedTemplatesVisible: Boolean
+        get() = mode == EditMode.Template && selectedTemplateMood == null
+
+    /** 이 값이 `true`인 동안에만 무드별 템플릿을 조회하고 재시도한다. */
+    val isMoodTemplatesVisible: Boolean
+        get() = mode == EditMode.Template && selectedTemplateMood != null
 
     val isProcessing: Boolean get() = isSaving || isSharing
 

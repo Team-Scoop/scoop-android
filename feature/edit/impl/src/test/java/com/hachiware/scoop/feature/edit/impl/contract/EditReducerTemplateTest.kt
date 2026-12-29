@@ -2,6 +2,9 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.edit.model.StickerPlacement
 import com.hachiware.scoop.domain.edit.model.StickerTransform
+import com.hachiware.scoop.domain.template.model.HomeTemplate
+import com.hachiware.scoop.domain.template.model.MoodTemplatesGroup
+import com.hachiware.scoop.domain.template.model.TemplateMood
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,6 +43,44 @@ class EditReducerTemplateTest {
         assertTrue(template.isSavedTemplatesVisible)
         assertFalse(template.after(event = EditEvent.CanvasTapped).isSavedTemplatesVisible)
         assertFalse(template.after(event = EditEvent.BackClicked).isSavedTemplatesVisible)
+    }
+
+    @Test
+    fun switchingTemplateTabChangesWhichListLoads() {
+        val saved = EditUiState().after(event = EditEvent.TemplateToolClicked)
+        val mood = saved.after(event = EditEvent.TemplateMoodClicked(mood = TemplateMood.TRAVEL))
+        val savedAgain = mood.after(event = EditEvent.TemplateMoodClicked(mood = null))
+
+        assertFalse(saved.isMoodTemplatesVisible)
+        assertTrue(mood.isMoodTemplatesVisible)
+        assertFalse(mood.isSavedTemplatesVisible)
+        assertTrue(savedAgain.isSavedTemplatesVisible)
+        assertFalse(mood.after(event = EditEvent.CanvasTapped).isMoodTemplatesVisible)
+    }
+
+    @Test
+    fun unknownMoodIsDropped() {
+        val template = HomeTemplate(
+            id = 1L,
+            name = "여행",
+            templateMood = TemplateMood.TRAVEL,
+            rawTemplateMood = "TRAVEL",
+            templateUrl = "",
+        )
+        val loaded = EditUiState().after(
+            event = EditEvent.MoodTemplatesLoaded(
+                groups = listOf(
+                    MoodTemplatesGroup(
+                        templateMood = TemplateMood.TRAVEL,
+                        rawTemplateMood = "TRAVEL",
+                        templates = listOf(element = template),
+                    ),
+                    MoodTemplatesGroup(templateMood = null, rawTemplateMood = "NEW", templates = emptyList()),
+                ),
+            ),
+        )
+
+        assertEquals(mapOf(TemplateMood.TRAVEL to listOf(element = template)), loaded.moodTemplates)
     }
 
     @Test

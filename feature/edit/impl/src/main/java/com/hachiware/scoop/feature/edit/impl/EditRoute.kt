@@ -122,6 +122,7 @@ internal fun EditRoute(
                 ),
             )
         },
+        onTemplateMoodClick = viewModel::onTemplateMoodClick,
         onTemplateSelect = viewModel::onTemplateSelect,
         onOverflowWarningDismiss = viewModel::onOverflowWarningDismiss,
         stickerCallbacks = StickerLayerCallbacks(
