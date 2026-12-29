@@ -26,7 +26,9 @@ import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
+import com.hachiware.scoop.feature.edit.impl.sticker.requireRemoteSticker
 import com.hachiware.scoop.feature.edit.impl.sticker.resourceStickerKey
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerUrl
 import com.hachiware.scoop.feature.edit.impl.sticker.toStickerPlacements
 import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
 import dagger.assisted.Assisted
@@ -34,16 +36,19 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /** 사용자가 기다리는 동작이라 목록 조회와 달리 몇 번만 다시 시도한다. */
-private const val TemplateMaxRetries = 2
+private const val UserActionMaxRetries = 2
 
 @HiltViewModel(assistedFactory = EditViewModel.Factory::class)
 internal class EditViewModel @AssistedInject constructor(
@@ -69,6 +74,7 @@ internal class EditViewModel @AssistedInject constructor(
 ) {
     private var hasRequestedEdit = false
     private var templateJob: Job? = null
+    private val remoteStickerJobs = SupervisorJob(parent = viewModelScope.coroutineContext.job)
     private val isVisible = MutableStateFlow(value = false)
 
     init {
@@ -165,12 +171,12 @@ internal class EditViewModel @AssistedInject constructor(
         templateJob?.cancel()
         templateJob = viewModelScope.launch {
             try {
-                val placements = retryOnNetworkError(maxRetries = TemplateMaxRetries) {
+                val placements = retryOnNetworkError(maxRetries = UserActionMaxRetries) {
                     getTemplateStickerPlacementsUseCase(templateId = templateId)
                 }
                 // 빈 템플릿으로 바꾸면 놓여 있던 스티커만 사라진다.
                 check(value = placements.isNotEmpty()) { "템플릿에 스티커가 없다: $templateId" }
-                val stickers = retryOnNetworkError(maxRetries = TemplateMaxRetries) {
+                val stickers = retryOnNetworkError(maxRetries = UserActionMaxRetries) {
                     placements.toStickerPlacements()
                 }
                 sendEvent(
@@ -183,6 +189,30 @@ internal class EditViewModel @AssistedInject constructor(
                 sendEvent(event = EditEvent.TemplateApplyFailed(templateId = templateId))
             }
         }
+    }
+
+    fun cancelTemplateStickers() {
+        templateJob?.cancel()
+    }
+
+    // TODO: 받는 중과 실패 안내 추후 추가
+    fun loadRemoteSticker(stickerKey: String) {
+        val url = requireNotNull(value = stickerUrl(stickerKey = stickerKey))
+        viewModelScope.launch(context = remoteStickerJobs) {
+            try {
+                retryOnNetworkError(maxRetries = UserActionMaxRetries) { requireRemoteSticker(url = url) }
+                sendEvent(event = EditEvent.RemoteStickerReady(stickerKey = stickerKey))
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("EditViewModel", "스티커 이미지를 받지 못해 놓지 않는다.", exception)
+                sendEvent(event = EditEvent.RemoteStickerFailed(stickerKey = stickerKey))
+            }
+        }
+    }
+
+    fun cancelRemoteStickers() {
+        remoteStickerJobs.cancelChildren()
     }
 
     fun loadPhotoColors(imageUri: String) {
@@ -313,7 +343,13 @@ internal class EditViewModel @AssistedInject constructor(
     }
 
     fun onStickerAdd(stickerKey: String) {
-        sendEvent(event = EditEvent.StickerAdded(stickerKey = stickerKey))
+        sendEvent(
+            event = if (stickerUrl(stickerKey = stickerKey) != null) {
+                EditEvent.RemoteStickerClicked(stickerKey = stickerKey)
+            } else {
+                EditEvent.StickerAdded(stickerKey = stickerKey)
+            },
+        )
     }
 
     fun onStickerGestureStart(id: Long) {

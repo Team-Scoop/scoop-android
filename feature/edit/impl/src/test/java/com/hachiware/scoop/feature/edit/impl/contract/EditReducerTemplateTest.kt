@@ -80,7 +80,7 @@ class EditReducerTemplateTest {
             ),
         )
 
-        assertEquals(mapOf(TemplateMood.TRAVEL to listOf(element = template)), loaded.moodTemplates)
+        assertEquals(mapOf(pair = TemplateMood.TRAVEL to listOf(element = template)), loaded.moodTemplates)
     }
 
     @Test
@@ -122,6 +122,30 @@ class EditReducerTemplateTest {
     }
 
     @Test
+    fun undoWhileApplyingCancelsTemplateAndKeepsRedo() {
+        val applying = EditUiState().after(event = EditEvent.StickerAdded(stickerKey = "mine"))
+            .applying(templateId = 1L)
+        val undone = reducer.reduce(currentState = applying, event = EditEvent.UndoClicked)
+        val late = undone.newState.after(event = ready(templateId = 1L))
+
+        assertEquals(listOf(element = EditSideEffect.CancelTemplateStickers), undone.sideEffects)
+        assertTrue(late.history.canRedo)
+        assertEquals(applying.stickers, late.after(event = EditEvent.RedoClicked).stickers)
+    }
+
+    @Test
+    fun closingPanelCancelsTemplateDownload() {
+        val applying = EditUiState().applying(templateId = 1L)
+
+        listOf(EditEvent.CanvasTapped, EditEvent.BackClicked).forEach { event ->
+            assertEquals(
+                listOf(element = EditSideEffect.CancelTemplateStickers),
+                reducer.reduce(currentState = applying, event = event).sideEffects,
+            )
+        }
+    }
+
+    @Test
     fun failedTemplateKeepsStickersAndCanBeClickedAgain() {
         val before = EditUiState().after(event = EditEvent.StickerAdded(stickerKey = "mine"))
         val failed = before.applying(templateId = 1L)
@@ -132,6 +156,6 @@ class EditReducerTemplateTest {
         )
 
         assertEquals(before.stickers, failed.stickers)
-        assertEquals(listOf(EditSideEffect.LoadTemplateStickers(templateId = 1L)), retried.sideEffects)
+        assertEquals(listOf(element = EditSideEffect.LoadTemplateStickers(templateId = 1L)), retried.sideEffects)
     }
 }

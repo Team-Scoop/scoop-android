@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -65,6 +66,12 @@ internal fun loadRemoteSticker(url: String): Bitmap? {
         }
     }
 }
+
+/** 원격 스티커를 읽지 못하면 [IOException]을 던진다. 취소되면 이미 받고 있던 이미지까지만 받고 멈춘다. */
+internal suspend fun requireRemoteSticker(url: String): Bitmap =
+    withContext(context = Dispatchers.IO) {
+        loadRemoteSticker(url = url) ?: throw IOException("스티커 이미지를 읽지 못했다: $url")
+    }
 
 /** 파일이나 원격 이미지를 읽는 동안에는 null을 반환해 등장 애니메이션을 보류한다. */
 @Composable

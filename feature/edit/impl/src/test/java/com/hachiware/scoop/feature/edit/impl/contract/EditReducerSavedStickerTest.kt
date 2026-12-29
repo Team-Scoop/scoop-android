@@ -38,4 +38,48 @@ class EditReducerSavedStickerTest {
 
         assertEquals(stickers, result.newState.savedStickers)
     }
+
+    @Test
+    fun remoteStickerIsPlacedOnlyAfterImageIsReady() {
+        val key = "url:https://example.com/1.png"
+        val clicked = reducer.reduce(
+            currentState = EditUiState(),
+            event = EditEvent.RemoteStickerClicked(stickerKey = key),
+        )
+        val placed = clicked.newState.after(event = EditEvent.RemoteStickerReady(stickerKey = key))
+        val failed = clicked.newState.after(event = EditEvent.RemoteStickerFailed(stickerKey = key))
+
+        assertEquals(listOf(element = EditSideEffect.LoadRemoteSticker(stickerKey = key)), clicked.sideEffects)
+        assertFalse(clicked.newState.hasEditHistory)
+        assertEquals(listOf(element = key), placed.stickers.map { sticker -> sticker.stickerKey })
+        assertEquals(placed.stickers.single().id, placed.selectedStickerId)
+        assertFalse(failed.hasEditHistory)
+        assertTrue(failed.pendingStickerKeys.isEmpty())
+    }
+
+    @Test
+    fun repeatedClicksPlaceStickerAsManyTimes() {
+        val key = "url:https://example.com/1.png"
+        val click = EditEvent.RemoteStickerClicked(stickerKey = key)
+        val ready = EditEvent.RemoteStickerReady(stickerKey = key)
+        val placed = EditUiState().after(event = click).after(event = click)
+            .after(event = ready).after(event = ready)
+
+        assertEquals(2, placed.stickers.size)
+    }
+
+    @Test
+    fun undoAndNextCancelPendingRemoteSticker() {
+        val key = "url:https://example.com/1.png"
+        val pending = EditUiState().after(event = EditEvent.StickerAdded(stickerKey = "mine"))
+            .after(event = EditEvent.RemoteStickerClicked(stickerKey = key))
+
+        listOf(EditEvent.UndoClicked, EditEvent.NextClicked).forEach { event ->
+            val canceled = reducer.reduce(currentState = pending, event = event)
+            val late = canceled.newState.after(event = EditEvent.RemoteStickerReady(stickerKey = key))
+
+            assertEquals(listOf(element = EditSideEffect.CancelRemoteStickers), canceled.sideEffects)
+            assertEquals(canceled.newState, late)
+        }
+    }
 }

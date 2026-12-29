@@ -15,8 +15,7 @@ import java.io.IOException
 internal suspend fun List<TemplateStickerPlacement>.toStickerPlacements(): List<StickerPlacement> =
     withContext(context = Dispatchers.IO) {
         map { placement ->
-            val bitmap = loadRemoteSticker(url = placement.imageUrl)
-                ?: throw IOException("템플릿 스티커 이미지를 읽지 못했다.")
+            val bitmap = requireRemoteSticker(url = placement.imageUrl)
             StickerPlacement(
                 stickerKey = urlStickerKey(url = placement.imageUrl),
                 transform = placement.toStickerTransform(

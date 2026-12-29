@@ -78,6 +78,9 @@ internal fun EditRoute(
         observeMyStickers = viewModel::observeMyStickers,
         loadPhotoColors = viewModel::loadPhotoColors,
         loadTemplateStickers = viewModel::loadTemplateStickers,
+        cancelTemplateStickers = viewModel::cancelTemplateStickers,
+        loadRemoteSticker = viewModel::loadRemoteSticker,
+        cancelRemoteStickers = viewModel::cancelRemoteStickers,
         navigateBack = onBackClick,
         saveImage = viewModel::saveImage,
         openImage = { imageUri -> context.openImage(imageUri = imageUri) },
@@ -144,6 +147,9 @@ private fun TrackSideEffect(
     observeMyStickers: () -> Unit,
     loadPhotoColors: (imageUri: String) -> Unit,
     loadTemplateStickers: (templateId: Long) -> Unit,
+    cancelTemplateStickers: () -> Unit,
+    loadRemoteSticker: (stickerKey: String) -> Unit,
+    cancelRemoteStickers: () -> Unit,
     navigateBack: () -> Unit,
     saveImage: (export: EditExport) -> Unit,
     openImage: (imageUri: String) -> Unit,
@@ -166,6 +172,9 @@ private fun TrackSideEffect(
                 is EditSideEffect.ObserveMyStickers -> observeMyStickers()
                 is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
                 is EditSideEffect.LoadTemplateStickers -> loadTemplateStickers(effect.templateId)
+                is EditSideEffect.CancelTemplateStickers -> cancelTemplateStickers()
+                is EditSideEffect.LoadRemoteSticker -> loadRemoteSticker(effect.stickerKey)
+                is EditSideEffect.CancelRemoteStickers -> cancelRemoteStickers()
                 is EditSideEffect.NavigateBack -> currentNavigateBack()
                 is EditSideEffect.SaveImage -> saveImage(effect.export)
                 is EditSideEffect.OpenImage -> currentOpenImage(effect.imageUri)

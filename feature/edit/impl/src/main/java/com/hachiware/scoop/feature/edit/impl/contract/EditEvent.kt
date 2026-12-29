@@ -34,6 +34,9 @@ internal sealed interface EditEvent {
     data class TemplateApplyFailed(val templateId: Long) : EditEvent
     data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
     data class StickerAdded(val stickerKey: String) : EditEvent
+    data class RemoteStickerClicked(val stickerKey: String) : EditEvent
+    data class RemoteStickerReady(val stickerKey: String) : EditEvent
+    data class RemoteStickerFailed(val stickerKey: String) : EditEvent
     data class MyStickersLoaded(val stickers: List<MySticker>) : EditEvent
     data class SavedStickersLoaded(val stickers: List<SavedSticker>) : EditEvent
     data class StickerGestureStarted(val id: Long) : EditEvent
