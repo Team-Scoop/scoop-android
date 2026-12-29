@@ -12,6 +12,7 @@ data class StickerTransform(
     val scale: Float,
     val rotationDegrees: Float,
 ) {
+    /** 템플릿 스티커처럼 이미 [scaleRange]를 벗어난 크기는 갑자기 바뀌지 않도록 지금 크기까지 허용한다. */
     fun transformed(
         panX: Float,
         panY: Float,
@@ -21,7 +22,10 @@ data class StickerTransform(
     ): StickerTransform = StickerTransform(
         centerX = centerX + panX,
         centerY = centerY + panY,
-        scale = (scale * zoom).coerceIn(range = scaleRange),
+        scale = (scale * zoom).coerceIn(
+            minimumValue = minOf(a = scaleRange.start, b = scale),
+            maximumValue = maxOf(a = scaleRange.endInclusive, b = scale),
+        ),
         rotationDegrees = (rotationDegrees + rotationDelta) % FullRotation,
     )
 
