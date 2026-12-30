@@ -13,4 +13,5 @@ dependencies {
     implementation(project(path = ":feature:sticker:api"))
 
     implementation(libs.activity.compose)
+    implementation(libs.lottie.compose)
 }

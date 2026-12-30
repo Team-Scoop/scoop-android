@@ -33,6 +33,14 @@ internal class StickerReducer : Reducer<StickerUiState, StickerEvent, StickerSid
             )
         }
 
+        StickerEvent.RefreshStarted -> ReducerResult(
+            newState = currentState.copy(isRefreshing = true),
+        )
+
+        StickerEvent.RefreshFinished -> ReducerResult(
+            newState = currentState.copy(isRefreshing = false),
+        )
+
         is StickerEvent.CategoriesLoaded -> {
             val maxIndex = (event.categories.size - 1).coerceAtLeast(minimumValue = 0)
             ReducerResult(
