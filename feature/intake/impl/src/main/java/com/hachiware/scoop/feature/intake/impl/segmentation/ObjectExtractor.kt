@@ -70,15 +70,14 @@ internal class ObjectExtractor @Inject constructor(
     // 태스크는 setImage 상태를 가지며 동시 호출을 보장하지 않으므로 한 번에 하나씩 실행한다.
     private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
 
-    // 2차 분할의 setImage가 사진 전체의 분석 결과를 지우지 않도록 태스크를 나눈다.
-    private var fullSegmenter: InteractiveSegmenter? = null
-    private var cropSegmenter: InteractiveSegmenter? = null
+    // 1차와 2차 분할이 함께 사용하는 테스크.
+    private var segmenter: InteractiveSegmenter? = null
 
     private var backdropImage: Bitmap? = null
     private var backdrop: Backdrop? = null
     private var pieces: Pieces? = null
 
-    // fullSegmenter가 분석을 마친 사진.
+    // segmenter가 마지막으로 분석한 이미지. 2차 분할을 하면 사진에서 잘라 낸 영역으로 바뀐다.
     private var analyzedImage: Bitmap? = null
 
     /** EXIF 방향을 적용하고 긴 변을 [MaxImageSide] 이하로 줄여 읽는다. */
@@ -112,9 +111,9 @@ internal class ObjectExtractor @Inject constructor(
                 analyzedSegmenter(image = image)
             } else {
                 piecesOf(backdrop = backdrop)
+                ensureActive()
+                if (backdrop.kind != BackdropKind.Transparent) preparedSegmenter()
             }
-            ensureActive()
-            if (backdrop.kind != BackdropKind.Transparent) refiningSegmenter()
         }
     }
 
@@ -135,10 +134,8 @@ internal class ObjectExtractor @Inject constructor(
     override fun close() {
         // 진행 중인 추론이 끝난 뒤에 네이티브 자원을 해제한다.
         CoroutineScope(context = dispatcher).launch {
-            fullSegmenter?.close()
-            cropSegmenter?.close()
-            fullSegmenter = null
-            cropSegmenter = null
+            segmenter?.close()
+            segmenter = null
             analyzedImage = null
         }
     }
@@ -168,18 +165,20 @@ internal class ObjectExtractor @Inject constructor(
     private fun piecesOf(backdrop: Backdrop): Pieces =
         pieces ?: backdrop.objects.toPieces().also { pieces = it }
 
-    /** 사진 전체의 분석을 마친 태스크. */
+    private fun preparedSegmenter(): InteractiveSegmenter =
+        segmenter ?: createSegmenter().also { segmenter = it }
+
+    /** [image]의 분석을 마친 태스크. */
     private fun analyzedSegmenter(image: Bitmap): InteractiveSegmenter {
-        val segmenter = fullSegmenter ?: createSegmenter().also { fullSegmenter = it }
+        val segmenter = preparedSegmenter()
         if (analyzedImage !== image) {
+            // 분석에 실패하면 이전 이미지의 결과를 쓰지 않도록 먼저 비운다.
+            analyzedImage = null
             segmenter.analyze(image = image)
             analyzedImage = image
         }
         return segmenter
     }
-
-    private fun refiningSegmenter(): InteractiveSegmenter =
-        cropSegmenter ?: createSegmenter().also { cropSegmenter = it }
 
     /** 배경을 뺀 조각 중 가리킨 것을 고르고, 한 물체이면 모델로 경계를 다듬는다. */
     private fun CoroutineScope.findFromBackdrop(
@@ -264,10 +263,8 @@ internal class ObjectExtractor @Inject constructor(
 
     /** @return [crop] 크기의 마스크 */
     private fun segmentCrop(image: Bitmap, crop: PixelRect, strokes: List<Stroke>): Mask {
-        val segmenter = refiningSegmenter()
         val cropped = Bitmap.createBitmap(image, crop.left, crop.top, crop.width, crop.height)
-        segmenter.analyze(image = cropped)
-        return segmenter.segment(image = cropped, strokes = strokes)
+        return analyzedSegmenter(image = cropped).segment(image = cropped, strokes = strokes)
     }
 
     private fun createSegmenter(): InteractiveSegmenter {
