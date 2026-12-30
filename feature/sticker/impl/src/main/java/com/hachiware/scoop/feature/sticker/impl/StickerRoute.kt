@@ -121,6 +121,7 @@ internal fun StickerRoute(
     TrackSideEffect(sideEffect = viewModel.sideEffect)
     StickerScreen(
         uiState = uiState,
+        onRefresh = viewModel::onRefresh,
         onCategoryArrowClick = { category -> onCategoryClick(category.apiValue) },
         onStickerClick = { sticker ->
             val imageUrl = sticker.imageUrl

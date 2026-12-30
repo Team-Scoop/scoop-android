@@ -45,6 +45,7 @@ internal data class StickerCategorySectionUiModel(
 @Immutable
 internal data class StickerUiState(
     val categorySections: List<StickerCategorySectionUiModel> = emptyList(),
+    val isRefreshing: Boolean = false,
     val categories: List<TemplateCategory> = emptyList(),
     val selectedCategoryIndex: Int = 3, // 기존 버전(StickerPreviousVerScreen) 호환용
 )
