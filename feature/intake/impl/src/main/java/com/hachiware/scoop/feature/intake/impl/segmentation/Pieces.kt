@@ -88,6 +88,17 @@ internal fun Pieces.isSingleObject(selected: Set<Int>): Boolean {
     return selectedSizes.max() >= selectedSizes.sum() * SingleObjectRatio
 }
 
+/** 고른 조각을 모두 감싸는 가장 작은 사각형. */
+internal fun Pieces.boundsOf(selected: Set<Int>): PixelRect {
+    val rects = selected.map { bounds[it] }
+    return PixelRect(
+        left = rects.minOf { it.left },
+        top = rects.minOf { it.top },
+        right = rects.maxOf { it.right },
+        bottom = rects.maxOf { it.bottom },
+    )
+}
+
 /** 고른 조각과 그에 닿은 반투명한 경계만 남긴다. */
 internal fun Pieces.toMask(selected: Set<Int>): Mask {
     val isSelected = BooleanArray(size = sizes.size) { it in selected }

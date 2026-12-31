@@ -60,6 +60,16 @@ class PiecesTest {
     }
 
     @Test
+    fun boundsOfSelectedPiecesMatchTheirMask() {
+        listOf(setOf(element = 2), setOf(1, 3), setOf(1, 2, 3)).forEach { selected ->
+            assertEquals(
+                pieces.toMask(selected = selected).objectBounds(),
+                pieces.boundsOf(selected = selected),
+            )
+        }
+    }
+
+    @Test
     fun innerPointsStayAwayFromTheEdge() {
         val points = pieces.mask.innerPoints(
             rect = PixelRect(left = 0, top = 0, right = 60, bottom = 100),

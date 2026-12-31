@@ -29,7 +29,7 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.lifecycle.navigation3)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.litert)
 
     testImplementation(libs.junit)
 }

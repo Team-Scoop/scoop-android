@@ -5,13 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.net.toUri
-import com.google.mediapipe.framework.image.BitmapImageBuilder
-import com.google.mediapipe.framework.image.ByteBufferExtractor
-import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
-import com.google.mediapipe.tasks.core.BaseOptions
-import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenter
-import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenterOptions
-import com.google.mediapipe.tasks.vision.interactivesegmenter.Stroke
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,8 +17,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.measureTimedValue
 
-// :feature:intake:impl이 assets에 담는 모델이다.
-private const val ModelAssetPath = "interactive_segmentation.task"
 private const val MaxImageSide = 2048
 
 private const val CropMarginRatio = 0.1f
@@ -98,19 +89,18 @@ private class Hint(val point: PromptPoint, val isPositive: Boolean)
 internal class CutoutPipeline @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : AutoCloseable {
-    // 태스크는 setImage 상태를 가지며 동시 호출을 보장하지 않으므로 한 번에 하나씩 실행한다.
+    // 모델을 겹쳐 올리지 않도록 한 번에 하나씩 실행한다.
     private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
 
-    // 2차 분할의 setImage가 사진 전체의 분석 결과를 지우지 않도록 태스크를 나눈다.
-    private var fullSegmenter: InteractiveSegmenter? = null
-    private var cropSegmenter: InteractiveSegmenter? = null
+    private val model = SegmentationModel(context = context)
 
     private var backdropImage: Bitmap? = null
     private var backdrop: Backdrop? = null
     private var pieces: Pieces? = null
 
-    // fullSegmenter가 분석을 마친 사진.
+    // 사진 전체의 특징. 옵션을 바꿔 가며 다시 찾을 때 분석을 되풀이하지 않도록 남겨 둔다.
     private var analyzedImage: Bitmap? = null
+    private var features: ImageFeatures? = null
 
     /** EXIF 방향을 적용하고 긴 변을 [MaxImageSide] 이하로 줄여 읽는다. */
     suspend fun loadImage(imageUri: String): Bitmap = withContext(context = Dispatchers.IO) {
@@ -126,7 +116,7 @@ internal class CutoutPipeline @Inject constructor(
                 )
             }
         }
-        // MediaPipe는 ARGB_8888 비트맵만 받는다.
+        // 다른 형식은 픽셀을 읽을 때마다 변환해야 하므로 ARGB_8888로 통일한다.
         if (bitmap.config == Bitmap.Config.ARGB_8888) {
             bitmap
         } else {
@@ -138,17 +128,10 @@ internal class CutoutPipeline @Inject constructor(
     suspend fun prepare(image: Bitmap, method: CutoutMethod): Preparation =
         withContext(context = dispatcher) {
             val times = mutableListOf<StageTime>()
-            if (fullSegmenter == null || cropSegmenter == null) {
-                times.measure(label = "모델 2개 준비") {
-                    fullSegmenter = fullSegmenter ?: createSegmenter()
-                    cropSegmenter = cropSegmenter ?: createSegmenter()
-                }
-            }
-            ensureActive()
             val backdrop = backdropOf(image = image, times = times)
             ensureActive()
             if (method.isModelUsed(kind = backdrop.kind)) {
-                analyzeOnce(image = image, times = times)
+                featuresOf(image = image, times = times)
             } else {
                 piecesOf(backdrop = backdrop, times = times)
             }
@@ -168,7 +151,6 @@ internal class CutoutPipeline @Inject constructor(
         val times = mutableListOf<StageTime>()
         val backdrop = backdropOf(image = image, times = times)
         if (options.method.isModelUsed(kind = backdrop.kind)) {
-            analyzeOnce(image = image, times = times)
             extractWithModel(image = image, prompt = prompt, options = options, times = times)
         } else {
             extractFromBackdrop(
@@ -198,10 +180,15 @@ internal class CutoutPipeline @Inject constructor(
         pieces ?: times.measure(label = "배경 지우기") { backdrop.objects.toPieces() }
             .also { pieces = it }
 
-    private fun analyzeOnce(image: Bitmap, times: MutableList<StageTime>) {
-        if (analyzedImage === image) return
-        times.measure(label = "전체 분석") { checkNotNull(value = fullSegmenter).analyze(image = image) }
-        analyzedImage = image
+    private fun featuresOf(image: Bitmap, times: MutableList<StageTime>): ImageFeatures {
+        features?.takeIf { analyzedImage === image }?.let { return it }
+        // 분석에 실패했을 때 이전 사진의 특징이 새 사진의 것으로 남지 않도록 먼저 비운다.
+        analyzedImage = null
+        features = null
+        return times.measure(label = "전체 분석") { model.analyze(image = image) }.also {
+            analyzedImage = image
+            features = it
+        }
     }
 
     /** 배경을 뺀 조각 중 가리킨 것을 고르고, 한 물체이면 모델로 경계를 다듬는다. */
@@ -277,16 +264,21 @@ internal class CutoutPipeline @Inject constructor(
         options: CutoutOptions,
         times: MutableList<StageTime>,
     ): Mask {
-        val segmenter = checkNotNull(value = cropSegmenter)
-        val cropped = Bitmap.createBitmap(image, crop.left, crop.top, crop.width, crop.height)
-        times.measure(label = "2차 분석") { segmenter.analyze(image = cropped) }
+        val features = times.measure(label = "2차 분석") {
+            model.analyze(image = image, area = crop)
+        }
 
         val inner = selected.innerPoints(rect = crop, gridSize = ColorHintGridSize)
         val hints = inner.map { it.toHint(crop = crop, isPositive = true) } +
                 selected.backdropPoints(crop = crop)
                     .map { it.toHint(crop = crop, isPositive = false) }
         val refined = times.measure(label = "2차 분할") {
-            segmenter.segment(image = cropped, strokes = hints.map { it.toStroke() })
+            model.segment(
+                features = features,
+                strokes = hints.map { it.toStroke() },
+                width = crop.width,
+                height = crop.height,
+            )
         }
         return times.measure(label = "후처리") {
             refined.postProcess(
@@ -303,11 +295,12 @@ internal class CutoutPipeline @Inject constructor(
         options: CutoutOptions,
         times: MutableList<StageTime>,
     ): CutoutResult? {
+        val features = featuresOf(image = image, times = times)
         val seeds = prompt.seeds(imageWidth = image.width, imageHeight = image.height)
 
         val coarse = times.measure(label = "1차 분할") {
-            checkNotNull(value = fullSegmenter).segment(
-                image = image,
+            model.segment(
+                features = features,
                 strokes = listOf(
                     element = prompt.toStroke(
                         points = prompt.densePoints(
@@ -316,6 +309,8 @@ internal class CutoutPipeline @Inject constructor(
                         ),
                     ),
                 ),
+                width = image.width,
+                height = image.height,
             )
         }
         ensureActive()
@@ -365,13 +360,10 @@ internal class CutoutPipeline @Inject constructor(
     }
 
     override fun close() {
-        // 진행 중인 추론이 끝난 뒤에 네이티브 자원을 해제한다.
+        // 진행 중인 추론이 끝난 뒤에 비운다.
         CoroutineScope(context = dispatcher).launch {
-            fullSegmenter?.close()
-            cropSegmenter?.close()
-            fullSegmenter = null
-            cropSegmenter = null
             analyzedImage = null
+            features = null
         }
     }
 
@@ -383,9 +375,9 @@ internal class CutoutPipeline @Inject constructor(
         hintMask: Mask?,
         times: MutableList<StageTime>,
     ): Mask {
-        val segmenter = checkNotNull(value = cropSegmenter)
-        val cropped = Bitmap.createBitmap(image, crop.left, crop.top, crop.width, crop.height)
-        times.measure(label = "2차 분석") { segmenter.analyze(image = cropped) }
+        val features = times.measure(label = "2차 분석") {
+            model.analyze(image = image, area = crop)
+        }
 
         // 자른 영역을 거의 채운 올가미는 배경까지 고르기 쉬우므로, 1차 결과가 있으면 점으로 바꾼다.
         val isLassoReplaced = hintMask != null && prompt is Prompt.Lasso
@@ -396,7 +388,12 @@ internal class CutoutPipeline @Inject constructor(
             .orEmpty()
             .map { it.toStroke() }
         return times.measure(label = "2차 분할") {
-            segmenter.segment(image = cropped, strokes = hints + listOfNotNull(element = stroke))
+            model.segment(
+                features = features,
+                strokes = hints + listOfNotNull(element = stroke),
+                width = crop.width,
+                height = crop.height,
+            )
         }
     }
 
@@ -429,13 +426,6 @@ internal class CutoutPipeline @Inject constructor(
             y = (best / mask.width + 0.5f - crop.top) / crop.height,
         )
         return hints + Hint(point = point, isPositive = true)
-    }
-
-    private fun createSegmenter(): InteractiveSegmenter {
-        val options = InteractiveSegmenterOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetPath(ModelAssetPath).build())
-            .build()
-        return InteractiveSegmenter.createFromOptions(context, options)
     }
 }
 
@@ -530,37 +520,15 @@ private fun PixelPoint.relativeTo(rect: PixelRect): PixelPoint? =
         null
     }
 
-private fun Prompt.toStroke(points: List<PromptPoint>): Stroke = strokeOf(
-    brushMode = if (this is Prompt.Lasso) Stroke.BrushMode.LASSO else Stroke.BrushMode.POSITIVE,
+private fun Prompt.toStroke(points: List<PromptPoint>): Stroke = Stroke(
+    brush = if (this is Prompt.Lasso) Brush.Lasso else Brush.Include,
     points = points,
 )
 
-private fun Hint.toStroke(): Stroke = strokeOf(
-    brushMode = if (isPositive) Stroke.BrushMode.POSITIVE else Stroke.BrushMode.NEGATIVE,
+private fun Hint.toStroke(): Stroke = Stroke(
+    brush = if (isPositive) Brush.Include else Brush.Exclude,
     points = listOf(element = point),
 )
-
-private fun strokeOf(brushMode: Stroke.BrushMode, points: List<PromptPoint>): Stroke =
-    Stroke.builder()
-        .setBrushMode(brushMode)
-        .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
-        .setCompleted(true)
-        .build()
-
-private fun InteractiveSegmenter.analyze(image: Bitmap) {
-    // 입력 MPImage를 close하면 원본 비트맵이 recycle되므로 닫지 않는다.
-    setImage(BitmapImageBuilder(image).build())
-}
-
-private fun InteractiveSegmenter.segment(image: Bitmap, strokes: List<Stroke>): Mask =
-    segment(strokes).use { output ->
-        check(value = output.width == image.width && output.height == image.height) {
-            "마스크와 이미지 크기가 다르다."
-        }
-        val values = FloatArray(size = image.width * image.height)
-        ByteBufferExtractor.extract(output).asFloatBuffer().get(values)
-        Mask(width = image.width, height = image.height, values = values)
-    }
 
 private fun Bitmap.cutOut(mask: Mask, bounds: PixelRect): Bitmap {
     val pixels = IntArray(size = bounds.width * bounds.height)

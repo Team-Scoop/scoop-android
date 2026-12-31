@@ -1,5 +1,6 @@
 import java.net.URI
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 plugins {
     id("scoop.android.feature")
@@ -10,6 +11,7 @@ android {
 }
 
 // Interactive Segmenter 모델(약 30MB)은 저장소에 넣지 않고 빌드할 때 내려받아 assets에 담는다.
+// 인코더와 디코더를 따로 열 수 있도록 묶음 파일을 풀어 넣는다.
 // TODO: 추후 누끼 고도화 시 변동 가능성
 abstract class DownloadSegmentationModel : DefaultTask() {
     @get:Input
@@ -28,7 +30,17 @@ abstract class DownloadSegmentationModel : DefaultTask() {
             .digest(bytes)
             .joinToString(separator = "") { byte -> "%02x".format(byte) }
         check(value = actual == sha256.get()) { "모델 파일의 SHA-256이 다르다: $actual" }
-        outputDirectory.file("interactive_segmentation.task").get().asFile.writeBytes(array = bytes)
+        val bundle = temporaryDir.resolve(relative = "interactive_segmentation.task")
+        bundle.writeBytes(array = bytes)
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        ZipFile(bundle).use { zip ->
+            zip.entries().asSequence().filter { it.name.endsWith(suffix = ".tflite") }.forEach { entry ->
+                output.resolve(relative = entry.name)
+                    .writeBytes(array = zip.getInputStream(entry).readBytes())
+            }
+        }
     }
 }
 
@@ -55,7 +67,7 @@ dependencies {
     implementation(project(":feature:intake:api"))
 
     implementation(libs.activity.compose)
-    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.litert)
 
     testImplementation(libs.junit)
 }
