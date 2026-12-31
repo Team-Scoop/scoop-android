@@ -13,6 +13,7 @@ import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.GetStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.template.model.TemplateMood
@@ -25,7 +26,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
-import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
@@ -62,6 +63,7 @@ internal class EditViewModel @AssistedInject constructor(
     private val imageRenderer: EditImageRenderer,
     private val observeMyStickersUseCase: ObserveMyStickersUseCase,
     private val getSavedStickersUseCase: GetSavedStickersUseCase,
+    private val getStickersUseCase: GetStickersUseCase,
     private val getArchivedTemplatesUseCase: GetArchivedTemplatesUseCase,
     private val getTemplatesByMoodsUseCase: GetTemplatesByMoodsUseCase,
     private val getTemplateStickerPlacementsUseCase: GetTemplateStickerPlacementsUseCase,
@@ -89,6 +91,13 @@ internal class EditViewModel @AssistedInject constructor(
             }
                 .distinctUntilChanged()
                 .collectLatest { shouldLoad -> if (shouldLoad) loadSavedStickers() }
+        }
+        viewModelScope.launch {
+            combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
+                isVisible && state.isCatalogStickersVisible
+            }
+                .distinctUntilChanged()
+                .collectLatest { shouldLoad -> if (shouldLoad) loadCatalogStickers() }
         }
         viewModelScope.launch {
             combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
@@ -140,6 +149,11 @@ internal class EditViewModel @AssistedInject constructor(
 
     private suspend fun loadSavedStickers() = loadUntilConnected(name = "보관한 스티커") {
         EditEvent.SavedStickersLoaded(stickers = getSavedStickersUseCase(oldestFirst = false))
+    }
+
+    /** 모든 카테고리를 한 번에 받으므로 카테고리를 옮겨 다녀도 다시 조회하지 않는다. */
+    private suspend fun loadCatalogStickers() = loadUntilConnected(name = "카탈로그 스티커") {
+        EditEvent.CatalogStickersLoaded(stickers = getStickersUseCase())
     }
 
     private suspend fun loadSavedTemplates() = loadUntilConnected(name = "보관한 템플릿") {
@@ -364,8 +378,8 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.TemplateClicked(templateId = templateId))
     }
 
-    fun onStickerCategoryClick(category: StickerCategory) {
-        sendEvent(event = EditEvent.StickerCategoryClicked(category = category))
+    fun onStickerTabClick(tab: StickerTab) {
+        sendEvent(event = EditEvent.StickerTabClicked(tab = tab))
     }
 
     fun onStickerAdd(stickerKey: String) {

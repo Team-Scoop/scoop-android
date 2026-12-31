@@ -16,9 +16,9 @@ class EditReducerSavedStickerTest {
     fun savedStickersAreVisibleOnlyOnSavedTabInStickerMode() {
         val saved = EditUiState()
             .after(event = EditEvent.StickerToolClicked)
-            .after(event = EditEvent.StickerCategoryClicked(category = StickerCategory.Saved))
+            .after(event = EditEvent.StickerTabClicked(tab = StickerTab.Saved))
         val otherTab = saved.after(
-            event = EditEvent.StickerCategoryClicked(category = StickerCategory.MyStickers),
+            event = EditEvent.StickerTabClicked(tab = StickerTab.MyStickers),
         )
 
         assertTrue(saved.isSavedStickersVisible)

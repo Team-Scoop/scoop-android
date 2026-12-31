@@ -2,6 +2,8 @@ package com.hachiware.scoop.feature.edit.impl.contract
 
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.sticker.model.StickerCategory
+import com.hachiware.scoop.domain.sticker.model.StickerItem
 import com.hachiware.scoop.domain.sticker.model.Usage
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,6 +37,31 @@ class EditReducerUsageTest {
             clicked.effectsOf(event = ready),
         )
         assertEquals(emptyList<EditSideEffect>(), state.effectsOf(event = ready))
+    }
+
+    @Test
+    fun stickerFromCategoryTabIsCountedWithoutBeingSaved() {
+        val key = "url:https://example.com/8.png"
+        val loaded = state.after(
+            event = EditEvent.CatalogStickersLoaded(
+                stickers = listOf(
+                    element = StickerItem(
+                        id = 8L,
+                        name = "",
+                        firstStickerMood = StickerCategory.POINT,
+                        rawFirstStickerMood = "POINT",
+                        secondStickerMood = null,
+                        rawSecondStickerMood = "",
+                        stickerUrl = "https://example.com/8.png",
+                    ),
+                ),
+            ),
+        ).after(event = EditEvent.RemoteStickerClicked(stickerKey = key))
+
+        assertEquals(
+            listOf(element = EditSideEffect.RecordStickerUsage(usage = Usage.CatalogSticker(stickerId = 8L))),
+            loaded.effectsOf(event = EditEvent.RemoteStickerReady(stickerKey = key)),
+        )
     }
 
     @Test

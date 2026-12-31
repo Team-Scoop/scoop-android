@@ -109,8 +109,8 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             ReducerResult(newState = currentState.copy(applyingTemplateId = null))
         }
 
-        is EditEvent.StickerCategoryClicked -> ReducerResult(
-            newState = currentState.copy(stickerCategory = event.category),
+        is EditEvent.StickerTabClicked -> ReducerResult(
+            newState = currentState.copy(stickerTab = event.tab),
         )
 
         is EditEvent.MyStickersLoaded -> ReducerResult(
@@ -119,6 +119,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
 
         is EditEvent.SavedStickersLoaded -> ReducerResult(
             newState = currentState.copy(savedStickers = event.stickers),
+        )
+
+        is EditEvent.CatalogStickersLoaded -> ReducerResult(
+            newState = currentState.copy(catalogStickers = event.stickers),
         )
 
         is EditEvent.StickerAdded -> ReducerResult(
@@ -366,13 +370,13 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         )
     }
 
-    /** 앱에 담긴 스티커는 보관함에 없으므로 세지 않는다. */
+    /** 패널에 보여 준 목록에서 스티커 ID를 찾는다. ID를 모르면 세지 않는다. */
     private fun EditUiState.recordStickerUsage(stickerKey: String): List<EditSideEffect> {
         val url = stickerUrl(stickerKey = stickerKey)
         val path = stickerFilePath(stickerKey = stickerKey)
         val usage = when {
-            url != null -> savedStickers.firstOrNull { sticker -> sticker.imageUrl == url }
-                ?.let { sticker -> Usage.CatalogSticker(stickerId = sticker.id) }
+            url != null -> catalogStickerId(url = url)
+                ?.let { stickerId -> Usage.CatalogSticker(stickerId = stickerId) }
 
             path != null -> myStickers.firstOrNull { sticker -> sticker.imagePath == path }
                 ?.let { sticker -> Usage.MySticker(stickerId = sticker.id) }
@@ -381,6 +385,10 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         } ?: return emptyList()
         return listOf(element = EditSideEffect.RecordStickerUsage(usage = usage))
     }
+
+    private fun EditUiState.catalogStickerId(url: String): Long? =
+        savedStickers.firstOrNull { sticker -> sticker.imageUrl == url }?.id
+            ?: catalogStickers.firstOrNull { sticker -> sticker.stickerUrl == url }?.id
 
     /** 늦게 도착한 템플릿이나 스티커가 다시 실행할 기록을 지우지 않도록 받는 중인 것을 취소한다. */
     private fun EditUiState.navigateHistory(

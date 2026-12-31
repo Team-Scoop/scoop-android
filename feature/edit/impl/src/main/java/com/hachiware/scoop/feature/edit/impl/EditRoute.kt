@@ -119,7 +119,7 @@ internal fun EditRoute(
         onInstagramPopupDismiss = viewModel::onInstagramPopupDismiss,
         onPlayStoreClick = viewModel::onPlayStoreClick,
         onShareClick = viewModel::onShareClick,
-        onStickerCategoryClick = viewModel::onStickerCategoryClick,
+        onStickerTabClick = viewModel::onStickerTabClick,
         onStickerSelect = viewModel::onStickerAdd,
         onAddStickerClick = {
             stickerPhotoPicker.launch(
