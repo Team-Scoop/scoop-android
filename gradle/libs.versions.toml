@@ -91,6 +91,10 @@ profileInstaller = "1.4.1"
 # https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter/android
 mediapipeTasks = "1.5.0"
 
+# LiteRT
+# https://ai.google.dev/edge/litert
+litert = "2.4.2"
+
 # Kakao SDK
 # https://developers.kakao.com/docs/latest/ko/android/download
 kakaoSdk = "2.26.0"
@@ -203,6 +207,10 @@ profileinstaller = { module = "androidx.profileinstaller:profileinstaller", vers
 # MediaPipe Tasks
 # https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter/android
 mediapipe-tasks-vision = { module = "com.google.mediapipe:tasks-vision", version.ref = "mediapipeTasks" }
+
+# LiteRT
+# https://ai.google.dev/edge/litert
+litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 
 # Kakao SDK
 # https://developers.kakao.com/docs/latest/ko/android/download

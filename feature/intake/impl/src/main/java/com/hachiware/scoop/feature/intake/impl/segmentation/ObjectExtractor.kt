@@ -5,13 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.net.toUri
-import com.google.mediapipe.framework.image.BitmapImageBuilder
-import com.google.mediapipe.framework.image.ByteBufferExtractor
-import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
-import com.google.mediapipe.tasks.core.BaseOptions
-import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenter
-import com.google.mediapipe.tasks.vision.interactivesegmenter.InteractiveSegmenterOptions
-import com.google.mediapipe.tasks.vision.interactivesegmenter.Stroke
 import com.hachiware.scoop.feature.intake.impl.contract.Cutout
 import com.hachiware.scoop.feature.intake.impl.contract.ImagePoint
 import com.hachiware.scoop.feature.intake.impl.contract.Prompt
@@ -28,7 +21,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val ModelAssetPath = "interactive_segmentation.task"
 private const val MaxImageSide = 2048
 
 private const val CropMarginRatio = 0.1f
@@ -59,6 +51,15 @@ internal class ExtractedObject(
 /** 2차 분할에서 객체나 배경의 위치를 모델에 알려 주는 점. */
 private class Hint(val point: ImagePoint, val isPositive: Boolean)
 
+/** 사진 전체에서 찾은 결과. */
+private sealed interface CoarseResult {
+    /** 확대해도 나아지지 않아 그대로 쓰는 마스크. */
+    class Final(val mask: Mask) : CoarseResult
+
+    /** [crop]을 확대해 한 번 더 찾는다. */
+    class NeedsRefinement(val crop: PixelRect, val hints: List<Hint>) : CoarseResult
+}
+
 /**
  * 가리킨 객체를 찾아 잘라 낸다.
  *
@@ -67,18 +68,18 @@ private class Hint(val point: ImagePoint, val isPositive: Boolean)
 internal class ObjectExtractor @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : AutoCloseable {
-    // 태스크는 setImage 상태를 가지며 동시 호출을 보장하지 않으므로 한 번에 하나씩 실행한다.
+    // 모델을 겹쳐 올리지 않도록 한 번에 하나씩 실행한다.
     private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
 
-    // 1차와 2차 분할이 함께 사용하는 테스크.
-    private var segmenter: InteractiveSegmenter? = null
+    private val model = SegmentationModel(context = context)
 
     private var backdropImage: Bitmap? = null
     private var backdrop: Backdrop? = null
     private var pieces: Pieces? = null
 
-    // segmenter가 마지막으로 분석한 이미지. 2차 분할을 하면 사진에서 잘라 낸 영역으로 바뀐다.
-    private var analyzedImage: Bitmap? = null
+    // prepare에서 미리 구한 사진 전체의 특징. 2차 분할과 메모리가 겹치지 않도록 한 번 쓰면 놓는다.
+    private var preparedImage: Bitmap? = null
+    private var preparedFeatures: ImageFeatures? = null
 
     /** EXIF 방향을 적용하고 긴 변을 [MaxImageSide] 이하로 줄여 읽는다. */
     suspend fun loadImage(imageUri: String): Bitmap = withContext(context = Dispatchers.IO) {
@@ -94,7 +95,7 @@ internal class ObjectExtractor @Inject constructor(
                 )
             }
         }
-        // MediaPipe는 ARGB_8888 비트맵만 받는다.
+        // 다른 형식은 픽셀을 읽을 때마다 변환해야 하므로 ARGB_8888로 통일한다.
         if (bitmap.config == Bitmap.Config.ARGB_8888) {
             bitmap
         } else {
@@ -108,11 +109,13 @@ internal class ObjectExtractor @Inject constructor(
             val backdrop = backdropOf(image = image)
             ensureActive()
             if (backdrop.kind == BackdropKind.Complex) {
-                analyzedSegmenter(image = image)
+                // 분석에 실패했을 때 이전 사진의 특징이 새 사진의 것으로 남지 않도록 먼저 비운다.
+                preparedImage = null
+                preparedFeatures = null
+                preparedFeatures = model.analyze(image = image)
+                preparedImage = image
             } else {
                 piecesOf(backdrop = backdrop)
-                ensureActive()
-                if (backdrop.kind != BackdropKind.Transparent) preparedSegmenter()
             }
         }
     }
@@ -132,11 +135,10 @@ internal class ObjectExtractor @Inject constructor(
         }
 
     override fun close() {
-        // 진행 중인 추론이 끝난 뒤에 네이티브 자원을 해제한다.
+        // 진행 중인 추론이 끝난 뒤에 비운다.
         CoroutineScope(context = dispatcher).launch {
-            segmenter?.close()
-            segmenter = null
-            analyzedImage = null
+            preparedImage = null
+            preparedFeatures = null
         }
     }
 
@@ -165,19 +167,11 @@ internal class ObjectExtractor @Inject constructor(
     private fun piecesOf(backdrop: Backdrop): Pieces =
         pieces ?: backdrop.objects.toPieces().also { pieces = it }
 
-    private fun preparedSegmenter(): InteractiveSegmenter =
-        segmenter ?: createSegmenter().also { segmenter = it }
-
-    /** [image]의 분석을 마친 태스크. */
-    private fun analyzedSegmenter(image: Bitmap): InteractiveSegmenter {
-        val segmenter = preparedSegmenter()
-        if (analyzedImage !== image) {
-            // 분석에 실패하면 이전 이미지의 결과를 쓰지 않도록 먼저 비운다.
-            analyzedImage = null
-            segmenter.analyze(image = image)
-            analyzedImage = image
-        }
-        return segmenter
+    private fun takeFeatures(image: Bitmap): ImageFeatures {
+        val features = preparedFeatures.takeIf { preparedImage === image }
+        preparedImage = null
+        preparedFeatures = null
+        return features ?: model.analyze(image = image)
     }
 
     /** 배경을 뺀 조각 중 가리킨 것을 고르고, 한 물체이면 모델로 경계를 다듬는다. */
@@ -190,67 +184,70 @@ internal class ObjectExtractor @Inject constructor(
         ensureActive()
         val labels = pieces.select(prompt = prompt)
         if (labels.isEmpty()) return null
-        val selected = pieces.toMask(selected = labels)
         if (backdrop.kind == BackdropKind.Transparent || !pieces.isSingleObject(selected = labels)) {
-            return selected
+            return pieces.toMask(selected = labels)
         }
 
-        val crop = selected.objectBounds()?.expand(
+        fun PixelRect.withMargin(): PixelRect = expand(
             ratio = ColorCropMarginRatio,
             imageWidth = image.width,
             imageHeight = image.height,
-        ) ?: return null
-        val refined = refineFromColor(image = image, crop = crop, selected = selected)
+        )
+
+        val crop = pieces.boundsOf(selected = labels).withMargin()
+        val refined = refineFromColor(image = image, crop = crop, pieces = pieces, labels = labels)
         // 흰 배경의 흰 접시처럼 색으로 놓친 부분이 크면 영역 끝에서 잘리므로 한 번만 넓혀 다시 한다.
-        val widerCrop = refined.objectBounds()
+        val clipped = refined.objectBounds()
+            ?.let {
+                PixelRect(
+                    left = it.left + crop.left,
+                    top = it.top + crop.top,
+                    right = it.right + crop.left,
+                    bottom = it.bottom + crop.top,
+                )
+            }
             ?.takeIf {
                 it.isClippedBy(rect = crop, imageWidth = image.width, imageHeight = image.height)
             }
-            ?.expand(
-                ratio = ColorCropMarginRatio,
-                imageWidth = image.width,
-                imageHeight = image.height,
-            )
-            ?: return refined
+            ?: return refined.placeAt(rect = crop, width = image.width, height = image.height)
         ensureActive()
-        return refineFromColor(image = image, crop = widerCrop, selected = selected)
+        val widerCrop = clipped.withMargin()
+        return refineFromColor(image = image, crop = widerCrop, pieces = pieces, labels = labels)
+            .placeAt(rect = widerCrop, width = image.width, height = image.height)
     }
 
-    /** @return 사진 크기의 마스크 */
-    private fun refineFromColor(image: Bitmap, crop: PixelRect, selected: Mask): Mask {
-        val inner = selected.innerPoints(rect = crop, gridSize = ColorHintGridSize)
+    /** @return [crop] 크기의 마스크 */
+    private fun refineFromColor(
+        image: Bitmap,
+        crop: PixelRect,
+        pieces: Pieces,
+        labels: Set<Int>,
+    ): Mask {
+        // 사진 크기의 마스크는 모델을 실행하는 동안 들고 있지 않도록 변수에 담지 않는다.
+        val (inner, backdropPoints) = pieces.toMask(selected = labels).let {
+            it.innerPoints(rect = crop, gridSize = ColorHintGridSize) to
+                    it.backdropPoints(crop = crop)
+        }
         val hints = inner.map { it.toHint(crop = crop, isPositive = true) } +
-                selected.backdropPoints(crop = crop)
-                    .map { it.toHint(crop = crop, isPositive = false) }
+                backdropPoints.map { it.toHint(crop = crop, isPositive = false) }
         return segmentCrop(image = image, crop = crop, strokes = hints.map { it.toStroke() })
             .keepSelected(seeds = inner.mapNotNull { it.relativeTo(rect = crop) })
             .fillHoles()
-            .placeAt(rect = crop, width = image.width, height = image.height)
     }
 
     /** 사진 전체에서 모델로 찾고, 찾은 영역을 확대해 한 번 더 찾는다. */
     private fun CoroutineScope.findWithModel(image: Bitmap, prompt: Prompt): Mask? {
         val seeds = prompt.seeds(imageWidth = image.width, imageHeight = image.height)
-        val stroke = prompt.toStroke(
-            points = prompt.densePoints(imageWidth = image.width, imageHeight = image.height),
-        )
-        val coarse = analyzedSegmenter(image = image)
-            .segment(image = image, strokes = listOf(element = stroke))
-            .keepSelected(seeds = seeds)
+        // 1차 마스크와 특징은 findCoarsely 안에서만 들고 있어, 2차 분할 전에 회수될 수 있다.
+        val coarse = findCoarsely(image = image, prompt = prompt, seeds = seeds) ?: return null
         ensureActive()
-
-        val crop = (coarse.objectBounds() ?: return null)
-            .include(prompt = prompt, imageWidth = image.width, imageHeight = image.height)
-            .expand(ratio = CropMarginRatio, imageWidth = image.width, imageHeight = image.height)
-        if (crop.area > image.width.toLong() * image.height * MaxCropAreaRatio) {
-            return coarse.fillHoles()
+        val (crop, hints) = when (coarse) {
+            is CoarseResult.Final -> return coarse.mask
+            is CoarseResult.NeedsRefinement -> coarse.crop to coarse.hints
         }
 
-        // 자른 영역을 거의 채운 올가미는 배경까지 고르기 쉬우므로 점으로 바꾼다.
-        // 탭과 칠하기는 1차에서 객체 일부를 놓칠 수 있어, 배경 힌트는 올가미에만 쓴다.
-        val isLasso = prompt is Prompt.Lasso
-        val hints = hintsFrom(mask = coarse, crop = crop, isBackgroundIncluded = isLasso)
-        val cropStroke = if (isLasso) null else prompt.toStrokeIn(crop = crop, image = image)
+        val cropStroke =
+            if (prompt is Prompt.Lasso) null else prompt.toStrokeIn(crop = crop, image = image)
         return segmentCrop(
             image = image,
             crop = crop,
@@ -261,18 +258,48 @@ internal class ObjectExtractor @Inject constructor(
             .placeAt(rect = crop, width = image.width, height = image.height)
     }
 
-    /** @return [crop] 크기의 마스크 */
-    private fun segmentCrop(image: Bitmap, crop: PixelRect, strokes: List<Stroke>): Mask {
-        val cropped = Bitmap.createBitmap(image, crop.left, crop.top, crop.width, crop.height)
-        return analyzedSegmenter(image = cropped).segment(image = cropped, strokes = strokes)
+    /** @return 객체를 찾지 못하면 null */
+    private fun findCoarsely(
+        image: Bitmap,
+        prompt: Prompt,
+        seeds: List<PixelPoint>,
+    ): CoarseResult? {
+        val stroke = prompt.toStroke(
+            points = prompt.densePoints(imageWidth = image.width, imageHeight = image.height),
+        )
+        val coarse = model.segment(
+            features = takeFeatures(image = image),
+            strokes = listOf(element = stroke),
+            width = image.width,
+            height = image.height,
+        ).keepSelected(seeds = seeds)
+        val crop = (coarse.objectBounds() ?: return null)
+            .include(prompt = prompt, imageWidth = image.width, imageHeight = image.height)
+            .expand(ratio = CropMarginRatio, imageWidth = image.width, imageHeight = image.height)
+        if (crop.area > image.width.toLong() * image.height * MaxCropAreaRatio) {
+            return CoarseResult.Final(mask = coarse.fillHoles())
+        }
+
+        // 자른 영역을 거의 채운 올가미는 배경까지 고르기 쉬우므로 점으로 바꾼다.
+        // 탭과 칠하기는 1차에서 객체 일부를 놓칠 수 있어, 배경 힌트는 올가미에만 쓴다.
+        return CoarseResult.NeedsRefinement(
+            crop = crop,
+            hints = hintsFrom(
+                mask = coarse,
+                crop = crop,
+                isBackgroundIncluded = prompt is Prompt.Lasso,
+            ),
+        )
     }
 
-    private fun createSegmenter(): InteractiveSegmenter {
-        val options = InteractiveSegmenterOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetPath(ModelAssetPath).build())
-            .build()
-        return InteractiveSegmenter.createFromOptions(context, options)
-    }
+    /** @return [crop] 크기의 마스크 */
+    private fun segmentCrop(image: Bitmap, crop: PixelRect, strokes: List<Stroke>): Mask =
+        model.segment(
+            features = model.analyze(image = image, area = crop),
+            strokes = strokes,
+            width = crop.width,
+            height = crop.height,
+        )
 }
 
 private fun hintsFrom(
@@ -352,37 +379,15 @@ private fun PixelPoint.relativeTo(rect: PixelRect): PixelPoint? =
         null
     }
 
-private fun Prompt.toStroke(points: List<ImagePoint>): Stroke = strokeOf(
-    brushMode = if (this is Prompt.Lasso) Stroke.BrushMode.LASSO else Stroke.BrushMode.POSITIVE,
+private fun Prompt.toStroke(points: List<ImagePoint>): Stroke = Stroke(
+    brush = if (this is Prompt.Lasso) Brush.Lasso else Brush.Include,
     points = points,
 )
 
-private fun Hint.toStroke(): Stroke = strokeOf(
-    brushMode = if (isPositive) Stroke.BrushMode.POSITIVE else Stroke.BrushMode.NEGATIVE,
+private fun Hint.toStroke(): Stroke = Stroke(
+    brush = if (isPositive) Brush.Include else Brush.Exclude,
     points = listOf(element = point),
 )
-
-private fun strokeOf(brushMode: Stroke.BrushMode, points: List<ImagePoint>): Stroke =
-    Stroke.builder()
-        .setBrushMode(brushMode)
-        .setPoints(points.map { NormalizedKeypoint.create(it.x, it.y) })
-        .setCompleted(true)
-        .build()
-
-private fun InteractiveSegmenter.analyze(image: Bitmap) {
-    // 입력 MPImage를 close하면 원본 비트맵이 recycle되므로 닫지 않는다.
-    setImage(BitmapImageBuilder(image).build())
-}
-
-private fun InteractiveSegmenter.segment(image: Bitmap, strokes: List<Stroke>): Mask =
-    segment(strokes).use { output ->
-        check(value = output.width == image.width && output.height == image.height) {
-            "마스크와 이미지 크기가 다르다."
-        }
-        val values = FloatArray(size = image.width * image.height)
-        ByteBufferExtractor.extract(output).asFloatBuffer().get(values)
-        Mask(width = image.width, height = image.height, values = values)
-    }
 
 /** @return 마스크에 객체가 없으면 null */
 private fun cutOut(image: Bitmap, mask: Mask, prompt: Prompt): ExtractedObject? {
