@@ -3,6 +3,7 @@ package com.hachiware.scoop.data.sticker.repository
 import com.hachiware.scoop.data.sticker.remote.InventoryStickerApi
 import com.hachiware.scoop.data.sticker.remote.StickerResponse
 import com.hachiware.scoop.data.sticker.remote.StickerSaveRequest
+import com.hachiware.scoop.data.sticker.remote.StickerSavedResponse
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,6 +36,8 @@ class SavedStickerRepositoryTest {
             requestedSorts += sort
             return emptyList()
         }
+
+        override suspend fun isStickerSaved(stickerId: Long) = StickerSavedResponse(saved = false)
 
         override suspend fun saveSticker(request: StickerSaveRequest) = Unit
 
