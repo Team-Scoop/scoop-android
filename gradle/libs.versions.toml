@@ -87,10 +87,6 @@ junit = "4.13.2"
 # https://developer.android.com/jetpack/androidx/releases/profileinstaller
 profileInstaller = "1.4.1"
 
-# MediaPipe Tasks
-# https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter/android
-mediapipeTasks = "1.5.0"
-
 # LiteRT
 # https://ai.google.dev/edge/litert
 litert = "2.4.2"
@@ -203,10 +199,6 @@ junit = { module = "junit:junit", version.ref = "junit" }
 # ProfileInstaller
 # https://developer.android.com/jetpack/androidx/releases/profileinstaller
 profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileInstaller" }
-
-# MediaPipe Tasks
-# https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter/android
-mediapipe-tasks-vision = { module = "com.google.mediapipe:tasks-vision", version.ref = "mediapipeTasks" }
 
 # LiteRT
 # https://ai.google.dev/edge/litert
