@@ -11,6 +11,7 @@ import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.ObserveUsageCountsUseCase
 import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.RemoveSavedStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
@@ -63,6 +64,7 @@ internal class ArchiveViewModel @Inject constructor(
     private val getArchivedTemplates: GetArchivedTemplatesUseCase,
     private val removeArchivedTemplates: RemoveArchivedTemplatesUseCase,
     private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
+    observeUsageCounts: ObserveUsageCountsUseCase,
     private val recordUsage: RecordUsageUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
     initialState = ArchiveUiState(),
@@ -82,6 +84,13 @@ internal class ArchiveViewModel @Inject constructor(
             } catch (exception: IOException) {
                 Log.w("ArchiveViewModel", "정렬 기준을 읽지 못해 최근 순으로 보여 준다.", exception)
             }
+        }
+        viewModelScope.launch {
+            observeUsageCounts()
+                .catch { exception ->
+                    Log.w("ArchiveViewModel", "사용 횟수를 읽지 못해 자주 쓴 순도 최근 순으로 보여 준다.", exception)
+                }
+                .collect { usageCounts -> sendEvent(event = ArchiveEvent.UsageCountsChanged(usageCounts = usageCounts)) }
         }
         viewModelScope.launch {
             sortOrdersJob.join()

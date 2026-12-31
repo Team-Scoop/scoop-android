@@ -5,6 +5,7 @@ import com.hachiware.scoop.domain.archive.model.ArchiveSortOrders
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.sticker.model.Usage
+import com.hachiware.scoop.domain.sticker.model.UsageCounts
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
@@ -75,6 +76,8 @@ internal sealed interface ArchiveEvent {
         val stickers: List<SavedSticker>,
         val query: ArchiveListQuery,
     ) : ArchiveEvent
+
+    data class UsageCountsChanged(val usageCounts: UsageCounts) : ArchiveEvent
 
     data class MyStickersChanged(val stickers: List<MySticker>) : ArchiveEvent
 

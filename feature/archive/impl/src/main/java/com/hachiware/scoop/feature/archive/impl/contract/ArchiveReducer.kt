@@ -197,6 +197,10 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        is ArchiveEvent.UsageCountsChanged -> ReducerResult(
+            newState = currentState.copy(usageCounts = event.usageCounts),
+        )
+
         is ArchiveEvent.MyStickersChanged -> ReducerResult(
             newState = currentState.withMyStickers(stickers = event.stickers),
         )
