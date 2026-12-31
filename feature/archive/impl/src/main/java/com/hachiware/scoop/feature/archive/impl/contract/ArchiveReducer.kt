@@ -77,7 +77,7 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         is ArchiveEvent.StickerUseClicked -> ReducerResult(
             newState = if (currentState.canUseStickers) {
-                currentState.copy(stickerUse = ArchiveStickerUse.Preparing(stickers = event.stickers))
+                currentState.copy(stickerUse = ArchiveStickerUse.Preparing(stickers = event.stickers, usage = event.usage))
             } else {
                 currentState
             },

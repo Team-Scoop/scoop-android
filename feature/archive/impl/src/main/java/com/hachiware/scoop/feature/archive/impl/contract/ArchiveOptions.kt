@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 
 /** 보관함 상단에서 고르는 탭. */
@@ -29,8 +30,11 @@ internal data class ArchiveDeletion(
 internal sealed interface ArchiveStickerUse {
     data object Idle : ArchiveStickerUse
 
-    /** 편집기에 넘길 [stickers]의 이미지 파일을 준비하고 있다. */
-    data class Preparing(val stickers: List<ArchiveStickerItem>) : ArchiveStickerUse
+    /** 편집기에 넘길 [stickers]의 이미지 파일을 준비하고 있다. 꾸밀 사진까지 고르면 [usage]를 센다. */
+    data class Preparing(
+        val stickers: List<ArchiveStickerItem>,
+        val usage: Usage,
+    ) : ArchiveStickerUse
 
     data object PickingPhoto : ArchiveStickerUse
 

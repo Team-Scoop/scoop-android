@@ -7,9 +7,11 @@ import com.hachiware.scoop.core.ui.network.retryOnNetworkError
 import com.hachiware.scoop.domain.archive.usecase.GetArchiveSortOrdersUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveStickerSortOrderUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveTemplateSortOrderUseCase
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.RemoveSavedStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
@@ -61,6 +63,7 @@ internal class ArchiveViewModel @Inject constructor(
     private val getArchivedTemplates: GetArchivedTemplatesUseCase,
     private val removeArchivedTemplates: RemoveArchivedTemplatesUseCase,
     private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
+    private val recordUsage: RecordUsageUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
@@ -175,8 +178,13 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    fun onStickerUseClick(stickers: List<ArchiveStickerItem>) {
-        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers))
+    fun onStickerUseClick(stickers: List<ArchiveStickerItem>, usage: Usage) {
+        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers, usage = usage))
+    }
+
+    /** 클립보드에 복사하거나 꾸밀 사진을 고르면 사용한 것으로 센다. */
+    fun onUsed(usage: Usage) {
+        viewModelScope.launch { recordUsage(usage = usage) }
     }
 
     fun onCreateStickerClick() {

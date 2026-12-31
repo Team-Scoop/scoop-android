@@ -44,6 +44,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
@@ -101,11 +102,11 @@ internal fun ArchiveScreen(
     onItemClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onItemLongClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onPreviewDismiss: () -> Unit = {},
-    onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
-    onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
+    onStickerCopyClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
+    onStickerUseClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
     onCreateStickerClick: () -> Unit = {},
     onTemplateDetailClose: () -> Unit = {},
-    onTemplateUseClick: (List<ArchivedTemplateSticker>) -> Unit = {},
+    onTemplateUseClick: (templateId: Long, stickers: List<ArchivedTemplateSticker>) -> Unit = { _, _ -> },
     onSelectAllClick: () -> Unit = {},
     onSelectionCancel: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -387,13 +388,17 @@ internal fun ArchiveScreen(
         }.firstOrNull { sticker -> sticker.key == previewKey }
     }
     if (previewSticker != null) {
+        val previewUsage = when (uiState.stickerFilter) {
+            ArchiveStickerFilter.Saved -> Usage.CatalogSticker(stickerId = previewSticker.key.toLong())
+            ArchiveStickerFilter.Mine -> Usage.MySticker(stickerId = previewSticker.key)
+        }
         ArchiveStickerPreviewSheet(
             name = previewSticker.name,
             isStickerCopied = uiState.isStickerCopied,
             canUseSticker = uiState.canUseStickers,
             isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
-            onCopyClick = { onStickerCopyClick(previewSticker) },
-            onUseClick = { onStickerUseClick(previewSticker) },
+            onCopyClick = { onStickerCopyClick(previewSticker, previewUsage) },
+            onUseClick = { onStickerUseClick(previewSticker, previewUsage) },
             onDismissRequest = onPreviewDismiss,
         ) { modifier ->
             AsyncImage(

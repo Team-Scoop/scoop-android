@@ -102,7 +102,7 @@ internal fun SharedTransitionScope.ArchiveTemplateDetail(
     canUseStickers: Boolean,
     isStickerLoadFailed: Boolean,
     onCloseClick: () -> Unit,
-    onUseClick: (List<ArchivedTemplateSticker>) -> Unit,
+    onUseClick: (templateId: Long, stickers: List<ArchivedTemplateSticker>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedContent(
@@ -121,7 +121,7 @@ internal fun SharedTransitionScope.ArchiveTemplateDetail(
                 canUseStickers = canUseStickers,
                 isStickerLoadFailed = isStickerLoadFailed,
                 onCloseClick = onCloseClick,
-                onUseClick = onUseClick,
+                onUseClick = { stickers -> onUseClick(target.id, stickers) },
             )
         }
     }
@@ -377,7 +377,7 @@ private fun ArchiveTemplateDetailPreview() {
             canUseStickers = true,
             isStickerLoadFailed = false,
             onCloseClick = {},
-            onUseClick = {},
+            onUseClick = { _, _ -> },
         )
     }
 }

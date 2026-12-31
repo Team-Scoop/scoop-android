@@ -4,6 +4,7 @@ import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrders
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
@@ -33,7 +34,10 @@ internal sealed interface ArchiveEvent {
 
     data object StickerCopiedToastExpired : ArchiveEvent
 
-    data class StickerUseClicked(val stickers: List<ArchiveStickerItem>) : ArchiveEvent
+    data class StickerUseClicked(
+        val stickers: List<ArchiveStickerItem>,
+        val usage: Usage,
+    ) : ArchiveEvent
 
     data object CreateStickerClicked : ArchiveEvent
 

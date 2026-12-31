@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,10 @@ class ArchiveReducerStickerUseTest {
         val state = preparing.reduce(event = useClicked(key = "2"))
 
         assertEquals(preparing, state)
+        assertEquals(
+            Usage.CatalogSticker(stickerId = 1L),
+            (state.stickerUse as ArchiveStickerUse.Preparing).usage,
+        )
         assertFalse(state.canUseStickers)
     }
 
@@ -85,6 +90,7 @@ class ArchiveReducerStickerUseTest {
                 contentDescription = ""
             )
         ),
+        usage = Usage.CatalogSticker(stickerId = key.toLong()),
     )
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
