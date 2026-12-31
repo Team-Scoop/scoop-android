@@ -11,10 +11,13 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
@@ -62,6 +65,8 @@ internal class EditViewModel @AssistedInject constructor(
     private val getArchivedTemplatesUseCase: GetArchivedTemplatesUseCase,
     private val getTemplatesByMoodsUseCase: GetTemplatesByMoodsUseCase,
     private val getTemplateStickerPlacementsUseCase: GetTemplateStickerPlacementsUseCase,
+    private val getTemplateDetailStickersUseCase: GetTemplateDetailStickersUseCase,
+    private val recordUsageUseCase: RecordUsageUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
     initialState = EditUiState(
@@ -213,6 +218,27 @@ internal class EditViewModel @AssistedInject constructor(
 
     fun cancelRemoteStickers() {
         remoteStickerJobs.cancelChildren()
+    }
+
+    fun recordStickerUsage(usage: Usage) {
+        viewModelScope.launch { recordUsageUseCase(usage = usage) }
+    }
+
+    /** 배치 응답에는 스티커 ID가 없어 따로 조회한다. 조회하지 못하면 템플릿만 센다. */
+    fun recordTemplateUsage(templateId: Long) {
+        viewModelScope.launch {
+            val stickerIds = try {
+                retryOnNetworkError(maxRetries = UserActionMaxRetries) {
+                    getTemplateDetailStickersUseCase(templateId = templateId)
+                }.map { sticker -> sticker.id }.toSet()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("EditViewModel", "템플릿에 포함된 스티커를 몰라 템플릿만 센다.", exception)
+                emptySet()
+            }
+            recordUsageUseCase(usage = Usage.Template(templateId = templateId, stickerIds = stickerIds))
+        }
     }
 
     fun loadPhotoColors(imageUri: String) {

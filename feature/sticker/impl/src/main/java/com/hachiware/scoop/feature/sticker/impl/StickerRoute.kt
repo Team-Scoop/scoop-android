@@ -211,6 +211,7 @@ internal fun StickerTabStickerDetailRoute(
     var saveSnackbarType by remember { mutableStateOf(value = ScoopToastType.Success) }
     val launchPhotoPicker = rememberPhotoPickerLauncher(
         onPicked = { imageUri ->
+            viewModel.onStickerUsed()
             val stickerUrl = pendingStickerUrl
             if (!stickerUrl.isNullOrBlank()) {
                 onUseInStickerUrlClick(imageUri, stickerUrl)
@@ -267,6 +268,7 @@ internal fun StickerTabStickerDetailRoute(
                     else -> false
                 }
                 if (copied) {
+                    viewModel.onStickerUsed()
                     copyToastTrigger++
                 }
             }

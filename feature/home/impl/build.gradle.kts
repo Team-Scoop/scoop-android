@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain:sticker"))
     implementation(project(":domain:template"))
     implementation(project(":feature:home:api"))
 

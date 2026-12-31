@@ -1,5 +1,6 @@
 package com.hachiware.scoop.feature.edit.impl.contract
 
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 
 internal sealed interface EditSideEffect {
@@ -10,6 +11,8 @@ internal sealed interface EditSideEffect {
     data object CancelTemplateStickers : EditSideEffect
     data class LoadRemoteSticker(val stickerKey: String) : EditSideEffect
     data object CancelRemoteStickers : EditSideEffect
+    data class RecordStickerUsage(val usage: Usage) : EditSideEffect
+    data class RecordTemplateUsage(val templateId: Long) : EditSideEffect
     data object NavigateBack : EditSideEffect
     data class SaveImage(val export: EditExport) : EditSideEffect
     data class OpenImage(val imageUri: String) : EditSideEffect

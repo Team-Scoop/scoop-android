@@ -111,6 +111,7 @@ internal fun HomeTabTemplateDetailRoute(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             if (uri != null) {
+                viewModel.onTemplateUsed()
                 onUseInTemplateClick(uri.toString(), pendingStickerUrls)
             }
         },

@@ -2,6 +2,8 @@ package com.hachiware.scoop.feature.home.impl
 
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
+import com.hachiware.scoop.domain.sticker.model.Usage
+import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateSavedUseCase
 import com.hachiware.scoop.domain.template.usecase.RemoveArchivedTemplatesUseCase
@@ -26,6 +28,7 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
     private val getTemplateSavedUseCase: GetTemplateSavedUseCase,
     private val saveArchivedTemplateUseCase: SaveArchivedTemplateUseCase,
     private val removeArchivedTemplatesUseCase: RemoveArchivedTemplatesUseCase,
+    private val recordUsageUseCase: RecordUsageUseCase,
 ) : BaseViewModel<HomeTabTemplateDetailUiState, HomeTabTemplateDetailEvent, HomeTabTemplateDetailSideEffect>(
     initialState = HomeTabTemplateDetailUiState(
         templateId = key.templateId,
@@ -77,6 +80,15 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
             } finally {
                 isBookmarkRequestInFlight = false
             }
+        }
+    }
+
+    /** 꾸밀 사진을 고르면 템플릿과 포함된 스티커를 사용한 것으로 센다. */
+    fun onTemplateUsed() {
+        if (key.templateId <= 0L) return
+        val stickerIds = uiState.value.stickers.map { sticker -> sticker.id }.toSet()
+        viewModelScope.launch {
+            recordUsageUseCase(usage = Usage.Template(templateId = key.templateId, stickerIds = stickerIds))
         }
     }
 

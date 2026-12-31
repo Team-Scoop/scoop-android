@@ -3,6 +3,9 @@ package com.hachiware.scoop.feature.edit.impl.contract
 import com.hachiware.scoop.core.common.mvi.Reducer
 import com.hachiware.scoop.core.common.mvi.ReducerResult
 import com.hachiware.scoop.domain.edit.model.EditHistory
+import com.hachiware.scoop.domain.sticker.model.Usage
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerFilePath
+import com.hachiware.scoop.feature.edit.impl.sticker.stickerUrl
 
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
@@ -94,6 +97,9 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                     selectedStickerId = null,
                     applyingTemplateId = null,
                 ),
+                sideEffects = listOf(
+                    element = EditSideEffect.RecordTemplateUsage(templateId = event.templateId),
+                ),
             )
         }
 
@@ -117,6 +123,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
 
         is EditEvent.StickerAdded -> ReducerResult(
             newState = currentState.withStickerAdded(stickerKey = event.stickerKey),
+            sideEffects = currentState.recordStickerUsage(stickerKey = event.stickerKey),
         )
 
         // 이미지를 받지 못한 스티커가 보이지 않는 채로 놓이지 않도록, 받은 뒤에 놓는다.
@@ -136,6 +143,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                 newState = currentState.withStickerAdded(stickerKey = event.stickerKey).copy(
                     pendingStickerKeys = currentState.pendingStickerKeys - event.stickerKey,
                 ),
+                sideEffects = currentState.recordStickerUsage(stickerKey = event.stickerKey),
             )
         }
 
@@ -356,6 +364,22 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
             history = history.commit(next = document.addSticker(stickerKey = stickerKey)),
             selectedStickerId = document.nextStickerId,
         )
+    }
+
+    /** 앱에 담긴 스티커는 보관함에 없으므로 세지 않는다. */
+    private fun EditUiState.recordStickerUsage(stickerKey: String): List<EditSideEffect> {
+        val url = stickerUrl(stickerKey = stickerKey)
+        val path = stickerFilePath(stickerKey = stickerKey)
+        val usage = when {
+            url != null -> savedStickers.firstOrNull { sticker -> sticker.imageUrl == url }
+                ?.let { sticker -> Usage.CatalogSticker(stickerId = sticker.id) }
+
+            path != null -> myStickers.firstOrNull { sticker -> sticker.imagePath == path }
+                ?.let { sticker -> Usage.MySticker(stickerId = sticker.id) }
+
+            else -> null
+        } ?: return emptyList()
+        return listOf(element = EditSideEffect.RecordStickerUsage(usage = usage))
     }
 
     /** 늦게 도착한 템플릿이나 스티커가 다시 실행할 기록을 지우지 않도록 받는 중인 것을 취소한다. */
