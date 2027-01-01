@@ -84,9 +84,8 @@ internal class HomeTabTemplateDetailViewModel @AssistedInject constructor(
     }
 
     /** 꾸밀 사진을 고르면 템플릿과 포함된 스티커를 사용한 것으로 센다. */
-    fun onTemplateUsed() {
+    fun onTemplateUsed(stickerIds: Set<Long>) {
         if (key.templateId <= 0L) return
-        val stickerIds = uiState.value.stickers.map { sticker -> sticker.id }.toSet()
         viewModelScope.launch {
             recordUsageUseCase(usage = Usage.Template(templateId = key.templateId, stickerIds = stickerIds))
         }

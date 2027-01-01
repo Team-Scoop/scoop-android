@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,7 +103,8 @@ internal fun HomeTabTemplateDetailRoute(
     onUseInTemplateClick: (String, List<String>) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingStickerUrls by remember { mutableStateOf<List<String>>(value = emptyList()) }
+    var pendingStickerUrls by rememberSaveable { mutableStateOf<List<String>>(value = emptyList()) }
+    var pendingStickerIds by rememberSaveable { mutableStateOf<List<Long>>(value = emptyList()) }
     var snackbarTrigger by remember { mutableIntStateOf(value = 0) }
     var saveSnackbarMessage by remember { mutableStateOf<String?>(value = null) }
     var saveSnackbarType by remember { mutableStateOf(value = ScoopToastType.Success) }
@@ -111,9 +113,13 @@ internal fun HomeTabTemplateDetailRoute(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             if (uri != null) {
-                viewModel.onTemplateUsed()
                 onUseInTemplateClick(uri.toString(), pendingStickerUrls)
+                if (pendingStickerUrls.isNotEmpty()) {
+                    viewModel.onTemplateUsed(stickerIds = pendingStickerIds.toSet())
+                }
             }
+            pendingStickerUrls = emptyList()
+            pendingStickerIds = emptyList()
         },
     )
 
@@ -137,8 +143,10 @@ internal fun HomeTabTemplateDetailRoute(
         onCloseClick = onCloseClick,
         onStickerClick = onStickerClick,
         onBookmarkClick = viewModel::onBookmarkClick,
-        onUseInTemplateClick = { stickerUrls ->
-            pendingStickerUrls = stickerUrls
+        onUseInTemplateClick = {
+            val stickers = uiState.stickers.filter { sticker -> sticker.stickerUrl.isNotBlank() }
+            pendingStickerUrls = stickers.map { sticker -> sticker.stickerUrl }
+            pendingStickerIds = stickers.map { sticker -> sticker.id }
             photoPicker.launch(
                 input = PickVisualMediaRequest(
                     mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
