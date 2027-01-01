@@ -85,7 +85,7 @@ class ArchiveReducerTemplateDetailTest {
         val before = templateTab.templatesQuery
         val synced = templateTab
             .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.Template, key = "1"))
-            .reduce(event = ArchiveEvent.DeleteClicked(deletionId = 1))
+            .reduce(event = ArchiveEvent.DeleteClicked)
             .reduce(event = ArchiveEvent.DeletionExpired(deletionId = 1))
             .reduce(event = ArchiveEvent.DeletionSynced(list = ArchiveList.Template, keys = setOf(element = "1")))
         val stale = ArchiveEvent.TemplatesLoaded(templates = templateTab.templates, query = before)
@@ -160,7 +160,7 @@ class ArchiveReducerTemplateDetailTest {
     }
 
     private fun templateSortOrderChanged(sortOrder: ArchiveSortOrder): ArchiveEvent =
-        ArchiveEvent.SortOrderChanged(tab = ArchiveTab.Template, sortOrder = sortOrder)
+        ArchiveEvent.SortOrderChanged(sortOrder = sortOrder)
 
     private fun ArchiveUiState.reduce(event: ArchiveEvent): ArchiveUiState =
         reducer.reduce(currentState = this, event = event).newState

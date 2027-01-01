@@ -44,7 +44,6 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
-import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
@@ -68,6 +67,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
 import com.hachiware.scoop.feature.archive.impl.component.CreateStickerButton
 import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
 import com.hachiware.scoop.feature.archive.impl.component.sortLabel
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
@@ -96,26 +96,9 @@ private val ArchiveUiState.headerLeading: HeaderLeading
 @Composable
 internal fun ArchiveScreen(
     uiState: ArchiveUiState,
+    sendEvent: (ArchiveEvent) -> Unit,
+    onStickerCopyClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit,
     topBarTitleProgress: () -> Float = { 1f },
-    onTabClick: (ArchiveTab) -> Unit = {},
-    onStickerFilterClick: (ArchiveStickerFilter) -> Unit = {},
-    onSortClick: () -> Unit = {},
-    onSortOrderSelect: (ArchiveSortOrder) -> Unit = {},
-    onSortDismiss: () -> Unit = {},
-    onItemClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
-    onItemLongClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
-    onPreviewDismiss: () -> Unit = {},
-    onStickerCopyClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
-    onStickerUseClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
-    onCreateStickerClick: () -> Unit = {},
-    onTemplateDetailClose: () -> Unit = {},
-    onTemplateUseClick: (templateId: Long, stickers: List<ArchivedTemplateSticker>) -> Unit = { _, _ -> },
-    onSelectAllClick: () -> Unit = {},
-    onSelectionCancel: () -> Unit = {},
-    onDeleteClick: () -> Unit = {},
-    onDeleteDismiss: () -> Unit = {},
-    onDeleteConfirm: () -> Unit = {},
-    onDeleteUndo: () -> Unit = {},
 ) {
     // 탭이나 필터를 오가도 각 목록의 스크롤 위치를 지킨다.
     val savedStickerGridState = rememberLazyGridState()
@@ -202,7 +185,7 @@ internal fun ArchiveScreen(
                     modifier = Modifier.navSharedElement(key = BrandTopBarSharedKey),
                     titleProgress = topBarTitleProgress,
                     actionText = if (uiState.isSelectionMode) "취소" else null,
-                    onActionClick = onSelectionCancel,
+                    onActionClick = { sendEvent(ArchiveEvent.SelectionCancelled) },
                 )
             },
             containerColor = ScoopColors.bgBase,
@@ -215,7 +198,7 @@ internal fun ArchiveScreen(
                 ) {
                     ArchiveTabRow(
                         selectedTab = uiState.selectedTab,
-                        onTabClick = onTabClick,
+                        onTabClick = { tab -> sendEvent(ArchiveEvent.TabClicked(tab = tab)) },
                     )
 
                     VerticalSpacer(height = ScoopSpacing.spacing16)
@@ -223,7 +206,7 @@ internal fun ArchiveScreen(
                     // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
                     ArchiveListHeader(
                         sortLabel = sortLabel(list = uiState.visibleList, sortOrder = uiState.sortOrder),
-                        onSortClick = onSortClick,
+                        onSortClick = { sendEvent(ArchiveEvent.SortClicked) },
                     ) {
                         AnimatedContent(
                             targetState = uiState.headerLeading,
@@ -239,12 +222,14 @@ internal fun ArchiveScreen(
                                 HeaderLeading.SelectAll -> ArchiveSelectAllToggle(
                                     selectedCount = uiState.selectedKeys.size,
                                     isAllSelected = uiState.isAllSelected,
-                                    onClick = onSelectAllClick,
+                                    onClick = { sendEvent(ArchiveEvent.SelectAllClicked) },
                                 )
 
                                 HeaderLeading.StickerFilter -> ArchiveStickerFilterChips(
                                     selectedFilter = uiState.stickerFilter,
-                                    onFilterClick = onStickerFilterClick,
+                                    onFilterClick = { filter ->
+                                        sendEvent(ArchiveEvent.StickerFilterClicked(filter = filter))
+                                    },
                                 )
 
                                 HeaderLeading.TemplateCount -> ArchiveTemplateCount(
@@ -277,8 +262,12 @@ internal fun ArchiveScreen(
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
                                 orderKey = uiState.shownSavedStickersOrder,
-                                onStickerClick = { key -> onItemClick(list, key) },
-                                onStickerLongClick = { key -> onItemLongClick(list, key) },
+                                onStickerClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemClicked(list = list, key = key))
+                                },
+                                onStickerLongClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemLongClicked(list = list, key = key))
+                                },
                                 state = savedStickerGridState,
                             )
 
@@ -287,8 +276,12 @@ internal fun ArchiveScreen(
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
                                 orderKey = myStickerOrderKey,
-                                onStickerClick = { key -> onItemClick(list, key) },
-                                onStickerLongClick = { key -> onItemLongClick(list, key) },
+                                onStickerClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemClicked(list = list, key = key))
+                                },
+                                onStickerLongClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemLongClicked(list = list, key = key))
+                                },
                                 state = myStickerGridState,
                                 extraBottomPadding = ScoopSize.buttonMd,
                             )
@@ -299,8 +292,12 @@ internal fun ArchiveScreen(
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
                                 orderKey = uiState.shownTemplatesOrder,
-                                onTemplateClick = { key -> onItemClick(list, key) },
-                                onTemplateLongClick = { key -> onItemLongClick(list, key) },
+                                onTemplateClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemClicked(list = list, key = key))
+                                },
+                                onTemplateLongClick = { key ->
+                                    sendEvent(ArchiveEvent.ItemLongClicked(list = list, key = key))
+                                },
                                 state = templateGridState,
                             )
                         }
@@ -322,7 +319,7 @@ internal fun ArchiveScreen(
                     visible = uiState.isCreateButtonVisible &&
                             isDeletedToastCleared.value &&
                             isMyStickerListSettled.value,
-                    onClick = onCreateStickerClick,
+                    onClick = { sendEvent(ArchiveEvent.CreateStickerClicked) },
                     modifier = Modifier
                         .align(alignment = Alignment.BottomEnd)
                         .padding(paddingValues = horizontalInsets)
@@ -335,7 +332,7 @@ internal fun ArchiveScreen(
 
                 ArchiveDeletedToast(
                     visible = isDeletedToastVisible,
-                    onUndoClick = onDeleteUndo,
+                    onUndoClick = { sendEvent(ArchiveEvent.DeleteUndone) },
                     modifier = Modifier
                         .align(alignment = Alignment.BottomCenter)
                         .padding(paddingValues = horizontalInsets)
@@ -366,7 +363,7 @@ internal fun ArchiveScreen(
                         uiState.selectedKeys.size
                     },
                     actionText = if (uiState.visibleList == ArchiveList.SavedSticker) "빼기" else "삭제하기",
-                    onDeleteClick = onDeleteClick,
+                    onDeleteClick = { sendEvent(ArchiveEvent.DeleteClicked) },
                     modifier = Modifier.align(alignment = Alignment.BottomCenter),
                 )
             }
@@ -377,8 +374,10 @@ internal fun ArchiveScreen(
             stickersOf = { template -> uiState.templateStickers[template.id.toString()] },
             canUseStickers = uiState.canUseStickers,
             isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
-            onCloseClick = onTemplateDetailClose,
-            onUseClick = onTemplateUseClick,
+            onCloseClick = { sendEvent(ArchiveEvent.TemplateDetailClosed) },
+            onUseClick = { templateId, stickers ->
+                sendEvent(templateUseClicked(templateId = templateId, stickers = stickers))
+            },
         )
     }
 
@@ -399,8 +398,15 @@ internal fun ArchiveScreen(
             canUseSticker = uiState.canUseStickers,
             isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
             onCopyClick = { onStickerCopyClick(previewSticker, previewUsage) },
-            onUseClick = { onStickerUseClick(previewSticker, previewUsage) },
-            onDismissRequest = onPreviewDismiss,
+            onUseClick = {
+                sendEvent(
+                    ArchiveEvent.StickerUseClicked(
+                        stickers = listOf(element = previewSticker),
+                        usage = previewUsage,
+                    ),
+                )
+            },
+            onDismissRequest = { sendEvent(ArchiveEvent.PreviewDismissed) },
         ) { modifier ->
             AsyncImage(
                 model = previewSticker.imageModel,
@@ -414,19 +420,37 @@ internal fun ArchiveScreen(
         ArchiveSortSheet(
             selectedOrder = uiState.sortOrder,
             labelOf = { sortOrder -> sortLabel(list = uiState.visibleList, sortOrder = sortOrder) },
-            onOrderClick = onSortOrderSelect,
-            onDismissRequest = onSortDismiss,
+            onOrderClick = { sortOrder ->
+                sendEvent(ArchiveEvent.SortOrderChanged(sortOrder = sortOrder))
+            },
+            onDismissRequest = { sendEvent(ArchiveEvent.SortDismissed) },
         )
     }
 
     if (uiState.isDeleteConfirmVisible) {
         ArchiveDeleteConfirmSheet(
             stickerCount = uiState.selectedKeys.size,
-            onConfirmClick = onDeleteConfirm,
-            onDismissRequest = onDeleteDismiss,
+            onConfirmClick = { sendEvent(ArchiveEvent.DeleteConfirmed) },
+            onDismissRequest = { sendEvent(ArchiveEvent.DeleteDismissed) },
         )
     }
 }
+
+/** 템플릿에 적용된 스티커를 모두 편집기에 넘기도록 요청한다. */
+private fun templateUseClicked(templateId: Long, stickers: List<ArchivedTemplateSticker>): ArchiveEvent =
+    ArchiveEvent.StickerUseClicked(
+        stickers = stickers.map { sticker ->
+            ArchiveStickerItem(
+                key = "template_sticker_${sticker.id}",
+                imageModel = sticker.imageUrl,
+                contentDescription = sticker.name,
+            )
+        },
+        usage = Usage.Template(
+            templateId = templateId,
+            stickerIds = stickers.map { sticker -> sticker.id }.toSet(),
+        ),
+    )
 
 /** [key]가 바뀐 바로 그 프레임에 맨 위로 올린다. 화면에 다시 들어올 때는 보던 위치를 지킨다. */
 @Composable
@@ -473,5 +497,5 @@ private fun rememberHeldFor(condition: Boolean, durationMillis: Long): State<Boo
 @Preview(name = "ArchiveScreen")
 @Composable
 private fun ArchiveScreenPreview() {
-    ArchiveScreen(uiState = ArchiveUiState())
+    ArchiveScreen(uiState = ArchiveUiState(), sendEvent = {}, onStickerCopyClick = { _, _ -> })
 }

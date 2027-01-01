@@ -78,13 +78,18 @@ class ArchiveReducerMyStickerTest {
 
     @Test
     fun deletionNeedsConfirmationAndCannotBeUndone() {
-        val confirming = loaded
-            .reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.MySticker, key = "1"))
-            .reduce(event = ArchiveEvent.DeleteClicked(deletionId = 1))
-        val deleted = confirming.reduce(event = ArchiveEvent.DeleteConfirmed(keys = confirming.selectedKeys))
+        val confirming = loaded.confirming("1")
+        val result = reducer.reduce(currentState = confirming, event = ArchiveEvent.DeleteConfirmed)
+        val deleted = result.newState
+        val repeated = reducer.reduce(currentState = deleted, event = ArchiveEvent.DeleteConfirmed)
 
         assertTrue(confirming.isDeleteConfirmVisible)
         assertEquals(loaded.visibleKeys, confirming.visibleKeys)
+        assertEquals(
+            listOf(element = ArchiveSideEffect.DeleteMyStickers(keys = setOf(element = "1"))),
+            result.sideEffects,
+        )
+        assertTrue(repeated.sideEffects.isEmpty())
         assertNull(deleted.pendingDeletion)
         assertFalse(deleted.isSelectionMode)
         assertEquals(listOf("3", "2"), deleted.reduce(event = ArchiveEvent.DeleteUndone).visibleKeys)
@@ -92,8 +97,8 @@ class ArchiveReducerMyStickerTest {
 
     @Test
     fun partialDeletionOnlyRestoresFailedStickers() {
-        val state = loaded
-            .reduce(event = ArchiveEvent.DeleteConfirmed(keys = setOf("1", "2")))
+        val state = loaded.confirming("1", "2")
+            .reduce(event = ArchiveEvent.DeleteConfirmed)
             .reduce(event = ArchiveEvent.DeletionFailed(list = ArchiveList.MySticker, keys = setOf(element = "2")))
 
         assertEquals(listOf("3", "2"), state.visibleKeys)
@@ -101,12 +106,17 @@ class ArchiveReducerMyStickerTest {
 
     @Test
     fun failedDeletionShowsStickerAgain() {
-        val state = loaded
-            .reduce(event = ArchiveEvent.DeleteConfirmed(keys = setOf(element = "1")))
+        val state = loaded.confirming("1")
+            .reduce(event = ArchiveEvent.DeleteConfirmed)
             .reduce(event = ArchiveEvent.DeletionFailed(list = ArchiveList.MySticker, keys = setOf(element = "1")))
 
         assertEquals(loaded.visibleKeys, state.visibleKeys)
     }
+
+    private fun ArchiveUiState.confirming(vararg keys: String): ArchiveUiState =
+        keys.fold(initial = this) { state, key ->
+            state.reduce(event = ArchiveEvent.ItemLongClicked(list = ArchiveList.MySticker, key = key))
+        }.reduce(event = ArchiveEvent.DeleteClicked)
 
     private fun changed(vararg ids: Long): ArchiveEvent = ArchiveEvent.MyStickersChanged(
         stickers = ids.map { id ->

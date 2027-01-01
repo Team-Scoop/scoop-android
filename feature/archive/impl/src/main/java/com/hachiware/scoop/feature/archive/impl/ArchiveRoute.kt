@@ -25,7 +25,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
-import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import kotlinx.coroutines.async
@@ -83,10 +83,13 @@ internal fun ArchiveRoute(
         label = "ArchiveTopBarTitleProgress",
     ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
 
-    BackHandler(enabled = uiState.isSelectionMode, onBack = viewModel::onSelectionCancel)
+    BackHandler(
+        enabled = uiState.isSelectionMode,
+        onBack = { viewModel.sendEvent(event = ArchiveEvent.SelectionCancelled) },
+    )
     BackHandler(
         enabled = uiState.openTemplateKey != null,
-        onBack = viewModel::onTemplateDetailClose
+        onBack = { viewModel.sendEvent(event = ArchiveEvent.TemplateDetailClosed) },
     )
 
     val context = LocalContext.current
@@ -97,7 +100,7 @@ internal fun ArchiveRoute(
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            viewModel.onPhotoPickerClose()
+            viewModel.sendEvent(event = ArchiveEvent.PhotoPickerClosed)
             val values = pendingSources
             val usage = pendingUsage
             pendingSources = emptyList()
@@ -107,10 +110,10 @@ internal fun ArchiveRoute(
                     stickerSource(value = value, packageName = context.packageName)
                 }
                 if (sources.size != values.size) {
-                    viewModel.onStickerPreparationFail()
+                    viewModel.sendEvent(event = ArchiveEvent.StickerPreparationFailed)
                 } else {
                     usage?.let(viewModel::onUsed)
-                    viewModel.onPreviewDismiss()
+                    viewModel.sendEvent(event = ArchiveEvent.PreviewDismissed)
                     onUseStickersClick(uri.toString(), sources)
                 }
             }
@@ -120,7 +123,7 @@ internal fun ArchiveRoute(
     val newStickerPhotoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            viewModel.onPhotoPickerClose()
+            viewModel.sendEvent(event = ArchiveEvent.PhotoPickerClosed)
             uri?.let { onStickerImagePicked(it.toString()) }
         },
     )
@@ -135,12 +138,12 @@ internal fun ArchiveRoute(
         // 목록 갱신으로 닫힌 직후에는 재구성 전에 준비가 끝날 수 있다.
         if (viewModel.uiState.value.stickerUse != preparing) return@LaunchedEffect
         if (values.any { value -> value == null }) {
-            viewModel.onStickerPreparationFail()
+            viewModel.sendEvent(event = ArchiveEvent.StickerPreparationFailed)
             return@LaunchedEffect
         }
         pendingSources = values.filterNotNull()
         pendingUsage = preparing.usage
-        viewModel.onStickersPrepared()
+        viewModel.sendEvent(event = ArchiveEvent.StickersPrepared)
         photoPicker.launch(
             input = PickVisualMediaRequest(
                 mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly,
@@ -149,7 +152,7 @@ internal fun ArchiveRoute(
     }
 
     TrackSideEffect(
-        sideEffect = viewModel.sideEffect,
+        sideEffect = viewModel.uiSideEffect,
         launchStickerPhotoPicker = {
             newStickerPhotoPicker.launch(
                 input = PickVisualMediaRequest(
@@ -160,55 +163,22 @@ internal fun ArchiveRoute(
     )
     ArchiveScreen(
         uiState = uiState,
-        topBarTitleProgress = { topBarTitleProgress.value },
-        onTabClick = viewModel::onTabClick,
-        onStickerFilterClick = viewModel::onStickerFilterClick,
-        onSortClick = viewModel::onSortClick,
-        onSortOrderSelect = viewModel::onSortOrderSelect,
-        onSortDismiss = viewModel::onSortDismiss,
-        onItemClick = viewModel::onItemClick,
-        onItemLongClick = viewModel::onItemLongClick,
-        onPreviewDismiss = viewModel::onPreviewDismiss,
+        sendEvent = viewModel::sendEvent,
         onStickerCopyClick = { sticker, usage ->
             coroutineScope.launch {
                 if (copyStickerToClipboard(context = context, sticker = sticker)) {
                     viewModel.onUsed(usage = usage)
-                    viewModel.onStickerCopied()
+                    viewModel.sendEvent(event = ArchiveEvent.StickerCopied)
                 }
             }
         },
-        onStickerUseClick = { sticker, usage ->
-            viewModel.onStickerUseClick(stickers = listOf(element = sticker), usage = usage)
-        },
-        onCreateStickerClick = viewModel::onCreateStickerClick,
-        onTemplateDetailClose = viewModel::onTemplateDetailClose,
-        onTemplateUseClick = { templateId, stickers ->
-            viewModel.onStickerUseClick(
-                stickers = stickers.map { sticker ->
-                    ArchiveStickerItem(
-                        key = "template_sticker_${sticker.id}",
-                        imageModel = sticker.imageUrl,
-                        contentDescription = sticker.name,
-                    )
-                },
-                usage = Usage.Template(
-                    templateId = templateId,
-                    stickerIds = stickers.map { sticker -> sticker.id }.toSet(),
-                ),
-            )
-        },
-        onSelectAllClick = viewModel::onSelectAllClick,
-        onSelectionCancel = viewModel::onSelectionCancel,
-        onDeleteClick = viewModel::onDeleteClick,
-        onDeleteDismiss = viewModel::onDeleteDismiss,
-        onDeleteConfirm = viewModel::onDeleteConfirm,
-        onDeleteUndo = viewModel::onDeleteUndo,
+        topBarTitleProgress = { topBarTitleProgress.value },
     )
 }
 
 @Composable
 private fun TrackSideEffect(
-    sideEffect: Flow<ArchiveSideEffect>,
+    sideEffect: Flow<ArchiveSideEffect.Ui>,
     launchStickerPhotoPicker: () -> Unit,
 ) {
     val currentLaunchStickerPhotoPicker by rememberUpdatedState(newValue = launchStickerPhotoPicker)

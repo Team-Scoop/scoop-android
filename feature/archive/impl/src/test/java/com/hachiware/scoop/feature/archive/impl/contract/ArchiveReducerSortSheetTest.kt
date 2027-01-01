@@ -18,14 +18,21 @@ class ArchiveReducerSortSheetTest {
 
     @Test
     fun choosingOrderAppliesItToTabAndClosesSheet() {
-        val chosen = opened.reduce(
-            event = ArchiveEvent.SortOrderChanged(
-                tab = ArchiveTab.Template,
-                sortOrder = ArchiveSortOrder.Frequent,
-            ),
+        val chosen = reducer.reduce(
+            currentState = opened,
+            event = ArchiveEvent.SortOrderChanged(sortOrder = ArchiveSortOrder.Frequent),
         )
 
-        assertEquals(closed.copy(templateSortOrder = ArchiveSortOrder.Frequent), chosen)
+        assertEquals(closed.copy(templateSortOrder = ArchiveSortOrder.Frequent), chosen.newState)
+        assertEquals(
+            listOf(
+                element = ArchiveSideEffect.SaveSortOrder(
+                    tab = ArchiveTab.Template,
+                    sortOrder = ArchiveSortOrder.Frequent,
+                ),
+            ),
+            chosen.sideEffects,
+        )
     }
 
     @Test

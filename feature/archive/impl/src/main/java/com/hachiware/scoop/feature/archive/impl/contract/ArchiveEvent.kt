@@ -20,8 +20,8 @@ internal sealed interface ArchiveEvent {
 
     data object SortDismissed : ArchiveEvent
 
-    /** [tab]의 정렬 기준을 [sortOrder]로 바꿨다. */
-    data class SortOrderChanged(val tab: ArchiveTab, val sortOrder: ArchiveSortOrder) : ArchiveEvent
+    /** 지금 고른 탭의 정렬 기준을 [sortOrder]로 바꿨다. */
+    data class SortOrderChanged(val sortOrder: ArchiveSortOrder) : ArchiveEvent
 
     /** 기기에 저장해 둔 탭별 정렬 기준을 불러왔다. */
     data class SortOrdersLoaded(val sortOrders: ArchiveSortOrders) : ArchiveEvent
@@ -58,13 +58,12 @@ internal sealed interface ArchiveEvent {
 
     data object SelectionCancelled : ArchiveEvent
 
-    /** [deletionId]는 확인 없이 바로 빼는 목록에서 실행 취소할 삭제를 구분한다. */
-    data class DeleteClicked(val deletionId: Int) : ArchiveEvent
+    data object DeleteClicked : ArchiveEvent
 
     data object DeleteDismissed : ArchiveEvent
 
-    /** 나만의 스티커 [keys]의 영구 삭제를 확인했다. */
-    data class DeleteConfirmed(val keys: Set<String>) : ArchiveEvent
+    /** 선택한 나만의 스티커의 영구 삭제를 확인했다. */
+    data object DeleteConfirmed : ArchiveEvent
 
     /** [list]의 [keys]를 서버의 보관함에서 뺐다. */
     data class DeletionSynced(val list: ArchiveList, val keys: Set<String>) : ArchiveEvent

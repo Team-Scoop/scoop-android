@@ -42,6 +42,7 @@ import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
 import com.hachiware.scoop.domain.sticker.model.StickerCategory
 import com.hachiware.scoop.domain.sticker.model.StickerItem
+import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
 import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
 import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
@@ -93,7 +94,8 @@ private val StickerTabItems: List<ScoopChipTabItem> = StickerTab.entries.map { t
 internal fun EditStickerPanel(
     selectedTab: StickerTab,
     onTabClick: (StickerTab) -> Unit,
-    onStickerClick: (stickerKey: String, stickerId: Long?) -> Unit,
+    onMyStickerClick: (stickerKey: String) -> Unit,
+    onRemoteStickerClick: (request: RemoteStickerRequest) -> Unit,
     modifier: Modifier = Modifier,
     myStickers: List<MySticker> = emptyList(),
     savedStickers: List<SavedSticker> = emptyList(),
@@ -140,7 +142,14 @@ internal fun EditStickerPanel(
                     CatalogStickerCard(
                         name = sticker.name,
                         imageUrl = sticker.imageUrl,
-                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl), sticker.id) },
+                        onClick = {
+                            onRemoteStickerClick(
+                                RemoteStickerRequest(
+                                    stickerKey = urlStickerKey(url = sticker.imageUrl),
+                                    stickerId = sticker.id,
+                                ),
+                            )
+                        },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
@@ -157,7 +166,7 @@ internal fun EditStickerPanel(
                         MyStickerCard(
                             sticker = sticker,
                             contentDescription = "$MyStickersLabel ${index + 1}",
-                            onClick = { onStickerClick(fileStickerKey(path = sticker.imagePath), null) },
+                            onClick = { onMyStickerClick(fileStickerKey(path = sticker.imagePath)) },
                             modifier = Modifier.aspectRatio(ratio = 1f),
                         )
                     }
@@ -170,7 +179,14 @@ internal fun EditStickerPanel(
                     CatalogStickerCard(
                         name = sticker.name,
                         imageUrl = sticker.stickerUrl,
-                        onClick = { onStickerClick(urlStickerKey(url = sticker.stickerUrl), sticker.id) },
+                        onClick = {
+                            onRemoteStickerClick(
+                                RemoteStickerRequest(
+                                    stickerKey = urlStickerKey(url = sticker.stickerUrl),
+                                    stickerId = sticker.id,
+                                ),
+                            )
+                        },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
@@ -262,6 +278,7 @@ private fun EditStickerPanelPreview() {
     EditStickerPanel(
         selectedTab = StickerTab.Catalog(category = StickerCategory.YEAR_END),
         onTabClick = {},
-        onStickerClick = { _, _ -> },
+        onMyStickerClick = {},
+        onRemoteStickerClick = {},
     )
 }

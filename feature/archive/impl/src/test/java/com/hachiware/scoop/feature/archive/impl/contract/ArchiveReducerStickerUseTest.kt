@@ -74,9 +74,11 @@ class ArchiveReducerStickerUseTest {
 
     @Test
     fun failedPreparationCanBeRetried() {
-        val failed = preparing.reduce(event = ArchiveEvent.StickerPreparationFailed)
+        val result = reducer.reduce(currentState = preparing, event = ArchiveEvent.StickerPreparationFailed)
+        val failed = result.newState
         val retried = failed.reduce(event = useClicked(key = "1"))
 
+        assertEquals(listOf(element = ArchiveSideEffect.ScheduleStickerFailureExpiry), result.sideEffects)
         assertEquals(ArchiveStickerUse.Failed, failed.stickerUse)
         assertEquals(preparing, retried)
         assertEquals(preparing, retried.reduce(event = ArchiveEvent.StickerFailureExpired))
