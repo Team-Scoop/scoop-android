@@ -28,6 +28,7 @@ internal data class ArchiveListQuery(val oldestFirst: Boolean, val revision: Int
  * @property templateStickers 템플릿 키별로 불러온 적용 스티커. 닫히는 상세도 그리도록 상세를 닫아도 남겨 둔다.
  * @property stickerUse 고른 스티커로 사진을 꾸미러 가는 진행 상태.
  * @property selectedKeys 선택한 항목의 키. 지금 보이는 목록의 항목만 담는다.
+ * @property lastDeletionId 마지막으로 시작한 삭제의 번호. 실행 취소할 삭제를 구분하도록 삭제마다 1씩 늘린다.
  * @property pendingDeletion 목록에서는 숨겼지만 아직 실행 취소할 수 있는 삭제.
  * @property removedKeys 삭제가 확정된 항목의 키. 실행 취소 시간이 지났거나 영구 삭제를 확인한 항목이다.
  * @property addedStickerKey 보관함을 연 뒤 마지막으로 새로 만든 스티커의 키. 바뀌면 목록을 맨 위로 올린다.
@@ -57,6 +58,7 @@ internal data class ArchiveUiState(
     val isSelectionMode: Boolean = false,
     val selectedKeys: Set<String> = emptySet(),
     val isDeleteConfirmVisible: Boolean = false,
+    val lastDeletionId: Int = 0,
     val pendingDeletion: ArchiveDeletion? = null,
     val removedKeys: Map<ArchiveList, Set<String>> = emptyMap(),
     val lastDeletedCount: Int = 0,

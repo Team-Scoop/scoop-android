@@ -70,7 +70,6 @@ internal class ArchiveViewModel @Inject constructor(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
 ) {
-    private var lastDeletionId = 0
     private val isVisible = MutableStateFlow(value = false)
     private val undoneDeletionIds = mutableSetOf<Int>()
     private var stickerFailureExpiryJob: Job? = null
@@ -151,9 +150,10 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onSortOrderSelect(sortOrder: ArchiveSortOrder) {
-        val tab = uiState.value.selectedTab
-        sendEvent(event = ArchiveEvent.SortOrderChanged(tab = tab, sortOrder = sortOrder))
+        sendEvent(event = ArchiveEvent.SortOrderChanged(sortOrder = sortOrder))
+    }
 
+    fun saveSortOrder(tab: ArchiveTab, sortOrder: ArchiveSortOrder) {
         viewModelScope.launch {
             try {
                 when (tab) {
@@ -184,7 +184,9 @@ internal class ArchiveViewModel @Inject constructor(
 
     fun onStickerCopied() {
         sendEvent(event = ArchiveEvent.StickerCopied)
+    }
 
+    fun scheduleCopiedToastExpiry() {
         stickerCopiedExpiryJob?.cancel()
         stickerCopiedExpiryJob = viewModelScope.launch {
             delay(timeMillis = StickerCopiedMillis)
@@ -211,7 +213,9 @@ internal class ArchiveViewModel @Inject constructor(
 
     fun onStickerPreparationFail() {
         sendEvent(event = ArchiveEvent.StickerPreparationFailed)
+    }
 
+    fun scheduleStickerFailureExpiry() {
         stickerFailureExpiryJob?.cancel()
         stickerFailureExpiryJob = viewModelScope.launch {
             delay(timeMillis = StickerFailureMillis)
@@ -232,26 +236,26 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteClick() {
-        val state = uiState.value
-        if (state.selectedKeys.isEmpty()) return
-        val deletionId = ++lastDeletionId
-        sendEvent(event = ArchiveEvent.DeleteClicked(deletionId = deletionId))
-        // 영구 삭제는 확인 시트에서 이어진다. 앞서 뺀 항목의 실행 취소 시간은 그대로 둔다.
-        if (state.needsDeleteConfirm) return
+        sendEvent(event = ArchiveEvent.DeleteClicked)
+    }
 
-        val deletion = ArchiveDeletion(id = deletionId, list = state.visibleList, keys = state.selectedKeys)
-        // 다음 삭제가 시작돼도 멈추지 않아, 앞선 삭제도 제시간에 서버에 반영된다.
+    /** 다음 삭제가 시작돼도 멈추지 않아, 앞선 삭제도 제시간에 서버에 반영된다. */
+    fun scheduleRemoval(deletion: ArchiveDeletion) {
         viewModelScope.launch {
             try {
                 delay(timeMillis = DeleteUndoMillis)
-                sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletionId))
+                sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletion.id))
             } finally {
                 // 시간이 끝나기 전에 ViewModel이 사라져도 실행 취소하지 않은 삭제는 반영한다.
-                if (deletionId !in undoneDeletionIds) {
+                if (deletion.id !in undoneDeletionIds) {
                     withContext(context = NonCancellable) { removeFromArchive(deletion = deletion) }
                 }
             }
         }
+    }
+
+    fun cancelRemoval(deletionId: Int) {
+        undoneDeletionIds += deletionId
     }
 
     fun onDeleteDismiss() {
@@ -259,11 +263,10 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteConfirm() {
-        val state = uiState.value
-        if (!state.isDeleteConfirmVisible) return
-        val keys = state.selectedKeys
-        sendEvent(event = ArchiveEvent.DeleteConfirmed(keys = keys))
+        sendEvent(event = ArchiveEvent.DeleteConfirmed)
+    }
 
+    fun deleteStickersPermanently(keys: Set<String>) {
         viewModelScope.launch {
             val failedKeys = try {
                 deleteMyStickers(ids = keys)
@@ -278,8 +281,6 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     fun onDeleteUndo() {
-        val deletion = uiState.value.pendingDeletion ?: return
-        undoneDeletionIds += deletion.id
         sendEvent(event = ArchiveEvent.DeleteUndone)
     }
 
@@ -323,7 +324,7 @@ internal class ArchiveViewModel @Inject constructor(
                 when (deletion.list) {
                     ArchiveList.SavedSticker -> removeSavedStickers(ids = ids)
                     ArchiveList.Template -> removeArchivedTemplates(ids = ids)
-                    // 나만의 스티커는 실행 취소 없이 onDeleteConfirm에서 지운다.
+                    // 나만의 스티커는 실행 취소 없이 deleteStickersPermanently에서 지운다.
                     ArchiveList.MySticker -> Unit
                 }
             }

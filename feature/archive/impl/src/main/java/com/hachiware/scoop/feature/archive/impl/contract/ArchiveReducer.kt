@@ -43,10 +43,16 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         // 정렬 기준은 탭마다 따로 기억한다.
         is ArchiveEvent.SortOrderChanged -> ReducerResult(
-            newState = when (event.tab) {
+            newState = when (currentState.selectedTab) {
                 ArchiveTab.Sticker -> currentState.copy(stickerSortOrder = event.sortOrder)
                 ArchiveTab.Template -> currentState.copy(templateSortOrder = event.sortOrder)
             }.copy(isSortSheetVisible = false),
+            sideEffects = listOf(
+                element = ArchiveSideEffect.SaveSortOrder(
+                    tab = currentState.selectedTab,
+                    sortOrder = event.sortOrder,
+                ),
+            ),
         )
 
         is ArchiveEvent.SortOrdersLoaded -> ReducerResult(
@@ -77,6 +83,7 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
         // 복사가 끝나기 전에 시트를 닫았으면 다음에 연 시트에 안내가 뜨지 않게 한다.
         ArchiveEvent.StickerCopied -> ReducerResult(
             newState = currentState.copy(isStickerCopied = currentState.previewKey != null),
+            sideEffects = listOf(element = ArchiveSideEffect.ScheduleCopiedToastExpiry),
         )
 
         ArchiveEvent.StickerCopiedToastExpired -> ReducerResult(
@@ -107,6 +114,7 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.StickerPreparationFailed -> ReducerResult(
             newState = currentState.copy(stickerUse = ArchiveStickerUse.Failed),
+            sideEffects = listOf(element = ArchiveSideEffect.ScheduleStickerFailureExpiry),
         )
 
         ArchiveEvent.StickerFailureExpired -> ReducerResult(
@@ -142,24 +150,31 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.SelectionCancelled -> ReducerResult(newState = currentState.exitSelectionMode())
 
-        is ArchiveEvent.DeleteClicked -> ReducerResult(
-            newState = when {
-                currentState.selectedKeys.isEmpty() -> currentState
-                currentState.needsDeleteConfirm -> currentState.copy(isDeleteConfirmVisible = true)
-                else -> currentState.removeWithUndo(deletionId = event.deletionId)
-            },
-        )
+        ArchiveEvent.DeleteClicked -> when {
+            currentState.selectedKeys.isEmpty() -> ReducerResult(newState = currentState)
+            currentState.needsDeleteConfirm -> ReducerResult(
+                newState = currentState.copy(isDeleteConfirmVisible = true),
+            )
+            else -> currentState.removeWithUndo()
+        }
 
         ArchiveEvent.DeleteDismissed -> ReducerResult(
             newState = currentState.copy(isDeleteConfirmVisible = false),
         )
 
-        is ArchiveEvent.DeleteConfirmed -> ReducerResult(
-            newState = currentState
-                .withRemovedKeys(list = ArchiveList.MySticker, keys = event.keys)
-                .copy(lastDeletedCount = event.keys.size)
-                .exitSelectionMode(),
-        )
+        // 확인 시트가 닫히며 늦게 온 클릭으로 다시 지우지 않는다.
+        ArchiveEvent.DeleteConfirmed -> if (currentState.isDeleteConfirmVisible) {
+            val keys = currentState.selectedKeys
+            ReducerResult(
+                newState = currentState
+                    .withRemovedKeys(list = ArchiveList.MySticker, keys = keys)
+                    .copy(lastDeletedCount = keys.size)
+                    .exitSelectionMode(),
+                sideEffects = listOf(element = ArchiveSideEffect.DeleteMyStickers(keys = keys)),
+            )
+        } else {
+            ReducerResult(newState = currentState)
+        }
 
         // 다른 화면에서 다시 보관하면 보이도록, 서버에서 뺀 항목은 숨기는 대신 목록에서 없앤다.
         is ArchiveEvent.DeletionSynced -> ReducerResult(
@@ -183,6 +198,9 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.DeleteUndone -> ReducerResult(
             newState = currentState.copy(pendingDeletion = null),
+            sideEffects = currentState.pendingDeletion
+                ?.let { deletion -> listOf(element = ArchiveSideEffect.CancelRemoval(deletionId = deletion.id)) }
+                .orEmpty(),
         )
 
         is ArchiveEvent.DeletionExpired -> ReducerResult(
@@ -273,16 +291,19 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
     )
 
     // 실행 취소는 마지막 삭제만 할 수 있으므로 앞선 삭제는 여기서 확정한다.
-    private fun ArchiveUiState.removeWithUndo(deletionId: Int): ArchiveUiState = commitPendingDeletion()
-        .copy(
-            pendingDeletion = ArchiveDeletion(
-                id = deletionId,
-                list = visibleList,
-                keys = selectedKeys,
-            ),
-            lastDeletedCount = selectedKeys.size,
+    private fun ArchiveUiState.removeWithUndo(): ReducerResult<ArchiveUiState, ArchiveSideEffect> {
+        val deletion = ArchiveDeletion(id = lastDeletionId + 1, list = visibleList, keys = selectedKeys)
+        return ReducerResult(
+            newState = commitPendingDeletion()
+                .copy(
+                    lastDeletionId = deletion.id,
+                    pendingDeletion = deletion,
+                    lastDeletedCount = deletion.keys.size,
+                )
+                .exitSelectionMode(),
+            sideEffects = listOf(element = ArchiveSideEffect.ScheduleRemoval(deletion = deletion)),
         )
-        .exitSelectionMode()
+    }
 
     private fun ArchiveUiState.commitPendingDeletion(): ArchiveUiState {
         val deletion = pendingDeletion ?: return this

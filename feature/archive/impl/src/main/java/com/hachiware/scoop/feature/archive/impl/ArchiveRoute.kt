@@ -23,11 +23,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveDeletion
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -157,6 +160,12 @@ internal fun ArchiveRoute(
                 ),
             )
         },
+        saveSortOrder = viewModel::saveSortOrder,
+        scheduleRemoval = viewModel::scheduleRemoval,
+        cancelRemoval = viewModel::cancelRemoval,
+        deleteMyStickers = viewModel::deleteStickersPermanently,
+        scheduleCopiedToastExpiry = viewModel::scheduleCopiedToastExpiry,
+        scheduleStickerFailureExpiry = viewModel::scheduleStickerFailureExpiry,
     )
     ArchiveScreen(
         uiState = uiState,
@@ -210,6 +219,12 @@ internal fun ArchiveRoute(
 private fun TrackSideEffect(
     sideEffect: Flow<ArchiveSideEffect>,
     launchStickerPhotoPicker: () -> Unit,
+    saveSortOrder: (tab: ArchiveTab, sortOrder: ArchiveSortOrder) -> Unit,
+    scheduleRemoval: (deletion: ArchiveDeletion) -> Unit,
+    cancelRemoval: (deletionId: Int) -> Unit,
+    deleteMyStickers: (keys: Set<String>) -> Unit,
+    scheduleCopiedToastExpiry: () -> Unit,
+    scheduleStickerFailureExpiry: () -> Unit,
 ) {
     val currentLaunchStickerPhotoPicker by rememberUpdatedState(newValue = launchStickerPhotoPicker)
 
@@ -217,6 +232,12 @@ private fun TrackSideEffect(
         sideEffect.collect { effect ->
             when (effect) {
                 ArchiveSideEffect.LaunchStickerPhotoPicker -> currentLaunchStickerPhotoPicker()
+                is ArchiveSideEffect.SaveSortOrder -> saveSortOrder(effect.tab, effect.sortOrder)
+                is ArchiveSideEffect.ScheduleRemoval -> scheduleRemoval(effect.deletion)
+                is ArchiveSideEffect.CancelRemoval -> cancelRemoval(effect.deletionId)
+                is ArchiveSideEffect.DeleteMyStickers -> deleteMyStickers(effect.keys)
+                ArchiveSideEffect.ScheduleCopiedToastExpiry -> scheduleCopiedToastExpiry()
+                ArchiveSideEffect.ScheduleStickerFailureExpiry -> scheduleStickerFailureExpiry()
             }
         }
     }
