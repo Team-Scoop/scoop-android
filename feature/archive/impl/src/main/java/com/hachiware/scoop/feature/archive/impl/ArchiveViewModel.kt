@@ -18,14 +18,12 @@ import com.hachiware.scoop.domain.sticker.usecase.RemoveSavedStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
 import com.hachiware.scoop.domain.template.usecase.RemoveArchivedTemplatesUseCase
-import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveDeletion
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveListQuery
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveReducer
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
-import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -133,26 +131,6 @@ internal class ArchiveViewModel @Inject constructor(
         this.isVisible.value = isVisible
     }
 
-    fun onTabClick(tab: ArchiveTab) {
-        sendEvent(event = ArchiveEvent.TabClicked(tab = tab))
-    }
-
-    fun onStickerFilterClick(filter: ArchiveStickerFilter) {
-        sendEvent(event = ArchiveEvent.StickerFilterClicked(filter = filter))
-    }
-
-    fun onSortClick() {
-        sendEvent(event = ArchiveEvent.SortClicked)
-    }
-
-    fun onSortDismiss() {
-        sendEvent(event = ArchiveEvent.SortDismissed)
-    }
-
-    fun onSortOrderSelect(sortOrder: ArchiveSortOrder) {
-        sendEvent(event = ArchiveEvent.SortOrderChanged(sortOrder = sortOrder))
-    }
-
     fun saveSortOrder(tab: ArchiveTab, sortOrder: ArchiveSortOrder) {
         viewModelScope.launch {
             try {
@@ -166,26 +144,6 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    fun onItemClick(list: ArchiveList, key: String) {
-        sendEvent(event = ArchiveEvent.ItemClicked(list = list, key = key))
-    }
-
-    fun onItemLongClick(list: ArchiveList, key: String) {
-        sendEvent(event = ArchiveEvent.ItemLongClicked(list = list, key = key))
-    }
-
-    fun onPreviewDismiss() {
-        sendEvent(event = ArchiveEvent.PreviewDismissed)
-    }
-
-    fun onTemplateDetailClose() {
-        sendEvent(event = ArchiveEvent.TemplateDetailClosed)
-    }
-
-    fun onStickerCopied() {
-        sendEvent(event = ArchiveEvent.StickerCopied)
-    }
-
     fun scheduleCopiedToastExpiry() {
         stickerCopiedExpiryJob?.cancel()
         stickerCopiedExpiryJob = viewModelScope.launch {
@@ -194,25 +152,9 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    fun onStickerUseClick(stickers: List<ArchiveStickerItem>, usage: Usage) {
-        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers, usage = usage))
-    }
-
     /** 클립보드에 복사하거나 꾸밀 사진을 고르면 사용한 것으로 센다. */
     fun onUsed(usage: Usage) {
         viewModelScope.launch { recordUsage(usage = usage) }
-    }
-
-    fun onCreateStickerClick() {
-        sendEvent(event = ArchiveEvent.CreateStickerClicked)
-    }
-
-    fun onStickersPrepared() {
-        sendEvent(event = ArchiveEvent.StickersPrepared)
-    }
-
-    fun onStickerPreparationFail() {
-        sendEvent(event = ArchiveEvent.StickerPreparationFailed)
     }
 
     fun scheduleStickerFailureExpiry() {
@@ -221,22 +163,6 @@ internal class ArchiveViewModel @Inject constructor(
             delay(timeMillis = StickerFailureMillis)
             sendEvent(event = ArchiveEvent.StickerFailureExpired)
         }
-    }
-
-    fun onPhotoPickerClose() {
-        sendEvent(event = ArchiveEvent.PhotoPickerClosed)
-    }
-
-    fun onSelectAllClick() {
-        sendEvent(event = ArchiveEvent.SelectAllClicked)
-    }
-
-    fun onSelectionCancel() {
-        sendEvent(event = ArchiveEvent.SelectionCancelled)
-    }
-
-    fun onDeleteClick() {
-        sendEvent(event = ArchiveEvent.DeleteClicked)
     }
 
     /** 다음 삭제가 시작돼도 멈추지 않아, 앞선 삭제도 제시간에 서버에 반영된다. */
@@ -258,14 +184,6 @@ internal class ArchiveViewModel @Inject constructor(
         undoneDeletionIds += deletionId
     }
 
-    fun onDeleteDismiss() {
-        sendEvent(event = ArchiveEvent.DeleteDismissed)
-    }
-
-    fun onDeleteConfirm() {
-        sendEvent(event = ArchiveEvent.DeleteConfirmed)
-    }
-
     fun deleteStickersPermanently(keys: Set<String>) {
         viewModelScope.launch {
             val failedKeys = try {
@@ -278,10 +196,6 @@ internal class ArchiveViewModel @Inject constructor(
                 sendEvent(event = ArchiveEvent.DeletionFailed(list = ArchiveList.MySticker, keys = failedKeys))
             }
         }
-    }
-
-    fun onDeleteUndo() {
-        sendEvent(event = ArchiveEvent.DeleteUndone)
     }
 
     /** 화면이 보이는 동안 [select]한 값이 바뀔 때마다 앞선 [action]을 취소하고 새로 실행한다. `null`이면 취소만 한다. */
