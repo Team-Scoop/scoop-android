@@ -164,6 +164,8 @@ internal fun ArchiveRoute(
         onTabClick = viewModel::onTabClick,
         onStickerFilterClick = viewModel::onStickerFilterClick,
         onSortClick = viewModel::onSortClick,
+        onSortOrderSelect = viewModel::onSortOrderSelect,
+        onSortDismiss = viewModel::onSortDismiss,
         onItemClick = viewModel::onItemClick,
         onItemLongClick = viewModel::onItemLongClick,
         onPreviewDismiss = viewModel::onPreviewDismiss,

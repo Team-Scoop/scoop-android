@@ -16,6 +16,10 @@ internal sealed interface ArchiveEvent {
 
     data class StickerFilterClicked(val filter: ArchiveStickerFilter) : ArchiveEvent
 
+    data object SortClicked : ArchiveEvent
+
+    data object SortDismissed : ArchiveEvent
+
     /** [tab]의 정렬 기준을 [sortOrder]로 바꿨다. */
     data class SortOrderChanged(val tab: ArchiveTab, val sortOrder: ArchiveSortOrder) : ArchiveEvent
 

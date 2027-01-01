@@ -44,6 +44,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
@@ -54,6 +55,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectAllToggle
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionFadeMillis
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveSortSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerLoadFailedToast
@@ -65,13 +67,12 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
 import com.hachiware.scoop.feature.archive.impl.component.CreateStickerButton
 import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
-import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
+import com.hachiware.scoop.feature.archive.impl.component.sortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
-import com.hachiware.scoop.feature.archive.impl.contract.label
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -99,6 +100,8 @@ internal fun ArchiveScreen(
     onTabClick: (ArchiveTab) -> Unit = {},
     onStickerFilterClick: (ArchiveStickerFilter) -> Unit = {},
     onSortClick: () -> Unit = {},
+    onSortOrderSelect: (ArchiveSortOrder) -> Unit = {},
+    onSortDismiss: () -> Unit = {},
     onItemClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onItemLongClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onPreviewDismiss: () -> Unit = {},
@@ -219,14 +222,7 @@ internal fun ArchiveScreen(
 
                     // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
                     ArchiveListHeader(
-                        sortLabel = when (uiState.selectedTab) {
-                            ArchiveTab.Sticker -> stickerSortLabel(
-                                filter = uiState.stickerFilter,
-                                sortOrder = uiState.stickerSortOrder,
-                            )
-
-                            ArchiveTab.Template -> uiState.templateSortOrder.label
-                        },
+                        sortLabel = sortLabel(list = uiState.visibleList, sortOrder = uiState.sortOrder),
                         onSortClick = onSortClick,
                     ) {
                         AnimatedContent(
@@ -412,6 +408,15 @@ internal fun ArchiveScreen(
                 modifier = modifier,
             )
         }
+    }
+
+    if (uiState.isSortSheetVisible) {
+        ArchiveSortSheet(
+            selectedOrder = uiState.sortOrder,
+            labelOf = { sortOrder -> sortLabel(list = uiState.visibleList, sortOrder = sortOrder) },
+            onOrderClick = onSortOrderSelect,
+            onDismissRequest = onSortDismiss,
+        )
     }
 
     if (uiState.isDeleteConfirmVisible) {

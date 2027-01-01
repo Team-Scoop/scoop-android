@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.core.ui.network.retryOnNetworkError
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.archive.usecase.GetArchiveSortOrdersUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveStickerSortOrderUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveTemplateSortOrderUseCase
@@ -27,7 +28,6 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
-import com.hachiware.scoop.feature.archive.impl.contract.next
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -142,11 +142,16 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.StickerFilterClicked(filter = filter))
     }
 
-    // 지금은 정렬 시트 없이 누를 때마다 기준만 순환한다.
     fun onSortClick() {
-        val state = uiState.value
-        val tab = state.selectedTab
-        val sortOrder = state.sortOrder.next()
+        sendEvent(event = ArchiveEvent.SortClicked)
+    }
+
+    fun onSortDismiss() {
+        sendEvent(event = ArchiveEvent.SortDismissed)
+    }
+
+    fun onSortOrderSelect(sortOrder: ArchiveSortOrder) {
+        val tab = uiState.value.selectedTab
         sendEvent(event = ArchiveEvent.SortOrderChanged(tab = tab, sortOrder = sortOrder))
 
         viewModelScope.launch {

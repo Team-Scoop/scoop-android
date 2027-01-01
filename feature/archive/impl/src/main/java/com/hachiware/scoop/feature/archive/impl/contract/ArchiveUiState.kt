@@ -20,6 +20,7 @@ internal data class ArchiveListQuery(val oldestFirst: Boolean, val revision: Int
  * @property isTemplatesLoaded 템플릿을 한 번이라도 불러왔는지 여부.
  * @property isTemplatesOldestFirst [templates]를 오래된 순으로 받았는지 여부.
  * @property usageCounts 자주 쓴 순으로 정렬할 때 쓰는 사용 횟수.
+ * @property isSortSheetVisible 정렬 기준을 고르는 시트를 띄울지 여부.
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
  * @property isStickerCopied 미리보기 시트에 복사했다는 안내를 띄울지 여부.
@@ -47,6 +48,7 @@ internal data class ArchiveUiState(
     val isTemplatesOldestFirst: Boolean = false,
     val templatesRevision: Int = 0,
     val usageCounts: UsageCounts = UsageCounts(),
+    val isSortSheetVisible: Boolean = false,
     val previewKey: String? = null,
     val isStickerCopied: Boolean = false,
     val openTemplateKey: String? = null,

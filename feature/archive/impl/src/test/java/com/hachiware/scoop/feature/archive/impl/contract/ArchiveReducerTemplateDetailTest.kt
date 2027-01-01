@@ -120,8 +120,8 @@ class ArchiveReducerTemplateDetailTest {
                 template,
             ),
         )
-        val frequent = recent.reduce(event = templateSortOrderChanged(sortOrder = recent.sortOrder.next()))
-        val oldest = frequent.reduce(event = templateSortOrderChanged(sortOrder = frequent.sortOrder.next()))
+        val frequent = recent.reduce(event = templateSortOrderChanged(sortOrder = ArchiveSortOrder.Frequent))
+        val oldest = frequent.reduce(event = templateSortOrderChanged(sortOrder = ArchiveSortOrder.Oldest))
 
         assertEquals(listOf("3", "2", "1"), recent.visibleKeys)
         assertEquals(listOf("3", "2", "1"), frequent.visibleKeys)
@@ -139,7 +139,6 @@ class ArchiveReducerTemplateDetailTest {
         assertEquals(listOf("1", "2", "3"), loaded.visibleKeys)
         assertTrue(loaded.isTemplatesOldestFirst)
         assertEquals(ArchiveSortOrder.Recent, oldest.stickerSortOrder)
-        assertEquals(ArchiveSortOrder.Recent, oldest.sortOrder.next())
     }
 
     @Test

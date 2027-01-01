@@ -33,12 +33,20 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
             },
         )
 
+        ArchiveEvent.SortClicked -> ReducerResult(
+            newState = currentState.copy(isSortSheetVisible = true),
+        )
+
+        ArchiveEvent.SortDismissed -> ReducerResult(
+            newState = currentState.copy(isSortSheetVisible = false),
+        )
+
         // 정렬 기준은 탭마다 따로 기억한다.
         is ArchiveEvent.SortOrderChanged -> ReducerResult(
             newState = when (event.tab) {
                 ArchiveTab.Sticker -> currentState.copy(stickerSortOrder = event.sortOrder)
                 ArchiveTab.Template -> currentState.copy(templateSortOrder = event.sortOrder)
-            },
+            }.copy(isSortSheetVisible = false),
         )
 
         is ArchiveEvent.SortOrdersLoaded -> ReducerResult(
