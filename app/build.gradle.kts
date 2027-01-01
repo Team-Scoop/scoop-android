@@ -27,8 +27,8 @@ android {
 
     defaultConfig {
         applicationId = "com.hachiware.scoop"
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "2027.1.1"
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", JsonOutput.toJson(kakaoNativeAppKey))
         manifestPlaceholders["KAKAO_NATIVE_APP_KEY"] = kakaoNativeAppKey
     }
