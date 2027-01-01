@@ -241,6 +241,7 @@ internal class EditViewModel @AssistedInject constructor(
     /** 배치 응답에는 스티커 ID가 없어 따로 조회한다. 조회하지 못하면 템플릿만 센다. */
     fun recordTemplateUsage(templateId: Long) {
         viewModelScope.launch {
+            recordUsageUseCase(usage = Usage.Template(templateId = templateId, stickerIds = emptySet()))
             val stickerIds = try {
                 retryOnNetworkError(maxRetries = UserActionMaxRetries) {
                     getTemplateDetailStickersUseCase(templateId = templateId)
@@ -251,7 +252,9 @@ internal class EditViewModel @AssistedInject constructor(
                 Log.w("EditViewModel", "템플릿에 포함된 스티커를 몰라 템플릿만 센다.", exception)
                 emptySet()
             }
-            recordUsageUseCase(usage = Usage.Template(templateId = templateId, stickerIds = stickerIds))
+            stickerIds.forEach { stickerId ->
+                recordUsageUseCase(usage = Usage.CatalogSticker(stickerId = stickerId))
+            }
         }
     }
 
