@@ -22,7 +22,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.edit.api.EditKey
-import com.hachiware.scoop.feature.edit.impl.canvas.StickerLayerCallbacks
+import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
@@ -91,7 +91,10 @@ internal fun EditRoute(
         createStoryImage = viewModel::createStoryImage,
         createShareSheetImage = viewModel::createShareSheetImage,
         openInstagramStory = { imageUri ->
-            instagramLauncher.openStory(imageUri = imageUri, onFail = viewModel::onShareFail)
+            instagramLauncher.openStory(
+                imageUri = imageUri,
+                onFail = { viewModel.sendEvent(event = EditEvent.ShareFailed) },
+            )
         },
         openPlayStore = { context.openInstagramInPlayStore() },
         openShareSheet = { imageUri -> context.openShareSheet(imageUri = imageUri) },
@@ -99,29 +102,11 @@ internal fun EditRoute(
     // 편집 기록이 없는 편집 단계의 시스템 뒤로 가기는 NavDisplay가 처리하고, 그 외에는 가로챈다.
     BackHandler(
         enabled = uiState.mode != EditMode.Editing || uiState.hasEditHistory,
-        onBack = viewModel::onBackClick,
+        onBack = { viewModel.sendEvent(event = EditEvent.BackClicked) },
     )
     EditScreen(
         uiState = uiState,
-        onBackClick = viewModel::onBackClick,
-        onExitPopupDismiss = viewModel::onExitPopupDismiss,
-        onExitConfirm = viewModel::onExitConfirm,
-        onUndoClick = viewModel::onUndoClick,
-        onRedoClick = viewModel::onRedoClick,
-        onTemplateClick = viewModel::onTemplateToolClick,
-        onStickerClick = viewModel::onStickerToolClick,
-        onNextClick = viewModel::onNextClick,
-        onSavePhotoClick = viewModel::onSavePhotoClick,
-        onSaveResultDismiss = viewModel::onSaveResultDismiss,
-        onOpenSavedImageClick = viewModel::onOpenSavedImageClick,
-        onInstagramShareClick = {
-            viewModel.onInstagramShareClick(isInstagramInstalled = context.isInstagramInstalled())
-        },
-        onInstagramPopupDismiss = viewModel::onInstagramPopupDismiss,
-        onPlayStoreClick = viewModel::onPlayStoreClick,
-        onShareClick = viewModel::onShareClick,
-        onStickerTabClick = viewModel::onStickerTabClick,
-        onStickerSelect = viewModel::onStickerAdd,
+        sendEvent = viewModel::sendEvent,
         onAddStickerClick = {
             stickerPhotoPicker.launch(
                 input = PickVisualMediaRequest(
@@ -129,18 +114,11 @@ internal fun EditRoute(
                 ),
             )
         },
-        onTemplateMoodClick = viewModel::onTemplateMoodClick,
-        onTemplateSelect = viewModel::onTemplateSelect,
-        onOverflowWarningDismiss = viewModel::onOverflowWarningDismiss,
-        stickerCallbacks = StickerLayerCallbacks(
-            onGestureStart = viewModel::onStickerGestureStart,
-            onTransformCommit = viewModel::onStickerTransformCommit,
-            onPhotoTransformCommit = viewModel::onPhotoTransformCommit,
-            onOverflow = viewModel::onStickerOverflow,
-            onDuplicateClick = viewModel::onStickerDuplicateClick,
-            onDelete = viewModel::onStickerDelete,
-            onCanvasTap = viewModel::onCanvasTap,
-        ),
+        onInstagramShareClick = {
+            viewModel.sendEvent(
+                event = EditEvent.InstagramShareClicked(isInstagramInstalled = context.isInstagramInstalled()),
+            )
+        },
     )
 }
 

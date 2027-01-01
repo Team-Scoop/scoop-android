@@ -7,7 +7,6 @@ import com.hachiware.scoop.core.ui.mvi.StateInMode
 import com.hachiware.scoop.core.ui.network.retryOnNetworkError
 import com.hachiware.scoop.domain.edit.model.EditDocument
 import com.hachiware.scoop.domain.edit.model.EditHistory
-import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
@@ -27,7 +26,6 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
 import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
-import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
@@ -316,136 +314,6 @@ internal class EditViewModel @AssistedInject constructor(
                 sendEvent(event = EditEvent.ShareFailed)
             }
         }
-    }
-
-    fun onShareClick() {
-        sendEvent(event = EditEvent.ShareSheetClicked)
-    }
-
-    fun onInstagramShareClick(isInstagramInstalled: Boolean) {
-        sendEvent(event = EditEvent.InstagramShareClicked(isInstagramInstalled = isInstagramInstalled))
-    }
-
-    fun onShareFail() {
-        sendEvent(event = EditEvent.ShareFailed)
-    }
-
-    fun onInstagramPopupDismiss() {
-        sendEvent(event = EditEvent.InstagramPopupDismissed)
-    }
-
-    fun onPlayStoreClick() {
-        sendEvent(event = EditEvent.PlayStoreClicked)
-    }
-
-    fun onSavePhotoClick() {
-        sendEvent(event = EditEvent.SaveClicked)
-    }
-
-    fun onSaveResultDismiss() {
-        sendEvent(event = EditEvent.SaveResultDismissed)
-    }
-
-    fun onOpenSavedImageClick() {
-        sendEvent(event = EditEvent.OpenSavedImageClicked)
-    }
-
-    fun onNextClick() {
-        sendEvent(event = EditEvent.NextClicked)
-    }
-
-    fun onBackClick() {
-        sendEvent(event = EditEvent.BackClicked)
-    }
-
-    fun onExitPopupDismiss() {
-        sendEvent(event = EditEvent.ExitPopupDismissed)
-    }
-
-    fun onExitConfirm() {
-        sendEvent(event = EditEvent.ExitConfirmed)
-    }
-
-    fun onStickerToolClick() {
-        sendEvent(event = EditEvent.StickerToolClicked)
-    }
-
-    fun onTemplateToolClick() {
-        sendEvent(event = EditEvent.TemplateToolClicked)
-    }
-
-    fun onTemplateMoodClick(mood: TemplateMood?) {
-        sendEvent(event = EditEvent.TemplateMoodClicked(mood = mood))
-    }
-
-    fun onTemplateSelect(templateId: Long) {
-        sendEvent(event = EditEvent.TemplateClicked(templateId = templateId))
-    }
-
-    fun onStickerTabClick(tab: StickerTab) {
-        sendEvent(event = EditEvent.StickerTabClicked(tab = tab))
-    }
-
-    fun onStickerAdd(stickerKey: String, stickerId: Long?) {
-        sendEvent(
-            event = if (stickerId != null) {
-                EditEvent.RemoteStickerClicked(
-                    request = RemoteStickerRequest(stickerKey = stickerKey, stickerId = stickerId),
-                )
-            } else {
-                EditEvent.StickerAdded(stickerKey = stickerKey)
-            },
-        )
-    }
-
-    fun onStickerGestureStart(id: Long) {
-        sendEvent(event = EditEvent.StickerGestureStarted(id = id))
-    }
-
-    fun onStickerTransformCommit(id: Long, transform: StickerTransform, bringToFront: Boolean) {
-        sendEvent(
-            event = EditEvent.StickerTransformCommitted(
-                id = id,
-                transform = transform,
-                bringToFront = bringToFront,
-            ),
-        )
-    }
-
-    fun onPhotoTransformCommit(transform: StickerTransform) {
-        sendEvent(event = EditEvent.PhotoTransformCommitted(transform = transform))
-    }
-
-    fun onStickerOverflow() {
-        sendEvent(event = EditEvent.StickerOverflowed)
-    }
-
-    fun onOverflowWarningDismiss() {
-        sendEvent(event = EditEvent.OverflowWarningDismissed)
-    }
-
-    fun onStickerDuplicateClick(id: Long) {
-        sendEvent(event = EditEvent.StickerDuplicateClicked(id = id))
-    }
-
-    fun onStickerDelete(id: Long) {
-        sendEvent(event = EditEvent.StickerDeleted(id = id))
-    }
-
-    fun onCanvasTap() {
-        sendEvent(event = EditEvent.CanvasTapped)
-    }
-
-    fun onUndoClick() {
-        sendEvent(event = EditEvent.UndoClicked)
-    }
-
-    fun onRedoClick() {
-        sendEvent(event = EditEvent.RedoClicked)
-    }
-
-    fun onTitleChanged(title: String) {
-        sendEvent(event = EditEvent.TitleChanged(title = title))
     }
 }
 

@@ -69,7 +69,6 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.domain.edit.model.ExportSize
 import com.hachiware.scoop.domain.edit.model.PlacedSticker
 import com.hachiware.scoop.domain.edit.model.StickerTransform
-import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.canvas.BackdropState
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasContainerShape
 import com.hachiware.scoop.feature.edit.impl.canvas.CanvasOverflowState
@@ -99,9 +98,9 @@ import com.hachiware.scoop.feature.edit.impl.component.InstagramNotInstalledPopu
 import com.hachiware.scoop.feature.edit.impl.component.ShareTextButton
 import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
+import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
-import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 private val BottomBarBottomSpacing = 50.dp
@@ -143,28 +142,9 @@ private fun bottomAreaTransform(targetMode: EditMode): ContentTransform =
 @Composable
 internal fun EditScreen(
     uiState: EditUiState,
-    onBackClick: () -> Unit,
-    onExitPopupDismiss: () -> Unit,
-    onExitConfirm: () -> Unit,
-    onUndoClick: () -> Unit,
-    onRedoClick: () -> Unit,
-    onTemplateClick: () -> Unit,
-    onStickerClick: () -> Unit,
-    onNextClick: () -> Unit,
-    onSavePhotoClick: () -> Unit,
-    onSaveResultDismiss: () -> Unit,
-    onOpenSavedImageClick: () -> Unit,
-    onInstagramShareClick: () -> Unit,
-    onInstagramPopupDismiss: () -> Unit,
-    onPlayStoreClick: () -> Unit,
-    onShareClick: () -> Unit,
-    onStickerTabClick: (StickerTab) -> Unit,
-    onStickerSelect: (stickerKey: String, stickerId: Long?) -> Unit,
+    sendEvent: (EditEvent) -> Unit,
     onAddStickerClick: () -> Unit,
-    onTemplateMoodClick: (TemplateMood?) -> Unit,
-    onTemplateSelect: (templateId: Long) -> Unit,
-    onOverflowWarningDismiss: () -> Unit,
-    stickerCallbacks: StickerLayerCallbacks,
+    onInstagramShareClick: () -> Unit,
 ) {
     val canvasHorizontalPadding = animateDpAsState(
         targetValue = when (uiState.mode) {
@@ -191,12 +171,13 @@ internal fun EditScreen(
         backdropState.photoLuminance = uiState.photoLuminance
         backdropState.stickerOrder = uiState.stickers.map { sticker -> sticker.id }
     }
+    val stickerCallbacks = rememberStickerLayerCallbacks(sendEvent = sendEvent)
     val currentStickerCallbacks by rememberUpdatedState(newValue = stickerCallbacks)
 
     EditSaveResultArea(
         result = uiState.saveResult,
-        onOpenClick = onOpenSavedImageClick,
-        onDismiss = onSaveResultDismiss,
+        onOpenClick = { sendEvent(EditEvent.OpenSavedImageClicked) },
+        onDismiss = { sendEvent(EditEvent.SaveResultDismissed) },
         modifier = Modifier.fillMaxSize(),
     ) {
         StickerDeleteArea(
@@ -272,7 +253,7 @@ internal fun EditScreen(
                     )
                     EditBackButton(
                         state = backdropState,
-                        onClick = onBackClick,
+                        onClick = { sendEvent(EditEvent.BackClicked) },
                         modifier = Modifier
                             .align(alignment = Alignment.TopStart)
                             .statusBarsPadding()
@@ -280,7 +261,7 @@ internal fun EditScreen(
                     )
                     EditOverflowWarning(
                         visible = uiState.isOverflowWarningVisible,
-                        onDismiss = onOverflowWarningDismiss,
+                        onDismiss = { sendEvent(EditEvent.OverflowWarningDismissed) },
                         modifier = Modifier
                             .align(alignment = Alignment.TopCenter)
                             .statusBarsPadding()
@@ -290,8 +271,8 @@ internal fun EditScreen(
                         visible = uiState.mode != EditMode.Sharing,
                         canUndo = uiState.history.canUndo,
                         canRedo = uiState.history.canRedo,
-                        onUndoClick = onUndoClick,
-                        onRedoClick = onRedoClick,
+                        onUndoClick = { sendEvent(EditEvent.UndoClicked) },
+                        onRedoClick = { sendEvent(EditEvent.RedoClicked) },
                         modifier = Modifier
                             .align(alignment = Alignment.BottomStart)
                             .graphicsLayer { alpha = deleteState.controlsAlpha },
@@ -308,9 +289,9 @@ internal fun EditScreen(
                 ) { mode ->
                     when (mode) {
                         EditMode.Editing -> EditBottomBar(
-                            onTemplateClick = onTemplateClick,
-                            onStickerClick = onStickerClick,
-                            onNextClick = onNextClick,
+                            onTemplateClick = { sendEvent(EditEvent.TemplateToolClicked) },
+                            onStickerClick = { sendEvent(EditEvent.StickerToolClicked) },
+                            onNextClick = { sendEvent(EditEvent.NextClicked) },
                             modifier = Modifier
                                 .onPlaced { coordinates ->
                                     deleteState.onBottomBarPlaced(coordinates = coordinates)
@@ -319,9 +300,9 @@ internal fun EditScreen(
                         )
 
                         EditMode.Sharing -> EditSharePanel(
-                            onSavePhotoClick = onSavePhotoClick,
+                            onSavePhotoClick = { sendEvent(EditEvent.SaveClicked) },
                             onInstagramShareClick = onInstagramShareClick,
-                            onShareClick = onShareClick,
+                            onShareClick = { sendEvent(EditEvent.ShareSheetClicked) },
                         )
 
                         EditMode.Sticker -> EditStickerPanel(
@@ -330,16 +311,23 @@ internal fun EditScreen(
                             savedStickers = uiState.savedStickers,
                             catalogStickers = uiState.catalogStickers,
                             onAddStickerClick = onAddStickerClick,
-                            onTabClick = onStickerTabClick,
-                            onStickerClick = onStickerSelect,
+                            onTabClick = { tab -> sendEvent(EditEvent.StickerTabClicked(tab = tab)) },
+                            onMyStickerClick = { stickerKey ->
+                                sendEvent(EditEvent.StickerAdded(stickerKey = stickerKey))
+                            },
+                            onRemoteStickerClick = { request ->
+                                sendEvent(EditEvent.RemoteStickerClicked(request = request))
+                            },
                         )
 
                         EditMode.Template -> EditTemplatePanel(
                             selectedMood = uiState.selectedTemplateMood,
                             savedTemplates = uiState.savedTemplates,
                             moodTemplates = uiState.moodTemplates,
-                            onMoodClick = onTemplateMoodClick,
-                            onTemplateClick = onTemplateSelect,
+                            onMoodClick = { mood -> sendEvent(EditEvent.TemplateMoodClicked(mood = mood)) },
+                            onTemplateClick = { templateId ->
+                                sendEvent(EditEvent.TemplateClicked(templateId = templateId))
+                            },
                         )
                     }
                 }
@@ -361,12 +349,12 @@ internal fun EditScreen(
 
     if (uiState.isExitPopupVisible) {
         Dialog(
-            onDismissRequest = onExitPopupDismiss,
+            onDismissRequest = { sendEvent(EditEvent.ExitPopupDismissed) },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             EditExitPopup(
-                onKeepEditingClick = onExitPopupDismiss,
-                onExitClick = onExitConfirm,
+                onKeepEditingClick = { sendEvent(EditEvent.ExitPopupDismissed) },
+                onExitClick = { sendEvent(EditEvent.ExitConfirmed) },
                 modifier = Modifier.padding(horizontal = ScoopSpacing.spacing24),
             )
         }
@@ -374,17 +362,41 @@ internal fun EditScreen(
 
     if (uiState.isInstagramPopupVisible) {
         Dialog(
-            onDismissRequest = onInstagramPopupDismiss,
+            onDismissRequest = { sendEvent(EditEvent.InstagramPopupDismissed) },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             InstagramNotInstalledPopup(
-                onMoveToPlayStoreClick = onPlayStoreClick,
-                onExitClick = onInstagramPopupDismiss,
+                onMoveToPlayStoreClick = { sendEvent(EditEvent.PlayStoreClicked) },
+                onExitClick = { sendEvent(EditEvent.InstagramPopupDismissed) },
                 modifier = Modifier.padding(horizontal = ScoopSpacing.spacing24),
             )
         }
     }
 }
+
+@Composable
+private fun rememberStickerLayerCallbacks(sendEvent: (EditEvent) -> Unit): StickerLayerCallbacks =
+    remember(key1 = sendEvent) {
+        StickerLayerCallbacks(
+            onGestureStart = { id -> sendEvent(EditEvent.StickerGestureStarted(id = id)) },
+            onTransformCommit = { id, transform, bringToFront ->
+                sendEvent(
+                    EditEvent.StickerTransformCommitted(
+                        id = id,
+                        transform = transform,
+                        bringToFront = bringToFront,
+                    ),
+                )
+            },
+            onPhotoTransformCommit = { transform ->
+                sendEvent(EditEvent.PhotoTransformCommitted(transform = transform))
+            },
+            onOverflow = { sendEvent(EditEvent.StickerOverflowed) },
+            onDuplicateClick = { id -> sendEvent(EditEvent.StickerDuplicateClicked(id = id)) },
+            onDelete = { id -> sendEvent(EditEvent.StickerDeleted(id = id)) },
+            onCanvasTap = { sendEvent(EditEvent.CanvasTapped) },
+        )
+    }
 
 /** 여백이 움직이는 동안 리컴포지션이 일어나지 않도록 레이아웃 단계에서 읽는다. */
 private fun Modifier.canvasPadding(horizontal: () -> Dp): Modifier =
@@ -597,28 +609,9 @@ private fun EditSharePanel(
 private fun EditScreenPreview() {
     EditScreen(
         uiState = EditUiState(),
-        onBackClick = {},
-        onExitPopupDismiss = {},
-        onExitConfirm = {},
-        onUndoClick = {},
-        onRedoClick = {},
-        onTemplateClick = {},
-        onStickerClick = {},
-        onNextClick = {},
-        onSavePhotoClick = {},
-        onSaveResultDismiss = {},
-        onOpenSavedImageClick = {},
-        onInstagramShareClick = {},
-        onInstagramPopupDismiss = {},
-        onPlayStoreClick = {},
-        onShareClick = {},
-        onStickerTabClick = {},
-        onStickerSelect = { _, _ -> },
+        sendEvent = {},
         onAddStickerClick = {},
-        onTemplateMoodClick = {},
-        onTemplateSelect = {},
-        onOverflowWarningDismiss = {},
-        stickerCallbacks = StickerLayerCallbacks.None,
+        onInstagramShareClick = {},
     )
 }
 
@@ -627,28 +620,9 @@ private fun EditScreenPreview() {
 private fun EditScreenSharingPreview() {
     EditScreen(
         uiState = EditUiState(mode = EditMode.Sharing),
-        onBackClick = {},
-        onExitPopupDismiss = {},
-        onExitConfirm = {},
-        onUndoClick = {},
-        onRedoClick = {},
-        onTemplateClick = {},
-        onStickerClick = {},
-        onNextClick = {},
-        onSavePhotoClick = {},
-        onSaveResultDismiss = {},
-        onOpenSavedImageClick = {},
-        onInstagramShareClick = {},
-        onInstagramPopupDismiss = {},
-        onPlayStoreClick = {},
-        onShareClick = {},
-        onStickerTabClick = {},
-        onStickerSelect = { _, _ -> },
+        sendEvent = {},
         onAddStickerClick = {},
-        onTemplateMoodClick = {},
-        onTemplateSelect = {},
-        onOverflowWarningDismiss = {},
-        stickerCallbacks = StickerLayerCallbacks.None,
+        onInstagramShareClick = {},
     )
 }
 
@@ -657,27 +631,8 @@ private fun EditScreenSharingPreview() {
 private fun EditScreenStickerPreview() {
     EditScreen(
         uiState = EditUiState(mode = EditMode.Sticker),
-        onBackClick = {},
-        onExitPopupDismiss = {},
-        onExitConfirm = {},
-        onUndoClick = {},
-        onRedoClick = {},
-        onTemplateClick = {},
-        onStickerClick = {},
-        onNextClick = {},
-        onSavePhotoClick = {},
-        onSaveResultDismiss = {},
-        onOpenSavedImageClick = {},
-        onInstagramShareClick = {},
-        onInstagramPopupDismiss = {},
-        onPlayStoreClick = {},
-        onShareClick = {},
-        onStickerTabClick = {},
-        onStickerSelect = { _, _ -> },
+        sendEvent = {},
         onAddStickerClick = {},
-        onTemplateMoodClick = {},
-        onTemplateSelect = {},
-        onOverflowWarningDismiss = {},
-        stickerCallbacks = StickerLayerCallbacks.None,
+        onInstagramShareClick = {},
     )
 }
