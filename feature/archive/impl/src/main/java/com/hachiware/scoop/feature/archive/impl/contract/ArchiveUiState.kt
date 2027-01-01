@@ -121,7 +121,9 @@ internal data class ArchiveUiState(
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
             return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
-                .sortedByUsage(sortOrder = stickerSortOrder) { sticker -> usageCounts.catalogStickers[sticker.id] }
+                .sortedByUsage(sortOrder = stickerSortOrder, oldestFirst = isSavedStickersOldestFirst) { sticker ->
+                    usageCounts.catalogStickers[sticker.id]
+                }
         }
 
     /** 삭제한 항목을 빼고 정렬한 나만의 스티커. */
@@ -138,7 +140,9 @@ internal data class ArchiveUiState(
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.Template)
             return templates.filterNot { template -> template.id.toString() in hiddenKeys }
-                .sortedByUsage(sortOrder = templateSortOrder) { template -> usageCounts.templates[template.id] }
+                .sortedByUsage(sortOrder = templateSortOrder, oldestFirst = isTemplatesOldestFirst) { template ->
+                    usageCounts.templates[template.id]
+                }
         }
 
     /** 지금 고른 탭과 필터에서 보이는 항목의 키. */
@@ -162,8 +166,15 @@ internal data class ArchiveUiState(
         }
 
     /** 자주 쓴 순이면 많이 쓴 항목을 앞에 둔다. 횟수가 같으면 원래 순서인 최근 순을 지킨다. */
-    private fun <T> List<T>.sortedByUsage(sortOrder: ArchiveSortOrder, count: (T) -> Int?): List<T> =
-        if (sortOrder == ArchiveSortOrder.Frequent) sortedByDescending { item -> count(item) ?: 0 } else this
+    private fun <T> List<T>.sortedByUsage(
+        sortOrder: ArchiveSortOrder,
+        oldestFirst: Boolean = false,
+        count: (T) -> Int?,
+    ): List<T> {
+        if (sortOrder != ArchiveSortOrder.Frequent) return this
+        val recentFirst = if (oldestFirst) asReversed() else this
+        return recentFirst.sortedByDescending { item -> count(item) ?: 0 }
+    }
 
     private fun shownOrder(sortOrder: ArchiveSortOrder, isOldestFirst: Boolean): ArchiveSortOrder = when {
         sortOrder == ArchiveSortOrder.Frequent -> ArchiveSortOrder.Frequent

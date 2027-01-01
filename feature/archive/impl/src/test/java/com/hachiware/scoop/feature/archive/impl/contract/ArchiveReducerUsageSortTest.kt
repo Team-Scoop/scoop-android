@@ -47,6 +47,19 @@ class ArchiveReducerUsageSortTest {
     }
 
     @Test
+    fun frequentOrderKeepsRecentFirstTiesWhileOldestResponseIsCached() {
+        val cached = state.copy(
+            savedStickers = state.savedStickers.reversed(),
+            isSavedStickersOldestFirst = true,
+            templates = state.templates.reversed(),
+            isTemplatesOldestFirst = true,
+        )
+
+        assertEquals(state.shownSavedStickers, cached.shownSavedStickers)
+        assertEquals(state.shownTemplates, cached.shownTemplates)
+    }
+
+    @Test
     fun usageCountsDoNotAffectRecentOrder() {
         val recent = state.copy(stickerSortOrder = ArchiveSortOrder.Recent)
 
