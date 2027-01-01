@@ -1,0 +1,40 @@
+name: Mirror main to Depromeet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    if: github.repository == 'Team-Scoop/scoop-android' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: mirror-to-depromeet-main
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch current main and push fast-forward only
+        shell: bash
+        env:
+          SOURCE_TOKEN: ${{ github.token }}
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          if [[ -z "$MIRROR_TOKEN" ]]; then
+            echo "::error::MIRROR_TOKEN is missing. Configure it in the source repository."
+            exit 1
+          fi
+
+          git init --bare --quiet mirror.git
+          cd mirror.git
+          # Git reads credentials from the environment only for this command.
+          helper='!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$TOKEN"; fi; }; f'
+          TOKEN="$SOURCE_TOKEN" git -c credential.helper= -c credential.helper="$helper" fetch --no-tags \
+            https://github.com/Team-Scoop/scoop-android.git refs/heads/main:refs/heads/main
+
+          # Git rejects divergent or unrelated histories without overwriting the target.
+          TOKEN="$MIRROR_TOKEN" git -c credential.helper= -c credential.helper="$helper" push --no-follow-tags \
+            https://github.com/depromeet/19th-scoop-android.git refs/heads/main:refs/heads/main
