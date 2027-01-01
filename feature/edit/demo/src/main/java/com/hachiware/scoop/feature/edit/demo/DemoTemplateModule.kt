@@ -15,6 +15,7 @@ import com.hachiware.scoop.data.template.model.TodayScoopCategoryModel
 import com.hachiware.scoop.data.template.repository.TemplateRepository
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import dagger.Module
@@ -41,6 +42,13 @@ internal object DemoTemplateModule {
     fun provideGetTemplatesByMoodsUseCase(
         @ApplicationContext context: Context,
     ): GetTemplatesByMoodsUseCase = GetTemplatesByMoodsUseCase(
+        repository = DemoTemplateRepository(context = context),
+    )
+
+    @Provides
+    fun provideGetTemplateDetailStickersUseCase(
+        @ApplicationContext context: Context,
+    ): GetTemplateDetailStickersUseCase = GetTemplateDetailStickersUseCase(
         repository = DemoTemplateRepository(context = context),
     )
 
@@ -125,6 +133,90 @@ private val demoTemplates = listOf(
             ),
         ),
     ),
+    DemoTemplate(
+        name = "크리스마스",
+        mood = TemplateMood.YEAR_END,
+        imageResId = ResourceR.drawable.holiday_santa_kitten_gift,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.holiday_santa_kitten_gift,
+                size = 0.6f,
+                centerX = 0.3f,
+                centerY = 0.72f,
+                rotationDegrees = 0f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.holiday_cat_ornament,
+                size = 0.5f,
+                centerX = 0.75f,
+                centerY = 0.2f,
+                rotationDegrees = 10f,
+            ),
+        ),
+    ),
+    DemoTemplate(
+        name = "여행 기록",
+        mood = TemplateMood.TRAVEL,
+        imageResId = ResourceR.drawable.trip_photo_memories,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.trip_photo_memories,
+                size = 0.8f,
+                centerX = 0.5f,
+                centerY = 0.15f,
+                rotationDegrees = 0f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.trip_restaurant_review,
+                size = 0.6f,
+                centerX = 0.3f,
+                centerY = 0.6f,
+                rotationDegrees = -10f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.trip_paid_myself,
+                size = 0.6f,
+                centerX = 0.7f,
+                centerY = 0.82f,
+                rotationDegrees = 10f,
+            ),
+        ),
+    ),
+    DemoTemplate(
+        name = "미니멀",
+        mood = TemplateMood.MINIMAL,
+        imageResId = ResourceR.drawable.minimal_2,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.minimal_2,
+                size = 1f,
+                centerX = 0.75f,
+                centerY = 0.8f,
+                rotationDegrees = 0f,
+            ),
+        ),
+    ),
+    DemoTemplate(
+        name = "개구리",
+        mood = TemplateMood.MEME,
+        imageResId = ResourceR.drawable.meme_muscular_frog,
+        stickers = listOf(
+            DemoSticker(
+                imageResId = ResourceR.drawable.meme_muscular_frog,
+                size = 0.8f,
+                centerX = 0.4f,
+                centerY = 0.7f,
+                rotationDegrees = 0f,
+            ),
+            DemoSticker(
+                imageResId = ResourceR.drawable.humor_la_eul_la_bubble,
+                size = 0.4f,
+                centerX = 0.75f,
+                centerY = 0.25f,
+                rotationDegrees = 0f,
+            ),
+        ),
+    ),
 )
 
 private class DemoTemplateRepository(
@@ -175,10 +267,24 @@ private class DemoTemplateRepository(
             }
         }
 
+    override suspend fun getTemplateDetailStickers(templateId: Long): List<TemplateDetailStickerModel> =
+        withContext(context = Dispatchers.IO) {
+            demoTemplates[templateId.toInt()].stickers.map { sticker ->
+                val imageResId = sticker.imageResId
+                TemplateDetailStickerModel(
+                    id = demoSavedStickerId(imageResId = imageResId)
+                        ?: demoCatalogStickerId(imageResId = imageResId)
+                        ?: imageResId.toLong(),
+                    name = context.resources.getResourceEntryName(imageResId),
+                    firstStickerMood = "",
+                    secondStickerMood = "",
+                    stickerUrl = context.copyResourceToCache(imageResId = imageResId),
+                )
+            }
+        }
+
     // 아래는 편집 화면에서 쓰지 않는다.
     override suspend fun getRecommendedTemplates(size: Int): List<HomeTemplateModel> = emptyList()
-
-    override suspend fun getTemplateDetailStickers(templateId: Long): List<TemplateDetailStickerModel> = emptyList()
 
     override suspend fun getTemplateCategories(): List<TemplateCategoryModel> = emptyList()
 

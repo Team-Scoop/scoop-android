@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
@@ -92,12 +93,15 @@ internal fun ArchiveRoute(
     val coroutineScope = rememberCoroutineScope()
     // 사진을 고르는 동안 프로세스가 다시 만들어져도 꾸미려던 스티커를 잃지 않게 저장한다.
     var pendingSources by rememberSaveable { mutableStateOf<List<String>>(value = emptyList()) }
+    var pendingUsage by rememberSaveable { mutableStateOf<Usage?>(value = null) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             viewModel.onPhotoPickerClose()
             val values = pendingSources
+            val usage = pendingUsage
             pendingSources = emptyList()
+            pendingUsage = null
             if (uri != null && values.isNotEmpty()) {
                 val sources = values.mapNotNull { value ->
                     stickerSource(value = value, packageName = context.packageName)
@@ -105,6 +109,7 @@ internal fun ArchiveRoute(
                 if (sources.size != values.size) {
                     viewModel.onStickerPreparationFail()
                 } else {
+                    usage?.let(viewModel::onUsed)
                     viewModel.onPreviewDismiss()
                     onUseStickersClick(uri.toString(), sources)
                 }
@@ -134,6 +139,7 @@ internal fun ArchiveRoute(
             return@LaunchedEffect
         }
         pendingSources = values.filterNotNull()
+        pendingUsage = preparing.usage
         viewModel.onStickersPrepared()
         photoPicker.launch(
             input = PickVisualMediaRequest(
@@ -158,18 +164,25 @@ internal fun ArchiveRoute(
         onTabClick = viewModel::onTabClick,
         onStickerFilterClick = viewModel::onStickerFilterClick,
         onSortClick = viewModel::onSortClick,
+        onSortOrderSelect = viewModel::onSortOrderSelect,
+        onSortDismiss = viewModel::onSortDismiss,
         onItemClick = viewModel::onItemClick,
         onItemLongClick = viewModel::onItemLongClick,
         onPreviewDismiss = viewModel::onPreviewDismiss,
-        onStickerCopyClick = { sticker ->
+        onStickerCopyClick = { sticker, usage ->
             coroutineScope.launch {
-                if (copyStickerToClipboard(context = context, sticker = sticker)) viewModel.onStickerCopied()
+                if (copyStickerToClipboard(context = context, sticker = sticker)) {
+                    viewModel.onUsed(usage = usage)
+                    viewModel.onStickerCopied()
+                }
             }
         },
-        onStickerUseClick = { sticker -> viewModel.onStickerUseClick(stickers = listOf(element = sticker)) },
+        onStickerUseClick = { sticker, usage ->
+            viewModel.onStickerUseClick(stickers = listOf(element = sticker), usage = usage)
+        },
         onCreateStickerClick = viewModel::onCreateStickerClick,
         onTemplateDetailClose = viewModel::onTemplateDetailClose,
-        onTemplateUseClick = { stickers ->
+        onTemplateUseClick = { templateId, stickers ->
             viewModel.onStickerUseClick(
                 stickers = stickers.map { sticker ->
                     ArchiveStickerItem(
@@ -178,6 +191,10 @@ internal fun ArchiveRoute(
                         contentDescription = sticker.name,
                     )
                 },
+                usage = Usage.Template(
+                    templateId = templateId,
+                    stickerIds = stickers.map { sticker -> sticker.id }.toSet(),
+                ),
             )
         },
         onSelectAllClick = viewModel::onSelectAllClick,

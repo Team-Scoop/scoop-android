@@ -1,6 +1,7 @@
 package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 
 /** 보관함 상단에서 고르는 탭. */
@@ -29,8 +30,11 @@ internal data class ArchiveDeletion(
 internal sealed interface ArchiveStickerUse {
     data object Idle : ArchiveStickerUse
 
-    /** 편집기에 넘길 [stickers]의 이미지 파일을 준비하고 있다. */
-    data class Preparing(val stickers: List<ArchiveStickerItem>) : ArchiveStickerUse
+    /** 편집기에 넘길 [stickers]의 이미지 파일을 준비하고 있다. 꾸밀 사진까지 고르면 [usage]를 센다. */
+    data class Preparing(
+        val stickers: List<ArchiveStickerItem>,
+        val usage: Usage,
+    ) : ArchiveStickerUse
 
     data object PickingPhoto : ArchiveStickerUse
 
@@ -41,14 +45,10 @@ internal sealed interface ArchiveStickerUse {
 internal val ArchiveSortOrder.label: String
     get() = when (this) {
         ArchiveSortOrder.Recent -> "최근 보관한 순"
-        ArchiveSortOrder.Frequent -> "자주 쓴 순"
+        ArchiveSortOrder.Frequent -> "자주 사용한 순"
         ArchiveSortOrder.Oldest -> "오래된 순"
     }
 
 /** 서버에 오래된 순으로 요청하는 기준인지 여부. 나머지 기준은 최근 순으로 받는다. */
 internal val ArchiveSortOrder.isOldestFirst: Boolean
     get() = this == ArchiveSortOrder.Oldest
-
-/** 정렬 버튼을 누를 때마다 순환하는 다음 기준. */
-internal fun ArchiveSortOrder.next(): ArchiveSortOrder =
-    ArchiveSortOrder.entries[(ordinal + 1) % ArchiveSortOrder.entries.size]

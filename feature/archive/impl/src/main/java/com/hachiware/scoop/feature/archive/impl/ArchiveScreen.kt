@@ -44,6 +44,8 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.ui.transition.BrandTopBarSharedKey
 import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedElement
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveBottomDim
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveDeleteBar
@@ -53,6 +55,7 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveListHeader
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectAllToggle
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveSelectionFadeMillis
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerFilterChips
+import com.hachiware.scoop.feature.archive.impl.component.ArchiveSortSheet
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerItem
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveStickerLoadFailedToast
@@ -64,13 +67,12 @@ import com.hachiware.scoop.feature.archive.impl.component.ArchiveTemplateGrid
 import com.hachiware.scoop.feature.archive.impl.component.ArchiveTopBar
 import com.hachiware.scoop.feature.archive.impl.component.CreateStickerButton
 import com.hachiware.scoop.feature.archive.impl.component.TemplateDetailTransitionMillis
-import com.hachiware.scoop.feature.archive.impl.component.stickerSortLabel
+import com.hachiware.scoop.feature.archive.impl.component.sortLabel
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
-import com.hachiware.scoop.feature.archive.impl.contract.label
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -98,14 +100,16 @@ internal fun ArchiveScreen(
     onTabClick: (ArchiveTab) -> Unit = {},
     onStickerFilterClick: (ArchiveStickerFilter) -> Unit = {},
     onSortClick: () -> Unit = {},
+    onSortOrderSelect: (ArchiveSortOrder) -> Unit = {},
+    onSortDismiss: () -> Unit = {},
     onItemClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onItemLongClick: (list: ArchiveList, key: String) -> Unit = { _, _ -> },
     onPreviewDismiss: () -> Unit = {},
-    onStickerCopyClick: (ArchiveStickerItem) -> Unit = {},
-    onStickerUseClick: (ArchiveStickerItem) -> Unit = {},
+    onStickerCopyClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
+    onStickerUseClick: (sticker: ArchiveStickerItem, usage: Usage) -> Unit = { _, _ -> },
     onCreateStickerClick: () -> Unit = {},
     onTemplateDetailClose: () -> Unit = {},
-    onTemplateUseClick: (List<ArchivedTemplateSticker>) -> Unit = {},
+    onTemplateUseClick: (templateId: Long, stickers: List<ArchivedTemplateSticker>) -> Unit = { _, _ -> },
     onSelectAllClick: () -> Unit = {},
     onSelectionCancel: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -118,13 +122,18 @@ internal fun ArchiveScreen(
     val myStickerGridState = rememberLazyGridState()
     val templateGridState = rememberLazyGridState()
 
+    // 횟수가 늘어 자리가 바뀔 때는 보던 항목을 따라가지 않고 스크롤 위치를 지킨다. 맨 위로 온 항목이 화면 위로 숨지 않게 한다.
+    KeepScrollOnChange(state = savedStickerGridState, key = uiState.usageCounts.catalogStickers)
+    KeepScrollOnChange(state = myStickerGridState, key = uiState.usageCounts.myStickers)
+    KeepScrollOnChange(state = templateGridState, key = uiState.usageCounts.templates)
+
     // 순서가 바뀌거나 새 스티커가 들어오면 보던 항목을 따라가지 않고 맨 앞을 보여 준다.
-    ScrollToTopOnChange(state = savedStickerGridState, key = uiState.isSavedStickersOldestFirst)
+    ScrollToTopOnChange(state = savedStickerGridState, key = uiState.shownSavedStickersOrder)
     val myStickerOrderKey = remember(key1 = uiState.stickerSortOrder, key2 = uiState.addedStickerKey) {
         uiState.stickerSortOrder to uiState.addedStickerKey
     }
     ScrollToTopOnChange(state = myStickerGridState, key = myStickerOrderKey)
-    ScrollToTopOnChange(state = templateGridState, key = uiState.isTemplatesOldestFirst)
+    ScrollToTopOnChange(state = templateGridState, key = uiState.shownTemplatesOrder)
 
     val shownSavedStickers = uiState.shownSavedStickers
     val shownMyStickers = uiState.shownMyStickers
@@ -213,14 +222,7 @@ internal fun ArchiveScreen(
 
                     // 정렬 버튼이 탭 전환에 함께 흐려지지 않도록 머리줄은 전환 밖에 둔다.
                     ArchiveListHeader(
-                        sortLabel = when (uiState.selectedTab) {
-                            ArchiveTab.Sticker -> stickerSortLabel(
-                                filter = uiState.stickerFilter,
-                                sortOrder = uiState.stickerSortOrder,
-                            )
-
-                            ArchiveTab.Template -> uiState.templateSortOrder.label
-                        },
+                        sortLabel = sortLabel(list = uiState.visibleList, sortOrder = uiState.sortOrder),
                         onSortClick = onSortClick,
                     ) {
                         AnimatedContent(
@@ -274,7 +276,7 @@ internal fun ArchiveScreen(
                                 stickers = savedStickerItems,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                orderKey = uiState.isSavedStickersOldestFirst,
+                                orderKey = uiState.shownSavedStickersOrder,
                                 onStickerClick = { key -> onItemClick(list, key) },
                                 onStickerLongClick = { key -> onItemLongClick(list, key) },
                                 state = savedStickerGridState,
@@ -296,7 +298,7 @@ internal fun ArchiveScreen(
                                 openTemplateKey = uiState.openTemplateKey,
                                 isSelectionMode = uiState.isSelectionMode,
                                 selectedKeys = uiState.selectedKeys,
-                                orderKey = uiState.isTemplatesOldestFirst,
+                                orderKey = uiState.shownTemplatesOrder,
                                 onTemplateClick = { key -> onItemClick(list, key) },
                                 onTemplateLongClick = { key -> onItemLongClick(list, key) },
                                 state = templateGridState,
@@ -387,13 +389,17 @@ internal fun ArchiveScreen(
         }.firstOrNull { sticker -> sticker.key == previewKey }
     }
     if (previewSticker != null) {
+        val previewUsage = when (uiState.stickerFilter) {
+            ArchiveStickerFilter.Saved -> Usage.CatalogSticker(stickerId = previewSticker.key.toLong())
+            ArchiveStickerFilter.Mine -> Usage.MySticker(stickerId = previewSticker.key)
+        }
         ArchiveStickerPreviewSheet(
             name = previewSticker.name,
             isStickerCopied = uiState.isStickerCopied,
             canUseSticker = uiState.canUseStickers,
             isStickerLoadFailed = uiState.stickerUse == ArchiveStickerUse.Failed,
-            onCopyClick = { onStickerCopyClick(previewSticker) },
-            onUseClick = { onStickerUseClick(previewSticker) },
+            onCopyClick = { onStickerCopyClick(previewSticker, previewUsage) },
+            onUseClick = { onStickerUseClick(previewSticker, previewUsage) },
             onDismissRequest = onPreviewDismiss,
         ) { modifier ->
             AsyncImage(
@@ -402,6 +408,15 @@ internal fun ArchiveScreen(
                 modifier = modifier,
             )
         }
+    }
+
+    if (uiState.isSortSheetVisible) {
+        ArchiveSortSheet(
+            selectedOrder = uiState.sortOrder,
+            labelOf = { sortOrder -> sortLabel(list = uiState.visibleList, sortOrder = sortOrder) },
+            onOrderClick = onSortOrderSelect,
+            onDismissRequest = onSortDismiss,
+        )
     }
 
     if (uiState.isDeleteConfirmVisible) {
@@ -421,6 +436,21 @@ private fun ScrollToTopOnChange(state: LazyGridState, key: Any) {
         if (appliedKey != key) {
             appliedKey = key
             state.requestScrollToItem(index = 0)
+        }
+    }
+}
+
+/** [key]가 바뀐 바로 그 프레임에 지금 스크롤 위치를 다시 요청해, 첫 항목이 옮겨 가도 따라가지 않게 한다. */
+@Composable
+private fun KeepScrollOnChange(state: LazyGridState, key: Any) {
+    var appliedKey by remember { mutableStateOf(value = key) }
+    SideEffect {
+        if (appliedKey != key) {
+            appliedKey = key
+            state.requestScrollToItem(
+                index = state.firstVisibleItemIndex,
+                scrollOffset = state.firstVisibleItemScrollOffset,
+            )
         }
     }
 }

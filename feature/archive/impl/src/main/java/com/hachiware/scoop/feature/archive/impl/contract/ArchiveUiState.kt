@@ -3,6 +3,7 @@ package com.hachiware.scoop.feature.archive.impl.contract
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.sticker.model.UsageCounts
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.ArchivedTemplateSticker
 
@@ -18,6 +19,8 @@ internal data class ArchiveListQuery(val oldestFirst: Boolean, val revision: Int
  * @property templates 서버가 정렬한 순서 그대로의 템플릿.
  * @property isTemplatesLoaded 템플릿을 한 번이라도 불러왔는지 여부.
  * @property isTemplatesOldestFirst [templates]를 오래된 순으로 받았는지 여부.
+ * @property usageCounts 자주 쓴 순으로 정렬할 때 쓰는 사용 횟수.
+ * @property isSortSheetVisible 정렬 기준을 고르는 시트를 띄울지 여부.
  * @property isSelectionMode 항목을 골라 삭제하는 선택 모드인지 여부. 선택 모드에서는 바텀 바가 내려간다.
  * @property previewKey 미리보기 시트에 띄운 스티커의 키. 시트가 닫혀 있으면 `null`.
  * @property isStickerCopied 미리보기 시트에 복사했다는 안내를 띄울지 여부.
@@ -44,6 +47,8 @@ internal data class ArchiveUiState(
     val isTemplatesLoaded: Boolean = false,
     val isTemplatesOldestFirst: Boolean = false,
     val templatesRevision: Int = 0,
+    val usageCounts: UsageCounts = UsageCounts(),
+    val isSortSheetVisible: Boolean = false,
     val previewKey: String? = null,
     val isStickerCopied: Boolean = false,
     val openTemplateKey: String? = null,
@@ -103,11 +108,22 @@ internal data class ArchiveUiState(
             ArchiveTab.Template -> ArchiveList.Template
         }
 
-    /** 삭제한 항목을 뺀 저장한 스티커. */
+    /** 저장한 스티커가 지금 놓인 순서. 최근 순과 오래된 순은 새 목록이 올 때 바뀐다. */
+    val shownSavedStickersOrder: ArchiveSortOrder
+        get() = shownOrder(sortOrder = stickerSortOrder, isOldestFirst = isSavedStickersOldestFirst)
+
+    /** 템플릿이 지금 놓인 순서. */
+    val shownTemplatesOrder: ArchiveSortOrder
+        get() = shownOrder(sortOrder = templateSortOrder, isOldestFirst = isTemplatesOldestFirst)
+
+    /** 삭제한 항목을 빼고 정렬한 저장한 스티커. */
     val shownSavedStickers: List<SavedSticker>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.SavedSticker)
             return savedStickers.filterNot { sticker -> sticker.id.toString() in hiddenKeys }
+                .sortedByUsage(sortOrder = stickerSortOrder, oldestFirst = isSavedStickersOldestFirst) { sticker ->
+                    usageCounts.catalogStickers[sticker.id]
+                }
         }
 
     /** 삭제한 항목을 빼고 정렬한 나만의 스티커. */
@@ -116,13 +132,17 @@ internal data class ArchiveUiState(
             val hiddenKeys = hiddenKeys(list = ArchiveList.MySticker)
             return myStickers.filterNot { sticker -> sticker.id in hiddenKeys }
                 .sortedBySavedTime(sortOrder = stickerSortOrder) { sticker -> sticker.savedAtMillis }
+                .sortedByUsage(sortOrder = stickerSortOrder) { sticker -> usageCounts.myStickers[sticker.id] }
         }
 
-    /** 삭제한 항목을 뺀 템플릿. */
+    /** 삭제한 항목을 빼고 정렬한 템플릿. */
     val shownTemplates: List<ArchivedTemplate>
         get() {
             val hiddenKeys = hiddenKeys(list = ArchiveList.Template)
             return templates.filterNot { template -> template.id.toString() in hiddenKeys }
+                .sortedByUsage(sortOrder = templateSortOrder, oldestFirst = isTemplatesOldestFirst) { template ->
+                    usageCounts.templates[template.id]
+                }
         }
 
     /** 지금 고른 탭과 필터에서 보이는 항목의 키. */
@@ -141,12 +161,26 @@ internal data class ArchiveUiState(
         savedAtMillis: (T) -> Long,
     ): List<T> =
         when (sortOrder) {
-            ArchiveSortOrder.Recent -> sortedByDescending(selector = savedAtMillis)
-            // TODO: 복사하거나 사진에 쓴 횟수를 기기에 저장해 많이 쓴 순으로 정렬한다. 횟수가 같으면 최근 순이다.
-            //  그전까지는 최근 순으로 보여 준다.
-            ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
+            ArchiveSortOrder.Recent, ArchiveSortOrder.Frequent -> sortedByDescending(selector = savedAtMillis)
             ArchiveSortOrder.Oldest -> sortedBy(selector = savedAtMillis)
         }
+
+    /** 자주 쓴 순이면 많이 쓴 항목을 앞에 둔다. 횟수가 같으면 원래 순서인 최근 순을 지킨다. */
+    private fun <T> List<T>.sortedByUsage(
+        sortOrder: ArchiveSortOrder,
+        oldestFirst: Boolean = false,
+        count: (T) -> Int?,
+    ): List<T> {
+        if (sortOrder != ArchiveSortOrder.Frequent) return this
+        val recentFirst = if (oldestFirst) asReversed() else this
+        return recentFirst.sortedByDescending { item -> count(item) ?: 0 }
+    }
+
+    private fun shownOrder(sortOrder: ArchiveSortOrder, isOldestFirst: Boolean): ArchiveSortOrder = when {
+        sortOrder == ArchiveSortOrder.Frequent -> ArchiveSortOrder.Frequent
+        isOldestFirst -> ArchiveSortOrder.Oldest
+        else -> ArchiveSortOrder.Recent
+    }
 
     private fun hiddenKeys(list: ArchiveList): Set<String> =
         removedKeys[list].orEmpty() + pendingDeletion?.takeIf { it.list == list }?.keys.orEmpty()

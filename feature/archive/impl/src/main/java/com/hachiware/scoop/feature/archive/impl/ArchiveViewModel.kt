@@ -4,12 +4,16 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.hachiware.scoop.core.ui.mvi.BaseViewModel
 import com.hachiware.scoop.core.ui.network.retryOnNetworkError
+import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.archive.usecase.GetArchiveSortOrdersUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveStickerSortOrderUseCase
 import com.hachiware.scoop.domain.archive.usecase.SaveTemplateSortOrderUseCase
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.DeleteMyStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.ObserveUsageCountsUseCase
+import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.sticker.usecase.RemoveSavedStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplateStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
@@ -24,7 +28,6 @@ import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveUiState
-import com.hachiware.scoop.feature.archive.impl.contract.next
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -61,6 +64,8 @@ internal class ArchiveViewModel @Inject constructor(
     private val getArchivedTemplates: GetArchivedTemplatesUseCase,
     private val removeArchivedTemplates: RemoveArchivedTemplatesUseCase,
     private val getArchivedTemplateStickers: GetArchivedTemplateStickersUseCase,
+    observeUsageCounts: ObserveUsageCountsUseCase,
+    private val recordUsage: RecordUsageUseCase,
 ) : BaseViewModel<ArchiveUiState, ArchiveEvent, ArchiveSideEffect>(
     initialState = ArchiveUiState(),
     reducer = ArchiveReducer(),
@@ -79,6 +84,13 @@ internal class ArchiveViewModel @Inject constructor(
             } catch (exception: IOException) {
                 Log.w("ArchiveViewModel", "정렬 기준을 읽지 못해 최근 순으로 보여 준다.", exception)
             }
+        }
+        viewModelScope.launch {
+            observeUsageCounts()
+                .catch { exception ->
+                    Log.w("ArchiveViewModel", "사용 횟수를 읽지 못해 자주 쓴 순도 최근 순으로 보여 준다.", exception)
+                }
+                .collect { usageCounts -> sendEvent(event = ArchiveEvent.UsageCountsChanged(usageCounts = usageCounts)) }
         }
         viewModelScope.launch {
             sortOrdersJob.join()
@@ -130,11 +142,16 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.StickerFilterClicked(filter = filter))
     }
 
-    // 지금은 정렬 시트 없이 누를 때마다 기준만 순환한다.
     fun onSortClick() {
-        val state = uiState.value
-        val tab = state.selectedTab
-        val sortOrder = state.sortOrder.next()
+        sendEvent(event = ArchiveEvent.SortClicked)
+    }
+
+    fun onSortDismiss() {
+        sendEvent(event = ArchiveEvent.SortDismissed)
+    }
+
+    fun onSortOrderSelect(sortOrder: ArchiveSortOrder) {
+        val tab = uiState.value.selectedTab
         sendEvent(event = ArchiveEvent.SortOrderChanged(tab = tab, sortOrder = sortOrder))
 
         viewModelScope.launch {
@@ -175,8 +192,13 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    fun onStickerUseClick(stickers: List<ArchiveStickerItem>) {
-        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers))
+    fun onStickerUseClick(stickers: List<ArchiveStickerItem>, usage: Usage) {
+        sendEvent(event = ArchiveEvent.StickerUseClicked(stickers = stickers, usage = usage))
+    }
+
+    /** 클립보드에 복사하거나 꾸밀 사진을 고르면 사용한 것으로 센다. */
+    fun onUsed(usage: Usage) {
+        viewModelScope.launch { recordUsage(usage = usage) }
     }
 
     fun onCreateStickerClick() {

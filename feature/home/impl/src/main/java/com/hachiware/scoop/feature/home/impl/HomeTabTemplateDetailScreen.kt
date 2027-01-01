@@ -89,7 +89,7 @@ internal fun HomeTabTemplateDetailScreen(
     onCloseClick: () -> Unit,
     onStickerClick: (Long, String, String) -> Unit = { _, _, _ -> },
     onBookmarkClick: () -> Unit = {},
-    onUseInTemplateClick: (List<String>) -> Unit = {},
+    onUseInTemplateClick: () -> Unit = {},
     saveSnackbarMessage: String? = null,
     saveSnackbarType: ScoopToastType = ScoopToastType.Success,
 ) {
@@ -142,11 +142,7 @@ internal fun HomeTabTemplateDetailScreen(
                 isBookmarked = uiState.isBookmarked,
                 isBookmarkEnabled = !uiState.isBookmarkUpdating,
                 onBookmarkClick = onBookmarkClick,
-                onUseClick = {
-                    onUseInTemplateClick(
-                        uiState.stickers.map { sticker -> sticker.stickerUrl },
-                    )
-                },
+                onUseClick = onUseInTemplateClick,
                 modifier = Modifier.padding(horizontal = ScoopLayout.screenPadding),
             )
 

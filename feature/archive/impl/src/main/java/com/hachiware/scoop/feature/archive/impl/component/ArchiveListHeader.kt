@@ -56,6 +56,7 @@ import com.hachiware.scoop.core.designsystem.spacing.ScoopLayout
 import com.hachiware.scoop.core.designsystem.spacing.ScoopSpacing
 import com.hachiware.scoop.core.designsystem.typography.ScoopTypography
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
+import com.hachiware.scoop.feature.archive.impl.contract.ArchiveList
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerFilter
 import com.hachiware.scoop.feature.archive.impl.contract.label
 import kotlinx.coroutines.coroutineScope
@@ -302,10 +303,10 @@ internal fun ArchiveSelectAllToggle(
 }
 
 /** 나만의 스티커는 보관한 것이 아니라 만든 것이므로 최신순의 이름이 다르다. */
-internal fun stickerSortLabel(
-    filter: ArchiveStickerFilter,
+internal fun sortLabel(
+    list: ArchiveList,
     sortOrder: ArchiveSortOrder,
-): String = if (filter == ArchiveStickerFilter.Mine && sortOrder == ArchiveSortOrder.Recent) {
+): String = if (list == ArchiveList.MySticker && sortOrder == ArchiveSortOrder.Recent) {
     "최근 만든 순"
 } else {
     sortOrder.label

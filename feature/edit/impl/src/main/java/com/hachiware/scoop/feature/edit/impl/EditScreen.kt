@@ -101,7 +101,7 @@ import com.hachiware.scoop.feature.edit.impl.component.StickerChip
 import com.hachiware.scoop.feature.edit.impl.component.TemplateChip
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
-import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.PhotoGradient
 
 private val BottomBarBottomSpacing = 50.dp
@@ -158,8 +158,8 @@ internal fun EditScreen(
     onInstagramPopupDismiss: () -> Unit,
     onPlayStoreClick: () -> Unit,
     onShareClick: () -> Unit,
-    onStickerCategoryClick: (StickerCategory) -> Unit,
-    onStickerSelect: (stickerKey: String) -> Unit,
+    onStickerTabClick: (StickerTab) -> Unit,
+    onStickerSelect: (stickerKey: String, stickerId: Long?) -> Unit,
     onAddStickerClick: () -> Unit,
     onTemplateMoodClick: (TemplateMood?) -> Unit,
     onTemplateSelect: (templateId: Long) -> Unit,
@@ -325,11 +325,12 @@ internal fun EditScreen(
                         )
 
                         EditMode.Sticker -> EditStickerPanel(
-                            selectedCategory = uiState.stickerCategory,
+                            selectedTab = uiState.stickerTab,
                             myStickers = uiState.myStickers,
                             savedStickers = uiState.savedStickers,
+                            catalogStickers = uiState.catalogStickers,
                             onAddStickerClick = onAddStickerClick,
-                            onCategoryClick = onStickerCategoryClick,
+                            onTabClick = onStickerTabClick,
                             onStickerClick = onStickerSelect,
                         )
 
@@ -611,8 +612,8 @@ private fun EditScreenPreview() {
         onInstagramPopupDismiss = {},
         onPlayStoreClick = {},
         onShareClick = {},
-        onStickerCategoryClick = {},
-        onStickerSelect = {},
+        onStickerTabClick = {},
+        onStickerSelect = { _, _ -> },
         onAddStickerClick = {},
         onTemplateMoodClick = {},
         onTemplateSelect = {},
@@ -641,8 +642,8 @@ private fun EditScreenSharingPreview() {
         onInstagramPopupDismiss = {},
         onPlayStoreClick = {},
         onShareClick = {},
-        onStickerCategoryClick = {},
-        onStickerSelect = {},
+        onStickerTabClick = {},
+        onStickerSelect = { _, _ -> },
         onAddStickerClick = {},
         onTemplateMoodClick = {},
         onTemplateSelect = {},
@@ -671,8 +672,8 @@ private fun EditScreenStickerPreview() {
         onInstagramPopupDismiss = {},
         onPlayStoreClick = {},
         onShareClick = {},
-        onStickerCategoryClick = {},
-        onStickerSelect = {},
+        onStickerTabClick = {},
+        onStickerSelect = { _, _ -> },
         onAddStickerClick = {},
         onTemplateMoodClick = {},
         onTemplateSelect = {},

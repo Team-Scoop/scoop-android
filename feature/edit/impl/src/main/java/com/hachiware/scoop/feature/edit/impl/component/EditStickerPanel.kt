@@ -1,6 +1,5 @@
 package com.hachiware.scoop.feature.edit.impl.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
@@ -42,11 +40,10 @@ import com.hachiware.scoop.core.ui.transition.myStickerSharedKey
 import com.hachiware.scoop.core.ui.transition.navSharedBounds
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
-import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.domain.sticker.model.StickerCategory
+import com.hachiware.scoop.domain.sticker.model.StickerItem
+import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
-import com.hachiware.scoop.feature.edit.impl.sticker.rememberStickerOutline
-import com.hachiware.scoop.feature.edit.impl.sticker.stickerDrawableRes
-import com.hachiware.scoop.feature.edit.impl.sticker.stickerKeys
 import com.hachiware.scoop.feature.edit.impl.sticker.urlStickerKey
 import java.io.File
 import com.hachiware.scoop.core.resource.R as ResourceR
@@ -59,34 +56,52 @@ private const val StickerMaxColumnCount = 4
 private val StickerCellMinSize = 100.dp
 private val StickerCellMaxSize = 120.dp
 private const val AddStickerItemKey = "add"
+private const val MyStickersLabel = "내 스티커"
 
 // 카드 한 변에 대한 스티커의 불투명한 부분의 긴 변 비율이다.
 private const val StickerFillFraction = 0.75f
 private val AddIconSize = 32.dp
 
-private val StickerTabs: List<ScoopChipTabItem> = StickerCategory.entries.map { category ->
-    if (category == StickerCategory.Saved) {
-        ScoopChipTabItem.Icon(
+/** 좁은 칩에 넣는 짧은 이름. */
+// TODO: 스티커 분류와 이름이 확정되면 맞춘다.
+private val StickerCategory.tabLabel: String
+    get() = when (this) {
+        StickerCategory.TRENDING -> "트렌드"
+        StickerCategory.YEAR_END -> "연말"
+        StickerCategory.ACTIVITY -> "일상"
+        StickerCategory.MOMENT -> "순간"
+        StickerCategory.FOOD_AND_PLAY -> "먹고 놀고"
+        StickerCategory.AESTHETIC -> "감성"
+        StickerCategory.TEXT -> "텍스트"
+        StickerCategory.POINT -> "포인트"
+        StickerCategory.ME -> MyStickersLabel
+    }
+
+private val StickerTabItems: List<ScoopChipTabItem> = StickerTab.entries.map { tab ->
+    when (tab) {
+        StickerTab.Saved -> ScoopChipTabItem.Icon(
             iconRes = ResourceR.drawable.ic_bookmark,
-            contentDescription = category.label,
+            contentDescription = "보관한 스티커",
         )
-    } else {
-        ScoopChipTabItem.Label(text = category.label)
+
+        StickerTab.MyStickers -> ScoopChipTabItem.Label(text = MyStickersLabel)
+        is StickerTab.Catalog -> ScoopChipTabItem.Label(text = tab.category.tabLabel)
     }
 }
 
 @Composable
 internal fun EditStickerPanel(
-    selectedCategory: StickerCategory,
-    onCategoryClick: (StickerCategory) -> Unit,
-    onStickerClick: (stickerKey: String) -> Unit,
+    selectedTab: StickerTab,
+    onTabClick: (StickerTab) -> Unit,
+    onStickerClick: (stickerKey: String, stickerId: Long?) -> Unit,
     modifier: Modifier = Modifier,
     myStickers: List<MySticker> = emptyList(),
     savedStickers: List<SavedSticker> = emptyList(),
+    catalogStickers: List<StickerItem> = emptyList(),
     onAddStickerClick: () -> Unit = {},
 ) {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val gridState = key(selectedCategory) { rememberLazyGridState() }
+    val gridState = key(selectedTab) { rememberLazyGridState() }
 
     Column(
         modifier = modifier
@@ -96,9 +111,9 @@ internal fun EditStickerPanel(
             .padding(top = ScoopSpacing.spacing24),
     ) {
         ScoopChipTabRow(
-            items = StickerTabs,
-            selectedIndex = selectedCategory.ordinal,
-            onTabClick = { index -> onCategoryClick(StickerCategory.entries[index]) },
+            items = StickerTabItems,
+            selectedIndex = StickerTab.entries.indexOf(element = selectedTab),
+            onTabClick = { index -> onTabClick(StickerTab.entries[index]) },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = ScoopLayout.screenPadding),
         )
@@ -120,42 +135,45 @@ internal fun EditStickerPanel(
                 alignment = Alignment.CenterHorizontally,
             ),
         ) {
-            if (selectedCategory == StickerCategory.Saved) {
-                items(count = savedStickers.size, key = { index -> savedStickers[index].id }) { index ->
-                    val sticker = savedStickers[index]
-                    SavedStickerCard(
-                        sticker = sticker,
-                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl)) },
+            when (selectedTab) {
+                StickerTab.Saved -> items(items = savedStickers, key = { sticker -> sticker.id }) { sticker ->
+                    CatalogStickerCard(
+                        name = sticker.name,
+                        imageUrl = sticker.imageUrl,
+                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl), sticker.id) },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
-            }
-            if (selectedCategory == StickerCategory.MyStickers) {
-                item(key = AddStickerItemKey) {
-                    AddStickerCard(
-                        onClick = onAddStickerClick,
+
+                StickerTab.MyStickers -> {
+                    item(key = AddStickerItemKey) {
+                        AddStickerCard(
+                            onClick = onAddStickerClick,
+                            modifier = Modifier.aspectRatio(ratio = 1f),
+                        )
+                    }
+                    items(count = myStickers.size, key = { index -> myStickers[index].id }) { index ->
+                        val sticker = myStickers[index]
+                        MyStickerCard(
+                            sticker = sticker,
+                            contentDescription = "$MyStickersLabel ${index + 1}",
+                            onClick = { onStickerClick(fileStickerKey(path = sticker.imagePath), null) },
+                            modifier = Modifier.aspectRatio(ratio = 1f),
+                        )
+                    }
+                }
+
+                is StickerTab.Catalog -> items(
+                    items = catalogStickers.filter { sticker -> sticker.firstStickerMood == selectedTab.category },
+                    key = { sticker -> sticker.id },
+                ) { sticker ->
+                    CatalogStickerCard(
+                        name = sticker.name,
+                        imageUrl = sticker.stickerUrl,
+                        onClick = { onStickerClick(urlStickerKey(url = sticker.stickerUrl), sticker.id) },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
-                items(count = myStickers.size, key = { index -> myStickers[index].id }) { index ->
-                    val sticker = myStickers[index]
-                    MyStickerCard(
-                        sticker = sticker,
-                        contentDescription = "${selectedCategory.label} ${index + 1}",
-                        onClick = { onStickerClick(fileStickerKey(path = sticker.imagePath)) },
-                        modifier = Modifier.aspectRatio(ratio = 1f),
-                    )
-                }
-            }
-            val stickerKeys = selectedCategory.stickerKeys
-            items(count = stickerKeys.size, key = { index -> stickerKeys[index] }) { index ->
-                val stickerKey = stickerKeys[index]
-                ResourceStickerCard(
-                    stickerKey = stickerKey,
-                    contentDescription = "${selectedCategory.label} 스티커 ${index + 1}",
-                    onClick = { onStickerClick(stickerKey) },
-                    modifier = Modifier.aspectRatio(ratio = 1f),
-                )
             }
         }
     }
@@ -177,34 +195,6 @@ private object StickerGridCells : GridCells {
     }
 }
 
-/** 투명한 여백을 빼고 [StickerFillFraction]만큼 채운다. */
-@Composable
-private fun ResourceStickerCard(
-    stickerKey: String,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val outline by rememberStickerOutline(stickerKey = stickerKey)
-
-    ScoopStickerCard(onClick = onClick, modifier = modifier) {
-        Image(
-            painter = painterResource(id = stickerDrawableRes(stickerKey = stickerKey)),
-            contentDescription = contentDescription,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val bounds = outline.bounds(rotationDegrees = 0f)
-                    val scale = StickerFillFraction / maxOf(a = bounds.width, b = bounds.height)
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = -bounds.center.x * size.width * scale
-                    translationY = -bounds.center.y * size.height * scale
-                },
-        )
-    }
-}
-
 @Composable
 private fun AddStickerCard(
     onClick: () -> Unit,
@@ -221,15 +211,16 @@ private fun AddStickerCard(
 }
 
 @Composable
-private fun SavedStickerCard(
-    sticker: SavedSticker,
+private fun CatalogStickerCard(
+    name: String,
+    imageUrl: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ScoopStickerCard(onClick = onClick, modifier = modifier) {
         AsyncImage(
-            model = sticker.imageUrl,
-            contentDescription = sticker.name,
+            model = imageUrl,
+            contentDescription = name,
             modifier = Modifier.fillMaxSize(fraction = StickerFillFraction),
         )
     }
@@ -269,8 +260,8 @@ private fun MyStickerCard(
 @Composable
 private fun EditStickerPanelPreview() {
     EditStickerPanel(
-        selectedCategory = StickerCategory.YearEnd,
-        onCategoryClick = {},
-        onStickerClick = {},
+        selectedTab = StickerTab.Catalog(category = StickerCategory.YEAR_END),
+        onTabClick = {},
+        onStickerClick = { _, _ -> },
     )
 }

@@ -11,10 +11,14 @@ import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.edit.usecase.CreateShareImageUseCase
 import com.hachiware.scoop.domain.edit.usecase.GetEditUseCase
 import com.hachiware.scoop.domain.edit.usecase.SaveEditImageUseCase
+import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.domain.sticker.usecase.GetSavedStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.GetStickersUseCase
 import com.hachiware.scoop.domain.sticker.usecase.ObserveMyStickersUseCase
+import com.hachiware.scoop.domain.sticker.usecase.RecordUsageUseCase
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import com.hachiware.scoop.feature.edit.api.EditKey
@@ -22,7 +26,8 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
-import com.hachiware.scoop.feature.edit.impl.contract.StickerCategory
+import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
+import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
 import com.hachiware.scoop.feature.edit.impl.sticker.fileStickerKey
@@ -59,9 +64,12 @@ internal class EditViewModel @AssistedInject constructor(
     private val imageRenderer: EditImageRenderer,
     private val observeMyStickersUseCase: ObserveMyStickersUseCase,
     private val getSavedStickersUseCase: GetSavedStickersUseCase,
+    private val getStickersUseCase: GetStickersUseCase,
     private val getArchivedTemplatesUseCase: GetArchivedTemplatesUseCase,
     private val getTemplatesByMoodsUseCase: GetTemplatesByMoodsUseCase,
     private val getTemplateStickerPlacementsUseCase: GetTemplateStickerPlacementsUseCase,
+    private val getTemplateDetailStickersUseCase: GetTemplateDetailStickersUseCase,
+    private val recordUsageUseCase: RecordUsageUseCase,
 ) : BaseViewModel<EditUiState, EditEvent, EditSideEffect>(
     // 진입할 때 받은 스티커는 시작 상태이므로 실행 취소 대상이 아니다.
     initialState = EditUiState(
@@ -84,6 +92,13 @@ internal class EditViewModel @AssistedInject constructor(
             }
                 .distinctUntilChanged()
                 .collectLatest { shouldLoad -> if (shouldLoad) loadSavedStickers() }
+        }
+        viewModelScope.launch {
+            combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
+                isVisible && state.isCatalogStickersVisible
+            }
+                .distinctUntilChanged()
+                .collectLatest { shouldLoad -> if (shouldLoad) loadCatalogStickers() }
         }
         viewModelScope.launch {
             combine(flow = isVisible, flow2 = uiState) { isVisible, state ->
@@ -135,6 +150,11 @@ internal class EditViewModel @AssistedInject constructor(
 
     private suspend fun loadSavedStickers() = loadUntilConnected(name = "보관한 스티커") {
         EditEvent.SavedStickersLoaded(stickers = getSavedStickersUseCase(oldestFirst = false))
+    }
+
+    /** 모든 카테고리를 한 번에 받으므로 카테고리를 옮겨 다녀도 다시 조회하지 않는다. */
+    private suspend fun loadCatalogStickers() = loadUntilConnected(name = "카탈로그 스티커") {
+        EditEvent.CatalogStickersLoaded(stickers = getStickersUseCase())
     }
 
     private suspend fun loadSavedTemplates() = loadUntilConnected(name = "보관한 템플릿") {
@@ -196,23 +216,47 @@ internal class EditViewModel @AssistedInject constructor(
     }
 
     // TODO: 받는 중과 실패 안내 추후 추가
-    fun loadRemoteSticker(stickerKey: String) {
-        val url = requireNotNull(value = stickerUrl(stickerKey = stickerKey))
+    fun loadRemoteSticker(request: RemoteStickerRequest) {
+        val url = requireNotNull(value = stickerUrl(stickerKey = request.stickerKey))
         viewModelScope.launch(context = remoteStickerJobs) {
             try {
                 retryOnNetworkError(maxRetries = UserActionMaxRetries) { requireRemoteSticker(url = url) }
-                sendEvent(event = EditEvent.RemoteStickerReady(stickerKey = stickerKey))
+                sendEvent(event = EditEvent.RemoteStickerReady(request = request))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 Log.w("EditViewModel", "스티커 이미지를 받지 못해 놓지 않는다.", exception)
-                sendEvent(event = EditEvent.RemoteStickerFailed(stickerKey = stickerKey))
+                sendEvent(event = EditEvent.RemoteStickerFailed(request = request))
             }
         }
     }
 
     fun cancelRemoteStickers() {
         remoteStickerJobs.cancelChildren()
+    }
+
+    fun recordStickerUsage(usage: Usage) {
+        viewModelScope.launch { recordUsageUseCase(usage = usage) }
+    }
+
+    /** 배치 응답에는 스티커 ID가 없어 따로 조회한다. 조회하지 못하면 템플릿만 센다. */
+    fun recordTemplateUsage(templateId: Long) {
+        viewModelScope.launch {
+            recordUsageUseCase(usage = Usage.Template(templateId = templateId, stickerIds = emptySet()))
+            val stickerIds = try {
+                retryOnNetworkError(maxRetries = UserActionMaxRetries) {
+                    getTemplateDetailStickersUseCase(templateId = templateId)
+                }.map { sticker -> sticker.id }.toSet()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("EditViewModel", "템플릿에 포함된 스티커를 몰라 템플릿만 센다.", exception)
+                emptySet()
+            }
+            stickerIds.forEach { stickerId ->
+                recordUsageUseCase(usage = Usage.CatalogSticker(stickerId = stickerId))
+            }
+        }
     }
 
     fun loadPhotoColors(imageUri: String) {
@@ -338,14 +382,16 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.TemplateClicked(templateId = templateId))
     }
 
-    fun onStickerCategoryClick(category: StickerCategory) {
-        sendEvent(event = EditEvent.StickerCategoryClicked(category = category))
+    fun onStickerTabClick(tab: StickerTab) {
+        sendEvent(event = EditEvent.StickerTabClicked(tab = tab))
     }
 
-    fun onStickerAdd(stickerKey: String) {
+    fun onStickerAdd(stickerKey: String, stickerId: Long?) {
         sendEvent(
-            event = if (stickerUrl(stickerKey = stickerKey) != null) {
-                EditEvent.RemoteStickerClicked(stickerKey = stickerKey)
+            event = if (stickerId != null) {
+                EditEvent.RemoteStickerClicked(
+                    request = RemoteStickerRequest(stickerKey = stickerKey, stickerId = stickerId),
+                )
             } else {
                 EditEvent.StickerAdded(stickerKey = stickerKey)
             },

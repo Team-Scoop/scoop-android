@@ -4,10 +4,13 @@ import com.hachiware.scoop.domain.edit.model.StickerPlacement
 import com.hachiware.scoop.domain.edit.model.StickerTransform
 import com.hachiware.scoop.domain.sticker.model.MySticker
 import com.hachiware.scoop.domain.sticker.model.SavedSticker
+import com.hachiware.scoop.domain.sticker.model.StickerItem
 import com.hachiware.scoop.domain.template.model.ArchivedTemplate
 import com.hachiware.scoop.domain.template.model.MoodTemplatesGroup
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.feature.edit.impl.export.PhotoColors
+
+internal data class RemoteStickerRequest(val stickerKey: String, val stickerId: Long)
 
 internal sealed interface EditEvent {
     data object RequestEdit : EditEvent
@@ -32,13 +35,14 @@ internal sealed interface EditEvent {
     ) : EditEvent
 
     data class TemplateApplyFailed(val templateId: Long) : EditEvent
-    data class StickerCategoryClicked(val category: StickerCategory) : EditEvent
+    data class StickerTabClicked(val tab: StickerTab) : EditEvent
     data class StickerAdded(val stickerKey: String) : EditEvent
-    data class RemoteStickerClicked(val stickerKey: String) : EditEvent
-    data class RemoteStickerReady(val stickerKey: String) : EditEvent
-    data class RemoteStickerFailed(val stickerKey: String) : EditEvent
+    data class RemoteStickerClicked(val request: RemoteStickerRequest) : EditEvent
+    data class RemoteStickerReady(val request: RemoteStickerRequest) : EditEvent
+    data class RemoteStickerFailed(val request: RemoteStickerRequest) : EditEvent
     data class MyStickersLoaded(val stickers: List<MySticker>) : EditEvent
     data class SavedStickersLoaded(val stickers: List<SavedSticker>) : EditEvent
+    data class CatalogStickersLoaded(val stickers: List<StickerItem>) : EditEvent
     data class StickerGestureStarted(val id: Long) : EditEvent
     data class StickerTransformCommitted(
         val id: Long,
