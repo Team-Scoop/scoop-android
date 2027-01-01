@@ -69,7 +69,6 @@ internal class ArchiveViewModel @Inject constructor(
     reducer = ArchiveReducer(),
 ) {
     private val isVisible = MutableStateFlow(value = false)
-    private val undoneDeletionIds = mutableSetOf<Int>()
     private var stickerFailureExpiryJob: Job? = null
     private var stickerCopiedExpiryJob: Job? = null
 
@@ -165,23 +164,27 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    /** 다음 삭제가 시작돼도 멈추지 않아, 앞선 삭제도 제시간에 서버에 반영된다. */
+    /** 실행 취소 시간이 끝났다고만 알린다. 실행 취소와 겹쳐도 어느 쪽이 먼저인지는 Reducer가 정한다. */
     fun scheduleRemoval(deletion: ArchiveDeletion) {
         viewModelScope.launch {
             try {
                 delay(timeMillis = DeleteUndoMillis)
-                sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletion.id))
-            } finally {
+            } catch (exception: CancellationException) {
                 // 시간이 끝나기 전에 ViewModel이 사라져도 실행 취소하지 않은 삭제는 반영한다.
-                if (deletion.id !in undoneDeletionIds) {
-                    withContext(context = NonCancellable) { removeFromArchive(deletion = deletion) }
+                if (uiState.value.pendingDeletion?.id == deletion.id) {
+                    withContext(context = NonCancellable) { requestRemoval(deletion = deletion) }
                 }
+                throw exception
             }
+            sendEvent(event = ArchiveEvent.DeletionExpired(deletionId = deletion.id))
         }
     }
 
-    fun cancelRemoval(deletionId: Int) {
-        undoneDeletionIds += deletionId
+    /** 요청하는 도중에 ViewModel이 사라져도 끝까지 반영한다. */
+    fun removeFromArchive(deletion: ArchiveDeletion) {
+        viewModelScope.launch {
+            withContext(context = NonCancellable) { requestRemoval(deletion = deletion) }
+        }
     }
 
     fun deleteStickersPermanently(keys: Set<String>) {
@@ -231,7 +234,7 @@ internal class ArchiveViewModel @Inject constructor(
         sendEvent(event = ArchiveEvent.TemplateStickersLoaded(templateKey = templateKey, stickers = stickers))
     }
 
-    private suspend fun removeFromArchive(deletion: ArchiveDeletion) {
+    private suspend fun requestRemoval(deletion: ArchiveDeletion) {
         val ids = deletion.keys.map { key -> key.toLong() }.toSet()
         try {
             retryOnNetworkError(maxRetries = RemovalMaxRetries) {

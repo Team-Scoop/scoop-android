@@ -10,11 +10,11 @@ internal sealed interface ArchiveSideEffect {
     /** [tab]의 정렬 기준을 기기에 저장한다. */
     data class SaveSortOrder(val tab: ArchiveTab, val sortOrder: ArchiveSortOrder) : ArchiveSideEffect
 
-    /** 실행 취소 시간이 지나면 [deletion]의 항목을 보관함에서 뺀다. */
+    /** [deletion]의 실행 취소 시간을 잰다. */
     data class ScheduleRemoval(val deletion: ArchiveDeletion) : ArchiveSideEffect
 
-    /** 실행 취소한 삭제를 보관함에 반영하지 않는다. */
-    data class CancelRemoval(val deletionId: Int) : ArchiveSideEffect
+    /** 더는 실행 취소할 수 없는 [deletion]의 항목을 보관함에서 뺀다. */
+    data class RemoveFromArchive(val deletion: ArchiveDeletion) : ArchiveSideEffect
 
     /** 나만의 스티커 [keys]를 기기에서 영구 삭제한다. */
     data class DeleteMyStickers(val keys: Set<String>) : ArchiveSideEffect

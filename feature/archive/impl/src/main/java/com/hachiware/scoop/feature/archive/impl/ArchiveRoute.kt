@@ -165,7 +165,7 @@ internal fun ArchiveRoute(
         },
         saveSortOrder = viewModel::saveSortOrder,
         scheduleRemoval = viewModel::scheduleRemoval,
-        cancelRemoval = viewModel::cancelRemoval,
+        removeFromArchive = viewModel::removeFromArchive,
         deleteMyStickers = viewModel::deleteStickersPermanently,
         scheduleCopiedToastExpiry = viewModel::scheduleCopiedToastExpiry,
         scheduleStickerFailureExpiry = viewModel::scheduleStickerFailureExpiry,
@@ -191,7 +191,7 @@ private fun TrackSideEffect(
     launchStickerPhotoPicker: () -> Unit,
     saveSortOrder: (tab: ArchiveTab, sortOrder: ArchiveSortOrder) -> Unit,
     scheduleRemoval: (deletion: ArchiveDeletion) -> Unit,
-    cancelRemoval: (deletionId: Int) -> Unit,
+    removeFromArchive: (deletion: ArchiveDeletion) -> Unit,
     deleteMyStickers: (keys: Set<String>) -> Unit,
     scheduleCopiedToastExpiry: () -> Unit,
     scheduleStickerFailureExpiry: () -> Unit,
@@ -204,7 +204,7 @@ private fun TrackSideEffect(
                 ArchiveSideEffect.LaunchStickerPhotoPicker -> currentLaunchStickerPhotoPicker()
                 is ArchiveSideEffect.SaveSortOrder -> saveSortOrder(effect.tab, effect.sortOrder)
                 is ArchiveSideEffect.ScheduleRemoval -> scheduleRemoval(effect.deletion)
-                is ArchiveSideEffect.CancelRemoval -> cancelRemoval(effect.deletionId)
+                is ArchiveSideEffect.RemoveFromArchive -> removeFromArchive(effect.deletion)
                 is ArchiveSideEffect.DeleteMyStickers -> deleteMyStickers(effect.keys)
                 ArchiveSideEffect.ScheduleCopiedToastExpiry -> scheduleCopiedToastExpiry()
                 ArchiveSideEffect.ScheduleStickerFailureExpiry -> scheduleStickerFailureExpiry()

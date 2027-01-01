@@ -54,14 +54,41 @@ class ArchiveReducerDeletionTest {
     }
 
     @Test
-    fun eachDeletionSchedulesOwnRemovalAndUndoCancelsOnlyLastOne() {
-        val first = loaded.select(key = "1").resultOf(event = ArchiveEvent.DeleteClicked)
-        val second = first.newState.select(key = "2").resultOf(event = ArchiveEvent.DeleteClicked)
-        val undone = second.newState.resultOf(event = ArchiveEvent.DeleteUndone)
+    fun acceptedUndoIsNeverRemovedEvenIfTimerExpiresLater() {
+        val undone = loaded.delete(key = "1").resultOf(event = ArchiveEvent.DeleteUndone)
+        val expired = undone.newState.resultOf(event = ArchiveEvent.DeletionExpired(deletionId = 1))
 
-        assertEquals(listOf(element = scheduled(id = 1, key = "1")), first.sideEffects)
-        assertEquals(listOf(element = scheduled(id = 2, key = "2")), second.sideEffects)
-        assertEquals(listOf(element = ArchiveSideEffect.CancelRemoval(deletionId = 2)), undone.sideEffects)
+        assertTrue(undone.sideEffects.isEmpty())
+        assertEquals(undone.newState, expired.newState)
+        assertTrue(expired.sideEffects.isEmpty())
+    }
+
+    @Test
+    fun expiredDeletionIsRemovedOnce() {
+        val expired = loaded.delete(key = "1").resultOf(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+        val repeated = expired.newState.resultOf(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+
+        assertEquals(
+            listOf(element = ArchiveSideEffect.RemoveFromArchive(deletion = deletion(id = 1, key = "1"))),
+            expired.sideEffects,
+        )
+        assertTrue(repeated.sideEffects.isEmpty())
+    }
+
+    @Test
+    fun nextDeletionRemovesPreviousOneAndIgnoresItsTimer() {
+        val next = loaded.delete(key = "1").select(key = "2").resultOf(event = ArchiveEvent.DeleteClicked)
+        val previousExpired = next.newState.resultOf(event = ArchiveEvent.DeletionExpired(deletionId = 1))
+
+        assertEquals(
+            listOf(
+                ArchiveSideEffect.RemoveFromArchive(deletion = deletion(id = 1, key = "1")),
+                ArchiveSideEffect.ScheduleRemoval(deletion = deletion(id = 2, key = "2")),
+            ),
+            next.sideEffects,
+        )
+        assertEquals(next.newState, previousExpired.newState)
+        assertTrue(previousExpired.sideEffects.isEmpty())
     }
 
     @Test
@@ -69,8 +96,9 @@ class ArchiveReducerDeletionTest {
         val deleted = loaded.delete(key = "1")
         val undone = deleted.reduce(event = ArchiveEvent.DeleteUndone)
 
+        assertEquals(deleted, deleted.reduce(event = ArchiveEvent.DeleteClicked))
         assertTrue(deleted.resultOf(event = ArchiveEvent.DeleteClicked).sideEffects.isEmpty())
-        assertTrue(undone.resultOf(event = ArchiveEvent.DeleteUndone).sideEffects.isEmpty())
+        assertEquals(undone, undone.reduce(event = ArchiveEvent.DeleteUndone))
     }
 
     @Test
@@ -162,9 +190,8 @@ class ArchiveReducerDeletionTest {
     private fun ArchiveUiState.resultOf(event: ArchiveEvent): ReducerResult<ArchiveUiState, ArchiveSideEffect> =
         reducer.reduce(currentState = this, event = event)
 
-    private fun scheduled(id: Int, key: String): ArchiveSideEffect = ArchiveSideEffect.ScheduleRemoval(
-        deletion = ArchiveDeletion(id = id, list = ArchiveList.SavedSticker, keys = setOf(element = key)),
-    )
+    private fun deletion(id: Int, key: String): ArchiveDeletion =
+        ArchiveDeletion(id = id, list = ArchiveList.SavedSticker, keys = setOf(element = key))
 
     private fun sticker(id: Long): SavedSticker =
         SavedSticker(id = id, name = "sticker", firstMood = "TRENDING", secondMood = "MEME", imageUrl = "")

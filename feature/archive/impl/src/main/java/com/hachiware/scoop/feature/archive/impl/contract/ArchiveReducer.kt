@@ -198,18 +198,20 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
 
         ArchiveEvent.DeleteUndone -> ReducerResult(
             newState = currentState.copy(pendingDeletion = null),
-            sideEffects = currentState.pendingDeletion
-                ?.let { deletion -> listOf(element = ArchiveSideEffect.CancelRemoval(deletionId = deletion.id)) }
-                .orEmpty(),
         )
 
-        is ArchiveEvent.DeletionExpired -> ReducerResult(
-            newState = if (currentState.pendingDeletion?.id == event.deletionId) {
-                currentState.commitPendingDeletion()
+        // 먼저 실행 취소했으면 남은 삭제가 없어 보관함에서 빼지 않는다.
+        is ArchiveEvent.DeletionExpired -> {
+            val deletion = currentState.pendingDeletion?.takeIf { it.id == event.deletionId }
+            if (deletion == null) {
+                ReducerResult(newState = currentState)
             } else {
-                currentState
-            },
-        )
+                ReducerResult(
+                    newState = currentState.commitPendingDeletion(),
+                    sideEffects = listOf(element = ArchiveSideEffect.RemoveFromArchive(deletion = deletion)),
+                )
+            }
+        }
 
         is ArchiveEvent.SavedStickersLoaded -> ReducerResult(
             newState = if (event.query == currentState.savedStickersQuery) {
@@ -301,7 +303,10 @@ internal class ArchiveReducer : Reducer<ArchiveUiState, ArchiveEvent, ArchiveSid
                     lastDeletedCount = deletion.keys.size,
                 )
                 .exitSelectionMode(),
-            sideEffects = listOf(element = ArchiveSideEffect.ScheduleRemoval(deletion = deletion)),
+            sideEffects = listOfNotNull(
+                pendingDeletion?.let { previous -> ArchiveSideEffect.RemoveFromArchive(deletion = previous) },
+                ArchiveSideEffect.ScheduleRemoval(deletion = deletion),
+            ),
         )
     }
 
