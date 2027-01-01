@@ -2,10 +2,13 @@ package com.hachiware.scoop.feature.archive.impl.contract
 
 import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 
-/** 보관함 화면의 단발성 부수 효과. */
+/** 보관함의 단발성 부수 효과. [Ui]는 화면이, 나머지는 ViewModel이 처리한다. */
 internal sealed interface ArchiveSideEffect {
+    /** 화면이 있어야 처리할 수 있는 효과. */
+    sealed interface Ui : ArchiveSideEffect
+
     /** 새 스티커를 만들 사진을 고르게 한다. */
-    data object LaunchStickerPhotoPicker : ArchiveSideEffect
+    data object LaunchStickerPhotoPicker : Ui
 
     /** [tab]의 정렬 기준을 기기에 저장한다. */
     data class SaveSortOrder(val tab: ArchiveTab, val sortOrder: ArchiveSortOrder) : ArchiveSideEffect

@@ -23,14 +23,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import com.hachiware.scoop.domain.archive.model.ArchiveSortOrder
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.archive.api.ArchiveKey
-import com.hachiware.scoop.feature.archive.impl.contract.ArchiveDeletion
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveEvent
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveSideEffect
 import com.hachiware.scoop.feature.archive.impl.contract.ArchiveStickerUse
-import com.hachiware.scoop.feature.archive.impl.contract.ArchiveTab
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -155,7 +152,7 @@ internal fun ArchiveRoute(
     }
 
     TrackSideEffect(
-        sideEffect = viewModel.sideEffect,
+        sideEffect = viewModel.uiSideEffect,
         launchStickerPhotoPicker = {
             newStickerPhotoPicker.launch(
                 input = PickVisualMediaRequest(
@@ -163,12 +160,6 @@ internal fun ArchiveRoute(
                 ),
             )
         },
-        saveSortOrder = viewModel::saveSortOrder,
-        scheduleRemoval = viewModel::scheduleRemoval,
-        removeFromArchive = viewModel::removeFromArchive,
-        deleteMyStickers = viewModel::deleteStickersPermanently,
-        scheduleCopiedToastExpiry = viewModel::scheduleCopiedToastExpiry,
-        scheduleStickerFailureExpiry = viewModel::scheduleStickerFailureExpiry,
     )
     ArchiveScreen(
         uiState = uiState,
@@ -187,14 +178,8 @@ internal fun ArchiveRoute(
 
 @Composable
 private fun TrackSideEffect(
-    sideEffect: Flow<ArchiveSideEffect>,
+    sideEffect: Flow<ArchiveSideEffect.Ui>,
     launchStickerPhotoPicker: () -> Unit,
-    saveSortOrder: (tab: ArchiveTab, sortOrder: ArchiveSortOrder) -> Unit,
-    scheduleRemoval: (deletion: ArchiveDeletion) -> Unit,
-    removeFromArchive: (deletion: ArchiveDeletion) -> Unit,
-    deleteMyStickers: (keys: Set<String>) -> Unit,
-    scheduleCopiedToastExpiry: () -> Unit,
-    scheduleStickerFailureExpiry: () -> Unit,
 ) {
     val currentLaunchStickerPhotoPicker by rememberUpdatedState(newValue = launchStickerPhotoPicker)
 
@@ -202,12 +187,6 @@ private fun TrackSideEffect(
         sideEffect.collect { effect ->
             when (effect) {
                 ArchiveSideEffect.LaunchStickerPhotoPicker -> currentLaunchStickerPhotoPicker()
-                is ArchiveSideEffect.SaveSortOrder -> saveSortOrder(effect.tab, effect.sortOrder)
-                is ArchiveSideEffect.ScheduleRemoval -> scheduleRemoval(effect.deletion)
-                is ArchiveSideEffect.RemoveFromArchive -> removeFromArchive(effect.deletion)
-                is ArchiveSideEffect.DeleteMyStickers -> deleteMyStickers(effect.keys)
-                ArchiveSideEffect.ScheduleCopiedToastExpiry -> scheduleCopiedToastExpiry()
-                ArchiveSideEffect.ScheduleStickerFailureExpiry -> scheduleStickerFailureExpiry()
             }
         }
     }

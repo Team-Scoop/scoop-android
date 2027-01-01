@@ -30,13 +30,16 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,8 +74,16 @@ internal class ArchiveViewModel @Inject constructor(
     private val isVisible = MutableStateFlow(value = false)
     private var stickerFailureExpiryJob: Job? = null
     private var stickerCopiedExpiryJob: Job? = null
+    private val _uiSideEffect = Channel<ArchiveSideEffect.Ui>(capacity = Channel.BUFFERED)
+
+    /** 화면이 처리할 효과. [sideEffect]는 ViewModel이 모두 받으므로 화면은 이 값을 구독한다. */
+    val uiSideEffect: Flow<ArchiveSideEffect.Ui> = _uiSideEffect.receiveAsFlow()
 
     init {
+        // 화면이 다시 만들어지는 동안에도 저장과 삭제를 빠뜨리지 않도록 화면 대신 여기서 처리한다.
+        viewModelScope.launch {
+            sideEffect.collect { effect -> handleSideEffect(effect = effect) }
+        }
         // 저장한 기준으로 정렬한 목록이 처음부터 보이도록 목록은 정렬 기준을 읽은 다음에 보여 준다.
         val sortOrdersJob = viewModelScope.launch {
             try {
@@ -130,7 +141,19 @@ internal class ArchiveViewModel @Inject constructor(
         this.isVisible.value = isVisible
     }
 
-    fun saveSortOrder(tab: ArchiveTab, sortOrder: ArchiveSortOrder) {
+    private suspend fun handleSideEffect(effect: ArchiveSideEffect) {
+        when (effect) {
+            is ArchiveSideEffect.Ui -> _uiSideEffect.send(element = effect)
+            is ArchiveSideEffect.SaveSortOrder -> saveSortOrder(tab = effect.tab, sortOrder = effect.sortOrder)
+            is ArchiveSideEffect.ScheduleRemoval -> scheduleRemoval(deletion = effect.deletion)
+            is ArchiveSideEffect.RemoveFromArchive -> removeFromArchive(deletion = effect.deletion)
+            is ArchiveSideEffect.DeleteMyStickers -> deleteStickersPermanently(keys = effect.keys)
+            ArchiveSideEffect.ScheduleCopiedToastExpiry -> scheduleCopiedToastExpiry()
+            ArchiveSideEffect.ScheduleStickerFailureExpiry -> scheduleStickerFailureExpiry()
+        }
+    }
+
+    private fun saveSortOrder(tab: ArchiveTab, sortOrder: ArchiveSortOrder) {
         viewModelScope.launch {
             try {
                 when (tab) {
@@ -143,7 +166,7 @@ internal class ArchiveViewModel @Inject constructor(
         }
     }
 
-    fun scheduleCopiedToastExpiry() {
+    private fun scheduleCopiedToastExpiry() {
         stickerCopiedExpiryJob?.cancel()
         stickerCopiedExpiryJob = viewModelScope.launch {
             delay(timeMillis = StickerCopiedMillis)
@@ -156,7 +179,7 @@ internal class ArchiveViewModel @Inject constructor(
         viewModelScope.launch { recordUsage(usage = usage) }
     }
 
-    fun scheduleStickerFailureExpiry() {
+    private fun scheduleStickerFailureExpiry() {
         stickerFailureExpiryJob?.cancel()
         stickerFailureExpiryJob = viewModelScope.launch {
             delay(timeMillis = StickerFailureMillis)
@@ -165,7 +188,7 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     /** 실행 취소 시간이 끝났다고만 알린다. 실행 취소와 겹쳐도 어느 쪽이 먼저인지는 Reducer가 정한다. */
-    fun scheduleRemoval(deletion: ArchiveDeletion) {
+    private fun scheduleRemoval(deletion: ArchiveDeletion) {
         viewModelScope.launch {
             try {
                 delay(timeMillis = DeleteUndoMillis)
@@ -181,13 +204,13 @@ internal class ArchiveViewModel @Inject constructor(
     }
 
     /** 요청하는 도중에 ViewModel이 사라져도 끝까지 반영한다. */
-    fun removeFromArchive(deletion: ArchiveDeletion) {
+    private fun removeFromArchive(deletion: ArchiveDeletion) {
         viewModelScope.launch {
             withContext(context = NonCancellable) { requestRemoval(deletion = deletion) }
         }
     }
 
-    fun deleteStickersPermanently(keys: Set<String>) {
+    private fun deleteStickersPermanently(keys: Set<String>) {
         viewModelScope.launch {
             val failedKeys = try {
                 deleteMyStickers(ids = keys)
