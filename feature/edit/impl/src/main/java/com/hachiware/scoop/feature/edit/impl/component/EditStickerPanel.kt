@@ -93,7 +93,7 @@ private val StickerTabItems: List<ScoopChipTabItem> = StickerTab.entries.map { t
 internal fun EditStickerPanel(
     selectedTab: StickerTab,
     onTabClick: (StickerTab) -> Unit,
-    onStickerClick: (stickerKey: String) -> Unit,
+    onStickerClick: (stickerKey: String, stickerId: Long?) -> Unit,
     modifier: Modifier = Modifier,
     myStickers: List<MySticker> = emptyList(),
     savedStickers: List<SavedSticker> = emptyList(),
@@ -140,7 +140,7 @@ internal fun EditStickerPanel(
                     CatalogStickerCard(
                         name = sticker.name,
                         imageUrl = sticker.imageUrl,
-                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl)) },
+                        onClick = { onStickerClick(urlStickerKey(url = sticker.imageUrl), sticker.id) },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
@@ -157,7 +157,7 @@ internal fun EditStickerPanel(
                         MyStickerCard(
                             sticker = sticker,
                             contentDescription = "$MyStickersLabel ${index + 1}",
-                            onClick = { onStickerClick(fileStickerKey(path = sticker.imagePath)) },
+                            onClick = { onStickerClick(fileStickerKey(path = sticker.imagePath), null) },
                             modifier = Modifier.aspectRatio(ratio = 1f),
                         )
                     }
@@ -170,7 +170,7 @@ internal fun EditStickerPanel(
                     CatalogStickerCard(
                         name = sticker.name,
                         imageUrl = sticker.stickerUrl,
-                        onClick = { onStickerClick(urlStickerKey(url = sticker.stickerUrl)) },
+                        onClick = { onStickerClick(urlStickerKey(url = sticker.stickerUrl), sticker.id) },
                         modifier = Modifier.aspectRatio(ratio = 1f),
                     )
                 }
@@ -262,6 +262,6 @@ private fun EditStickerPanelPreview() {
     EditStickerPanel(
         selectedTab = StickerTab.Catalog(category = StickerCategory.YEAR_END),
         onTabClick = {},
-        onStickerClick = {},
+        onStickerClick = { _, _ -> },
     )
 }

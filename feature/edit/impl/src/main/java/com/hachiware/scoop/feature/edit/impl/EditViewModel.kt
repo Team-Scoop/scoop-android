@@ -26,6 +26,7 @@ import com.hachiware.scoop.feature.edit.impl.contract.EditEvent
 import com.hachiware.scoop.feature.edit.impl.contract.EditReducer
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
 import com.hachiware.scoop.feature.edit.impl.contract.EditUiState
+import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
 import com.hachiware.scoop.feature.edit.impl.contract.StickerTab
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.export.EditImageRenderer
@@ -215,17 +216,17 @@ internal class EditViewModel @AssistedInject constructor(
     }
 
     // TODO: 받는 중과 실패 안내 추후 추가
-    fun loadRemoteSticker(stickerKey: String) {
-        val url = requireNotNull(value = stickerUrl(stickerKey = stickerKey))
+    fun loadRemoteSticker(request: RemoteStickerRequest) {
+        val url = requireNotNull(value = stickerUrl(stickerKey = request.stickerKey))
         viewModelScope.launch(context = remoteStickerJobs) {
             try {
                 retryOnNetworkError(maxRetries = UserActionMaxRetries) { requireRemoteSticker(url = url) }
-                sendEvent(event = EditEvent.RemoteStickerReady(stickerKey = stickerKey))
+                sendEvent(event = EditEvent.RemoteStickerReady(request = request))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 Log.w("EditViewModel", "스티커 이미지를 받지 못해 놓지 않는다.", exception)
-                sendEvent(event = EditEvent.RemoteStickerFailed(stickerKey = stickerKey))
+                sendEvent(event = EditEvent.RemoteStickerFailed(request = request))
             }
         }
     }
@@ -385,10 +386,12 @@ internal class EditViewModel @AssistedInject constructor(
         sendEvent(event = EditEvent.StickerTabClicked(tab = tab))
     }
 
-    fun onStickerAdd(stickerKey: String) {
+    fun onStickerAdd(stickerKey: String, stickerId: Long?) {
         sendEvent(
-            event = if (stickerUrl(stickerKey = stickerKey) != null) {
-                EditEvent.RemoteStickerClicked(stickerKey = stickerKey)
+            event = if (stickerId != null) {
+                EditEvent.RemoteStickerClicked(
+                    request = RemoteStickerRequest(stickerKey = stickerKey, stickerId = stickerId),
+                )
             } else {
                 EditEvent.StickerAdded(stickerKey = stickerKey)
             },

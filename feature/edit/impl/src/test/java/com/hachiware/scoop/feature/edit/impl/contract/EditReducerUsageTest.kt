@@ -28,9 +28,9 @@ class EditReducerUsageTest {
 
     @Test
     fun catalogStickerIsCountedOnlyWhenPlaced() {
-        val key = "url:$url"
-        val ready = EditEvent.RemoteStickerReady(stickerKey = key)
-        val clicked = state.after(event = EditEvent.RemoteStickerClicked(stickerKey = key))
+        val request = RemoteStickerRequest(stickerKey = "url:$url", stickerId = 7L)
+        val ready = EditEvent.RemoteStickerReady(request = request)
+        val clicked = state.after(event = EditEvent.RemoteStickerClicked(request = request))
 
         assertEquals(
             listOf(element = EditSideEffect.RecordStickerUsage(usage = Usage.CatalogSticker(stickerId = 7L))),
@@ -40,8 +40,8 @@ class EditReducerUsageTest {
     }
 
     @Test
-    fun stickerFromCategoryTabIsCountedWithoutBeingSaved() {
-        val key = "url:https://example.com/8.png"
+    fun selectedIdSurvivesCatalogRefreshAndSharedUrl() {
+        val request = RemoteStickerRequest(stickerKey = "url:$url", stickerId = 8L)
         val loaded = state.after(
             event = EditEvent.CatalogStickersLoaded(
                 stickers = listOf(
@@ -52,15 +52,15 @@ class EditReducerUsageTest {
                         rawFirstStickerMood = "POINT",
                         secondStickerMood = null,
                         rawSecondStickerMood = "",
-                        stickerUrl = "https://example.com/8.png",
+                        stickerUrl = url,
                     ),
                 ),
             ),
-        ).after(event = EditEvent.RemoteStickerClicked(stickerKey = key))
+        ).after(event = EditEvent.RemoteStickerClicked(request = request))
 
         assertEquals(
             listOf(element = EditSideEffect.RecordStickerUsage(usage = Usage.CatalogSticker(stickerId = 8L))),
-            loaded.effectsOf(event = EditEvent.RemoteStickerReady(stickerKey = key)),
+            loaded.copy(catalogStickers = emptyList()).effectsOf(event = EditEvent.RemoteStickerReady(request = request)),
         )
     }
 

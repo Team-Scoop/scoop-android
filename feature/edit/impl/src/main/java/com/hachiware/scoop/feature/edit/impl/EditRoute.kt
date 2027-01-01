@@ -25,6 +25,7 @@ import com.hachiware.scoop.feature.edit.api.EditKey
 import com.hachiware.scoop.feature.edit.impl.canvas.StickerLayerCallbacks
 import com.hachiware.scoop.feature.edit.impl.contract.EditMode
 import com.hachiware.scoop.feature.edit.impl.contract.EditSideEffect
+import com.hachiware.scoop.feature.edit.impl.contract.RemoteStickerRequest
 import com.hachiware.scoop.feature.edit.impl.export.EditExport
 import com.hachiware.scoop.feature.edit.impl.share.instagramStoryIntent
 import com.hachiware.scoop.feature.edit.impl.share.isInstagramInstalled
@@ -151,7 +152,7 @@ private fun TrackSideEffect(
     loadPhotoColors: (imageUri: String) -> Unit,
     loadTemplateStickers: (templateId: Long) -> Unit,
     cancelTemplateStickers: () -> Unit,
-    loadRemoteSticker: (stickerKey: String) -> Unit,
+    loadRemoteSticker: (request: RemoteStickerRequest) -> Unit,
     cancelRemoteStickers: () -> Unit,
     recordStickerUsage: (usage: Usage) -> Unit,
     recordTemplateUsage: (templateId: Long) -> Unit,
@@ -178,7 +179,7 @@ private fun TrackSideEffect(
                 is EditSideEffect.LoadPhotoColors -> loadPhotoColors(effect.imageUri)
                 is EditSideEffect.LoadTemplateStickers -> loadTemplateStickers(effect.templateId)
                 is EditSideEffect.CancelTemplateStickers -> cancelTemplateStickers()
-                is EditSideEffect.LoadRemoteSticker -> loadRemoteSticker(effect.stickerKey)
+                is EditSideEffect.LoadRemoteSticker -> loadRemoteSticker(effect.request)
                 is EditSideEffect.CancelRemoteStickers -> cancelRemoteStickers()
                 is EditSideEffect.RecordStickerUsage -> recordStickerUsage(effect.usage)
                 is EditSideEffect.RecordTemplateUsage -> recordTemplateUsage(effect.templateId)

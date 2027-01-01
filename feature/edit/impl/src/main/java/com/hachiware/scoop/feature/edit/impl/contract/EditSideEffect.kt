@@ -9,7 +9,7 @@ internal sealed interface EditSideEffect {
     data class LoadPhotoColors(val imageUri: String) : EditSideEffect
     data class LoadTemplateStickers(val templateId: Long) : EditSideEffect
     data object CancelTemplateStickers : EditSideEffect
-    data class LoadRemoteSticker(val stickerKey: String) : EditSideEffect
+    data class LoadRemoteSticker(val request: RemoteStickerRequest) : EditSideEffect
     data object CancelRemoteStickers : EditSideEffect
     data class RecordStickerUsage(val usage: Usage) : EditSideEffect
     data class RecordTemplateUsage(val templateId: Long) : EditSideEffect

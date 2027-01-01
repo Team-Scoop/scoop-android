@@ -71,7 +71,7 @@ internal data class EditUiState(
     /** 스티커를 받아 오는 중인 템플릿. 패널을 닫거나 실행 취소·다시 실행을 하면 비워서 늦게 도착한 결과를 버린다. */
     val applyingTemplateId: Long? = null,
     /** 이미지를 받은 뒤 놓을 스티커. 같은 스티커를 여러 번 누르면 누른 만큼 담는다. */
-    val pendingStickerKeys: List<String> = emptyList(),
+    val pendingStickers: List<RemoteStickerRequest> = emptyList(),
     val history: EditHistory = EditHistory(),
     val selectedStickerId: Long? = null,
     /** 끌기 등을 마친 스티커가 캔버스 밖으로 나가 있음을 알리는 중이다. */

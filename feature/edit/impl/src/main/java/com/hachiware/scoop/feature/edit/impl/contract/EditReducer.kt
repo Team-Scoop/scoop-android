@@ -5,7 +5,6 @@ import com.hachiware.scoop.core.common.mvi.ReducerResult
 import com.hachiware.scoop.domain.edit.model.EditHistory
 import com.hachiware.scoop.domain.sticker.model.Usage
 import com.hachiware.scoop.feature.edit.impl.sticker.stickerFilePath
-import com.hachiware.scoop.feature.edit.impl.sticker.stickerUrl
 
 internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     override fun reduce(
@@ -41,7 +40,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
                 mode = EditMode.Sharing,
                 selectedStickerId = null,
                 isOverflowWarningVisible = false,
-                pendingStickerKeys = emptyList(),
+                pendingStickers = emptyList(),
             ),
             sideEffects = currentState.cancelRemoteStickers(),
         )
@@ -133,27 +132,31 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         // 이미지를 받지 못한 스티커가 보이지 않는 채로 놓이지 않도록, 받은 뒤에 놓는다.
         is EditEvent.RemoteStickerClicked -> ReducerResult(
             newState = currentState.copy(
-                pendingStickerKeys = currentState.pendingStickerKeys + event.stickerKey,
+                pendingStickers = currentState.pendingStickers + event.request,
             ),
             sideEffects = listOf(
-                element = EditSideEffect.LoadRemoteSticker(stickerKey = event.stickerKey),
+                element = EditSideEffect.LoadRemoteSticker(request = event.request),
             ),
         )
 
-        is EditEvent.RemoteStickerReady -> if (event.stickerKey !in currentState.pendingStickerKeys) {
+        is EditEvent.RemoteStickerReady -> if (event.request !in currentState.pendingStickers) {
             ReducerResult(newState = currentState)
         } else {
             ReducerResult(
-                newState = currentState.withStickerAdded(stickerKey = event.stickerKey).copy(
-                    pendingStickerKeys = currentState.pendingStickerKeys - event.stickerKey,
+                newState = currentState.withStickerAdded(stickerKey = event.request.stickerKey).copy(
+                    pendingStickers = currentState.pendingStickers - event.request,
                 ),
-                sideEffects = currentState.recordStickerUsage(stickerKey = event.stickerKey),
+                sideEffects = listOf(
+                    element = EditSideEffect.RecordStickerUsage(
+                        usage = Usage.CatalogSticker(stickerId = event.request.stickerId),
+                    ),
+                ),
             )
         }
 
         is EditEvent.RemoteStickerFailed -> ReducerResult(
             newState = currentState.copy(
-                pendingStickerKeys = currentState.pendingStickerKeys - event.stickerKey,
+                pendingStickers = currentState.pendingStickers - event.request,
             ),
         )
 
@@ -370,25 +373,11 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         )
     }
 
-    /** 패널에 보여 준 목록에서 스티커 ID를 찾는다. ID를 모르면 세지 않는다. */
     private fun EditUiState.recordStickerUsage(stickerKey: String): List<EditSideEffect> {
-        val url = stickerUrl(stickerKey = stickerKey)
-        val path = stickerFilePath(stickerKey = stickerKey)
-        val usage = when {
-            url != null -> catalogStickerId(url = url)
-                ?.let { stickerId -> Usage.CatalogSticker(stickerId = stickerId) }
-
-            path != null -> myStickers.firstOrNull { sticker -> sticker.imagePath == path }
-                ?.let { sticker -> Usage.MySticker(stickerId = sticker.id) }
-
-            else -> null
-        } ?: return emptyList()
-        return listOf(element = EditSideEffect.RecordStickerUsage(usage = usage))
+        val path = stickerFilePath(stickerKey = stickerKey) ?: return emptyList()
+        val sticker = myStickers.firstOrNull { it.imagePath == path } ?: return emptyList()
+        return listOf(element = EditSideEffect.RecordStickerUsage(usage = Usage.MySticker(stickerId = sticker.id)))
     }
-
-    private fun EditUiState.catalogStickerId(url: String): Long? =
-        savedStickers.firstOrNull { sticker -> sticker.imageUrl == url }?.id
-            ?: catalogStickers.firstOrNull { sticker -> sticker.stickerUrl == url }?.id
 
     /** 늦게 도착한 템플릿이나 스티커가 다시 실행할 기록을 지우지 않도록 받는 중인 것을 취소한다. */
     private fun EditUiState.navigateHistory(
@@ -396,7 +385,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
     ): ReducerResult<EditUiState, EditSideEffect> = ReducerResult(
         newState = withHistory(history = history).copy(
             applyingTemplateId = null,
-            pendingStickerKeys = emptyList(),
+            pendingStickers = emptyList(),
         ),
         sideEffects = cancelTemplateStickers() + cancelRemoteStickers(),
     )
@@ -405,7 +394,7 @@ internal class EditReducer : Reducer<EditUiState, EditEvent, EditSideEffect> {
         if (applyingTemplateId == null) emptyList() else listOf(element = EditSideEffect.CancelTemplateStickers)
 
     private fun EditUiState.cancelRemoteStickers(): List<EditSideEffect> =
-        if (pendingStickerKeys.isEmpty()) emptyList() else listOf(element = EditSideEffect.CancelRemoteStickers)
+        if (pendingStickers.isEmpty()) emptyList() else listOf(element = EditSideEffect.CancelRemoteStickers)
 
     private fun EditUiState.withHistory(history: EditHistory): EditUiState = copy(
         history = history,

@@ -42,26 +42,28 @@ class EditReducerSavedStickerTest {
     @Test
     fun remoteStickerIsPlacedOnlyAfterImageIsReady() {
         val key = "url:https://example.com/1.png"
+        val request = RemoteStickerRequest(stickerKey = key, stickerId = 1L)
         val clicked = reducer.reduce(
             currentState = EditUiState(),
-            event = EditEvent.RemoteStickerClicked(stickerKey = key),
+            event = EditEvent.RemoteStickerClicked(request = request),
         )
-        val placed = clicked.newState.after(event = EditEvent.RemoteStickerReady(stickerKey = key))
-        val failed = clicked.newState.after(event = EditEvent.RemoteStickerFailed(stickerKey = key))
+        val placed = clicked.newState.after(event = EditEvent.RemoteStickerReady(request = request))
+        val failed = clicked.newState.after(event = EditEvent.RemoteStickerFailed(request = request))
 
-        assertEquals(listOf(element = EditSideEffect.LoadRemoteSticker(stickerKey = key)), clicked.sideEffects)
+        assertEquals(listOf(element = EditSideEffect.LoadRemoteSticker(request = request)), clicked.sideEffects)
         assertFalse(clicked.newState.hasEditHistory)
         assertEquals(listOf(element = key), placed.stickers.map { sticker -> sticker.stickerKey })
         assertEquals(placed.stickers.single().id, placed.selectedStickerId)
         assertFalse(failed.hasEditHistory)
-        assertTrue(failed.pendingStickerKeys.isEmpty())
+        assertTrue(failed.pendingStickers.isEmpty())
     }
 
     @Test
     fun repeatedClicksPlaceStickerAsManyTimes() {
         val key = "url:https://example.com/1.png"
-        val click = EditEvent.RemoteStickerClicked(stickerKey = key)
-        val ready = EditEvent.RemoteStickerReady(stickerKey = key)
+        val request = RemoteStickerRequest(stickerKey = key, stickerId = 1L)
+        val click = EditEvent.RemoteStickerClicked(request = request)
+        val ready = EditEvent.RemoteStickerReady(request = request)
         val placed = EditUiState().after(event = click).after(event = click)
             .after(event = ready).after(event = ready)
 
@@ -71,12 +73,13 @@ class EditReducerSavedStickerTest {
     @Test
     fun undoAndNextCancelPendingRemoteSticker() {
         val key = "url:https://example.com/1.png"
+        val request = RemoteStickerRequest(stickerKey = key, stickerId = 1L)
         val pending = EditUiState().after(event = EditEvent.StickerAdded(stickerKey = "mine"))
-            .after(event = EditEvent.RemoteStickerClicked(stickerKey = key))
+            .after(event = EditEvent.RemoteStickerClicked(request = request))
 
         listOf(EditEvent.UndoClicked, EditEvent.NextClicked).forEach { event ->
             val canceled = reducer.reduce(currentState = pending, event = event)
-            val late = canceled.newState.after(event = EditEvent.RemoteStickerReady(stickerKey = key))
+            val late = canceled.newState.after(event = EditEvent.RemoteStickerReady(request = request))
 
             assertEquals(listOf(element = EditSideEffect.CancelRemoteStickers), canceled.sideEffects)
             assertEquals(canceled.newState, late)
