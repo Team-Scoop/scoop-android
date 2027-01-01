@@ -35,6 +35,9 @@ private val demoStickerImages = listOf(
     "치와와" to ResourceR.drawable.animal_chihuahua,
 )
 
+internal fun demoSavedStickerId(@DrawableRes imageResId: Int): Long? =
+    demoStickerImages.indexOfFirst { it.second == imageResId }.takeIf { it >= 0 }?.toLong()
+
 private class DemoSavedStickerRepository(
     private val context: Context,
 ) : SavedStickerRepository {

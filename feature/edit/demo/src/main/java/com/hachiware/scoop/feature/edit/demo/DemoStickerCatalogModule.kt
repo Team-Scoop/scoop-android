@@ -108,6 +108,9 @@ private val demoCatalogStickers = listOf(
     ),
 )
 
+internal fun demoCatalogStickerId(@DrawableRes imageResId: Int): Long? =
+    demoCatalogStickers.firstOrNull { it.imageResId == imageResId }?.id
+
 private class DemoStickerCatalogRepository(
     private val context: Context,
 ) : StickerCatalogRepository {

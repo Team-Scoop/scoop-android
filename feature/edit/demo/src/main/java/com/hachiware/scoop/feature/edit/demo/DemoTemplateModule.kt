@@ -15,6 +15,7 @@ import com.hachiware.scoop.data.template.model.TodayScoopCategoryModel
 import com.hachiware.scoop.data.template.repository.TemplateRepository
 import com.hachiware.scoop.domain.template.model.TemplateMood
 import com.hachiware.scoop.domain.template.usecase.GetArchivedTemplatesUseCase
+import com.hachiware.scoop.domain.template.usecase.GetTemplateDetailStickersUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplateStickerPlacementsUseCase
 import com.hachiware.scoop.domain.template.usecase.GetTemplatesByMoodsUseCase
 import dagger.Module
@@ -41,6 +42,13 @@ internal object DemoTemplateModule {
     fun provideGetTemplatesByMoodsUseCase(
         @ApplicationContext context: Context,
     ): GetTemplatesByMoodsUseCase = GetTemplatesByMoodsUseCase(
+        repository = DemoTemplateRepository(context = context),
+    )
+
+    @Provides
+    fun provideGetTemplateDetailStickersUseCase(
+        @ApplicationContext context: Context,
+    ): GetTemplateDetailStickersUseCase = GetTemplateDetailStickersUseCase(
         repository = DemoTemplateRepository(context = context),
     )
 
@@ -259,10 +267,24 @@ private class DemoTemplateRepository(
             }
         }
 
+    override suspend fun getTemplateDetailStickers(templateId: Long): List<TemplateDetailStickerModel> =
+        withContext(context = Dispatchers.IO) {
+            demoTemplates[templateId.toInt()].stickers.map { sticker ->
+                val imageResId = sticker.imageResId
+                TemplateDetailStickerModel(
+                    id = demoSavedStickerId(imageResId = imageResId)
+                        ?: demoCatalogStickerId(imageResId = imageResId)
+                        ?: imageResId.toLong(),
+                    name = context.resources.getResourceEntryName(imageResId),
+                    firstStickerMood = "",
+                    secondStickerMood = "",
+                    stickerUrl = context.copyResourceToCache(imageResId = imageResId),
+                )
+            }
+        }
+
     // 아래는 편집 화면에서 쓰지 않는다.
     override suspend fun getRecommendedTemplates(size: Int): List<HomeTemplateModel> = emptyList()
-
-    override suspend fun getTemplateDetailStickers(templateId: Long): List<TemplateDetailStickerModel> = emptyList()
 
     override suspend fun getTemplateCategories(): List<TemplateCategoryModel> = emptyList()
 
