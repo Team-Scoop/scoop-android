@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -202,8 +203,8 @@ internal fun StickerTabStickerDetailRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var pendingStickerResId by remember { mutableIntStateOf(value = 0) }
-    var pendingStickerUrl by remember { mutableStateOf<String?>(value = null) }
+    var pendingStickerResId by rememberSaveable { mutableIntStateOf(value = 0) }
+    var pendingStickerUrl by rememberSaveable { mutableStateOf<String?>(value = null) }
     var copyToastTrigger by remember { mutableIntStateOf(value = 0) }
     var isCopyToastVisible by remember { mutableStateOf(value = false) }
     var saveSnackbarTrigger by remember { mutableIntStateOf(value = 0) }
@@ -211,12 +212,13 @@ internal fun StickerTabStickerDetailRoute(
     var saveSnackbarType by remember { mutableStateOf(value = ScoopToastType.Success) }
     val launchPhotoPicker = rememberPhotoPickerLauncher(
         onPicked = { imageUri ->
-            viewModel.onStickerUsed()
             val stickerUrl = pendingStickerUrl
             if (!stickerUrl.isNullOrBlank()) {
                 onUseInStickerUrlClick(imageUri, stickerUrl)
+                viewModel.onStickerUsed()
             } else if (pendingStickerResId != 0) {
                 onUseInStickerClick(imageUri, pendingStickerResId)
+                viewModel.onStickerUsed()
             }
         },
     )
